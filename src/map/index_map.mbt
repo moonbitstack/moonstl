@@ -501,7 +501,7 @@ pub fn[K, V] IndexMap::range(
     from + len
   }
   let mut cursor = from
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= stop {
       None
     } else {
@@ -522,7 +522,7 @@ pub fn[K, V] IndexMap::iter(self : IndexMap[K, V]) -> Iter[(K, V)] {
 /// The keys and the values in position order, as a two-part iterator.
 pub fn[K, V] IndexMap::iter2(self : IndexMap[K, V]) -> Iter2[K, V] {
   let walk = self.iter()
-  Iter2::new(() => walk.next(), size_hint=self.length())
+  Iter2(Iter::Iter(() => walk.next(), size_hint=self.length()))
 }
 
 ///|

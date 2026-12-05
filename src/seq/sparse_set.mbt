@@ -93,7 +93,7 @@ pub fn[T] SparseSet::is_empty(self : SparseSet[T]) -> Bool {
 /// The values in dense order, which a removal changes.
 pub fn[T] SparseSet::iter(self : SparseSet[T]) -> Iter[T] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= self.dense.length() {
       None
     } else {

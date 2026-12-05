@@ -376,7 +376,7 @@ pub fn[T] OrderStatisticTree::iter(self : OrderStatisticTree[T]) -> Iter[T] {
   let out : Array[T] = []
   self.collect(self.root, out)
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= out.length() {
       None
     } else {
@@ -401,7 +401,7 @@ pub fn[T] OrderStatisticTree::range(
     }
   }
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= out.length() {
       None
     } else {
@@ -724,7 +724,7 @@ pub fn[K, V] Treap::to_array(self : Treap[K, V]) -> Array[(K, V)] {
 pub fn[K, V] Treap::iter(self : Treap[K, V]) -> Iter[(K, V)] {
   let out = self.to_array()
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= out.length() {
       None
     } else {
@@ -749,7 +749,7 @@ pub fn[K, V] Treap::range(
     }
   }
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= out.length() {
       None
     } else {

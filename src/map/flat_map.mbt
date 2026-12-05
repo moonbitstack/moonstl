@@ -150,7 +150,7 @@ pub fn[K : Compare, V] FlatMap::range(
   end~ : K,
 ) -> Iter[(K, V)] {
   let mut cursor = lower_bound(self.keys, start)
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= self.keys.length() || self.keys[cursor].compare(end) > 0 {
       None
     } else {
@@ -199,7 +199,7 @@ pub fn[K, V] FlatMap::pop_last(self : FlatMap[K, V]) -> (K, V)? {
 /// The entries in key order.
 pub fn[K, V] FlatMap::iter(self : FlatMap[K, V]) -> Iter[(K, V)] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= self.keys.length() {
       None
     } else {
@@ -214,7 +214,7 @@ pub fn[K, V] FlatMap::iter(self : FlatMap[K, V]) -> Iter[(K, V)] {
 /// The keys in order.
 pub fn[K, V] FlatMap::keys(self : FlatMap[K, V]) -> Iter[K] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= self.keys.length() {
       None
     } else {
@@ -229,7 +229,7 @@ pub fn[K, V] FlatMap::keys(self : FlatMap[K, V]) -> Iter[K] {
 /// The values in key order.
 pub fn[K, V] FlatMap::values(self : FlatMap[K, V]) -> Iter[V] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= self.values.length() {
       None
     } else {
@@ -408,7 +408,7 @@ pub fn[K : Compare] FlatSet::range(
   end~ : K,
 ) -> Iter[K] {
   let mut cursor = lower_bound(self.keys, start)
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= self.keys.length() || self.keys[cursor].compare(end) > 0 {
       None
     } else {
@@ -451,7 +451,7 @@ pub fn[K] FlatSet::pop_last(self : FlatSet[K]) -> K? {
 /// The values in order.
 pub fn[K] FlatSet::iter(self : FlatSet[K]) -> Iter[K] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= self.keys.length() {
       None
     } else {

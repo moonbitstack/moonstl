@@ -142,7 +142,7 @@ pub fn[K, V] PhfMap::get_index(self : PhfMap[K, V], index : Int32) -> (K, V)? {
 /// The keys in layout order, which is neither insertion order nor sorted order.
 pub fn[K, V] PhfMap::keys(self : PhfMap[K, V]) -> Iter[K] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= self.keys.length() {
       None
     } else {
@@ -157,7 +157,7 @@ pub fn[K, V] PhfMap::keys(self : PhfMap[K, V]) -> Iter[K] {
 /// The values in layout order.
 pub fn[K, V] PhfMap::values(self : PhfMap[K, V]) -> Iter[V] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= self.values.length() {
       None
     } else {
@@ -172,7 +172,7 @@ pub fn[K, V] PhfMap::values(self : PhfMap[K, V]) -> Iter[V] {
 /// The entries in layout order.
 pub fn[K, V] PhfMap::iter(self : PhfMap[K, V]) -> Iter[(K, V)] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= self.keys.length() {
       None
     } else {

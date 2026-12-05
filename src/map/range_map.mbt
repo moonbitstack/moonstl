@@ -244,7 +244,7 @@ pub fn[K : Compare, V] RangeMap::remove(
 /// The ranges, in start order.
 pub fn[K, V] RangeMap::ranges(self : RangeMap[K, V]) -> Iter[(K, K, V)] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= self.ranges.length() {
       None
     } else {
@@ -259,7 +259,7 @@ pub fn[K, V] RangeMap::ranges(self : RangeMap[K, V]) -> Iter[(K, K, V)] {
 /// The spans no range covers, in start order.
 pub fn[K, V] RangeMap::gaps(self : RangeMap[K, V]) -> Iter[(K, K)] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor + 1 >= self.ranges.length() {
       None
     } else {
@@ -494,7 +494,7 @@ pub fn[K : Compare] RangeSet::remove(
 /// The ranges, in order.
 pub fn[K] RangeSet::ranges(self : RangeSet[K]) -> Iter[(K, K)] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= self.ranges.length() {
       None
     } else {
@@ -509,7 +509,7 @@ pub fn[K] RangeSet::ranges(self : RangeSet[K]) -> Iter[(K, K)] {
 /// The spans between one range and the next, in order.
 pub fn[K] RangeSet::gaps(self : RangeSet[K]) -> Iter[(K, K)] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor + 1 >= self.ranges.length() {
       None
     } else {

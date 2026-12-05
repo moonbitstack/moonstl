@@ -274,7 +274,7 @@ pub fn[K, V] IntervalTree::query_overlap(
 /// The intervals in start order.
 pub fn[K, V] IntervalTree::iter(self : IntervalTree[K, V]) -> Iter[(K, K, V)] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= self.order.length() {
       None
     } else {

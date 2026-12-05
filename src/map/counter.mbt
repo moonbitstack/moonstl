@@ -118,7 +118,7 @@ pub fn[K] Counter::elements(self : Counter[K]) -> Iter[K] {
   let entries = self.map.to_array()
   let mut key_at = 0
   let mut left = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     while key_at < entries.length() {
       if left == 0 {
         left = entries[key_at].1

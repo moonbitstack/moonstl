@@ -580,6 +580,7 @@ fn perms(input : String) -> String raise {
 // ---- dispatch ----
 
 ///|
+#export_name("run")
 pub fn run(name : String, input : String) -> String {
   try {
     match name {
@@ -614,6 +615,7 @@ pub fn run(name : String, input : String) -> String {
 }
 
 ///|
+#export_name("names")
 pub fn names() -> String {
   @json.dumps(
     @cjson.Json::array([
@@ -624,7 +626,3 @@ pub fn names() -> String {
   )
 }
 
-///|
-fn main {
-
-}

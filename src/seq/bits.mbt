@@ -169,7 +169,7 @@ pub fn BitVec::resize(self : BitVec, length : Int32) -> Unit {
 /// The bits from the first to the last.
 pub fn BitVec::iter(self : BitVec) -> Iter[Bool] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= self.bits {
       None
     } else {
@@ -371,7 +371,7 @@ pub fn BitSet::is_empty(self : BitSet) -> Bool {
 pub fn BitSet::iter(self : BitSet) -> Iter[Int32] {
   let mut word = 0
   let mut bit = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     while word < self.words.length() {
       while bit < 64 {
         if (self.words[word] & bit_mask(bit)) != 0 {

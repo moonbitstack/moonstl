@@ -179,7 +179,7 @@ pub fn[K : Compare, V] FlatMultiMap::range(
   end~ : K,
 ) -> Iter[(K, V)] {
   let mut cursor = self.lower_pos(start)
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= self.entries.length() ||
       self.entries[cursor].0.compare(end) > 0 {
       None
@@ -223,7 +223,7 @@ pub fn[K, V] FlatMultiMap::pop_last(self : FlatMultiMap[K, V]) -> (K, V)? {
 /// Every entry in key order, and within one key in value order.
 pub fn[K, V] FlatMultiMap::iter(self : FlatMultiMap[K, V]) -> Iter[(K, V)] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= self.entries.length() {
       None
     } else {

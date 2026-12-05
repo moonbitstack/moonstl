@@ -15,5 +15,4 @@ import {
   "moonbitlang/parser/attribute",
   "moonbitlang/parser/syntax",
   "moonbitlang/core/env",
-  "moonbitlang/async",
 }

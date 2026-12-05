@@ -313,7 +313,7 @@ pub fn[T] RadixTree::iter_prefix(
     self.collect(node, prefix.to_owned(), found)
   }
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= found.length() {
       None
     } else {

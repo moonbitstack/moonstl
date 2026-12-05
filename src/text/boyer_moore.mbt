@@ -157,7 +157,7 @@ pub fn BoyerMoore::search_all(
 ) -> Iter[Int32] {
   if self.good.length() == 0 {
     let scan = EmptyScan::{ pos: 0, end: text.length(), }
-    return Iter::new(fn() { scan.next_offset() })
+    return Iter::Iter(fn() { scan.next_offset() })
   }
   let scan = BmScan::{
     pattern: self.pattern,
@@ -166,5 +166,5 @@ pub fn BoyerMoore::search_all(
     text,
     shift: 0,
   }
-  Iter::new(fn() { scan.next_offset() })
+  Iter::Iter(fn() { scan.next_offset() })
 }

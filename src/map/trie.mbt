@@ -177,7 +177,7 @@ pub fn[T] Trie::iter(self : Trie[T]) -> Iter[(String, T)] {
   let found : Array[(String, T)] = []
   self.collect(0, "", found)
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= found.length() {
       None
     } else {

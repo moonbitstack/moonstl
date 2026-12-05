@@ -278,7 +278,7 @@ pub fn Rope::chars(self : Rope) -> Iter[Char] {
 pub fn Rope::chunks(self : Rope) -> Iter[StringView] {
   let snapshot = self.copy()
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= snapshot.chunks.length() {
       None
     } else {
@@ -295,7 +295,7 @@ pub fn Rope::lines(self : Rope) -> Iter[StringView] {
   let text = self.to_string()
   let starts = self.line_starts()
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= starts.length() {
       None
     } else {

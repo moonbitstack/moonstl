@@ -10,13 +10,13 @@
 //
 // Build with:  moon build --target wasm-gc --release
 
-pkgtype(kind: "executable")
+pkgtype(kind: "foreign_library")
 
 supported_targets = "all-js+wasm-gc"
 
 options(
   link: {
-    "wasm-gc": { "exports": [ "run", "names" ], "use-js-builtin-string": true },
+    "wasm-gc": { "use-js-builtin-string": true },
   },
 )
 

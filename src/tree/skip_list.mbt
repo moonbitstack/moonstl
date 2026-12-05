@@ -320,7 +320,7 @@ pub fn[T] SkipList::range(self : SkipList[T], start : T, end : T) -> Iter[T] {
     }
   }
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= out.length() {
       None
     } else {
@@ -335,7 +335,7 @@ pub fn[T] SkipList::range(self : SkipList[T], start : T, end : T) -> Iter[T] {
 /// The elements ascending.
 pub fn[T] SkipList::iter(self : SkipList[T]) -> Iter[T] {
   let mut node = self.nexts[0][0]
-  Iter::new(() => {
+  Iter::Iter(() => {
     let current = node
     if current < 0 {
       None

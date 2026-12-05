@@ -243,7 +243,7 @@ pub fn AhoCorasick::search_all(
     out_last: -1,
     at_root: false,
   }
-  Iter::new(fn() { scan.next_match() })
+  Iter::Iter(fn() { scan.next_match() })
 }
 
 ///|

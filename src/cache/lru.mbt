@@ -273,7 +273,7 @@ pub fn[K : Hash + Eq, V] LruCache::resize_capacity(
 /// The entries from least to most recently used.
 pub fn[K, V] LruCache::iter(self : LruCache[K, V]) -> Iter[(K, V)] {
   let mut cursor = self.head
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor < 0 {
       None
     } else {

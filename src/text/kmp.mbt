@@ -123,7 +123,7 @@ fn EmptyScan::next_offset(self : EmptyScan) -> Int32? {
 pub fn Kmp::search_all(self : Kmp, text : StringView) -> Iter[Int32] {
   if self.fail.length() == 0 {
     let scan = EmptyScan::{ pos: 0, end: text.length(), }
-    return Iter::new(fn() { scan.next_offset() })
+    return Iter::Iter(fn() { scan.next_offset() })
   }
   let scan = KmpScan::{
     pattern: self.pattern,
@@ -132,5 +132,5 @@ pub fn Kmp::search_all(self : Kmp, text : StringView) -> Iter[Int32] {
     pos: 0,
     matched: 0,
   }
-  Iter::new(fn() { scan.next_offset() })
+  Iter::Iter(fn() { scan.next_offset() })
 }

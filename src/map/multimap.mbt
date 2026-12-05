@@ -68,7 +68,7 @@ pub fn[K : Hash + Eq, V] MultiMap::iter_values(
 ) -> Iter[V] {
   let values = self.get(key)
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= values.length() {
       None
     } else {
@@ -162,7 +162,7 @@ pub fn[K, V] MultiMap::iter(self : MultiMap[K, V]) -> Iter[(K, V)] {
   let entries = self.map.to_array()
   let mut key_at = 0
   let mut value_at = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     while key_at < entries.length() {
       let (key, values) = entries[key_at]
       if value_at < values.length() {
@@ -181,7 +181,7 @@ pub fn[K, V] MultiMap::iter(self : MultiMap[K, V]) -> Iter[(K, V)] {
 /// Every value paired with its key, in key order and then in the order the values were added.
 pub fn[K, V] MultiMap::iter2(self : MultiMap[K, V]) -> Iter2[K, V] {
   let walk = self.iter()
-  Iter2::new(() => walk.next(), size_hint=self.total)
+  Iter2(Iter::Iter(() => walk.next(), size_hint=self.total))
 }
 
 ///|
@@ -389,7 +389,7 @@ pub fn[K : Compare, V] SortedMultiMap::range(
 ) -> Iter[(K, V)] {
   let from = self.lower_bound(start)
   let mut cursor = from
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= self.entries.length() ||
       self.entries[cursor].0.compare(end) > 0 {
       None
@@ -433,7 +433,7 @@ pub fn[K, V] SortedMultiMap::pop_last(self : SortedMultiMap[K, V]) -> (K, V)? {
 /// Every entry in key order, and within one key in the order the values were added.
 pub fn[K, V] SortedMultiMap::iter(self : SortedMultiMap[K, V]) -> Iter[(K, V)] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= self.entries.length() {
       None
     } else {

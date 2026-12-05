@@ -394,7 +394,7 @@ pub fn[T] ArenaTree::ancestors(
     }
   }
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= path.length() {
       None
     } else {
@@ -413,7 +413,7 @@ pub fn[T] ArenaTree::descendants(
 ) -> Iter[TreeId] {
   let collected = self.preorder_below(id, false)
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= collected.length() {
       None
     } else {
@@ -473,7 +473,7 @@ fn[T] ArenaTree::preorder_below(
 pub fn[T] ArenaTree::preorder(self : ArenaTree[T], id : TreeId) -> Iter[TreeId] {
   let collected = self.preorder_below(id, true)
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= collected.length() {
       None
     } else {
@@ -498,7 +498,7 @@ pub fn[T] ArenaTree::postorder(
     i = i - 1
   }
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= reversed.length() {
       None
     } else {

@@ -153,7 +153,7 @@ pub fn[T] GapBuffer::is_empty(self : GapBuffer[T]) -> Bool {
 /// The elements from the first to the last.
 pub fn[T] GapBuffer::iter(self : GapBuffer[T]) -> Iter[T] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     let value = self.get(cursor)
     match value {
       Some(_) => cursor = cursor + 1

@@ -7,7 +7,7 @@
 /// last one may be shorter. A non-positive size yields nothing.
 pub fn[T] chunks(it : Iter[T], size : Int32) -> Iter[Array[T]] {
   let mut exhausted = false
-  Iter::new(fn() {
+  Iter::Iter(fn() {
     if exhausted || size <= 0 {
       return None
     }
@@ -36,7 +36,7 @@ pub fn[T] chunks(it : Iter[T], size : Int32) -> Iter[Array[T]] {
 pub fn[T] chunk_by(it : Iter[T], same : (T, T) -> Bool) -> Iter[Array[T]] {
   let mut pending : T? = None
   let mut exhausted = false
-  Iter::new(fn() {
+  Iter::Iter(fn() {
     let first = match pending {
       Some(x) => {
         pending = None
@@ -99,7 +99,7 @@ pub fn[T] windows(a : ArrayView[T], size : Int32) -> Iter[Array[T]] {
   if size <= 0 || size > n {
     return Iter::empty()
   }
-  Iter::new(fn() {
+  Iter::Iter(fn() {
     if start + size > n {
       return None
     }
@@ -124,7 +124,7 @@ pub fn[T] windows_circular(a : ArrayView[T], size : Int32) -> Iter[Array[T]] {
   if n == 0 || size <= 0 {
     return Iter::empty()
   }
-  Iter::new(fn() {
+  Iter::Iter(fn() {
     if start >= n {
       return None
     }
@@ -146,7 +146,7 @@ pub fn[T] interleave(a : Iter[T], b : Iter[T]) -> Iter[T] {
   let mut turn_a = true
   let mut done_a = false
   let mut done_b = false
-  Iter::new(fn() {
+  Iter::Iter(fn() {
     if done_a && done_b {
       return None
     }
@@ -187,7 +187,7 @@ pub fn[T] interleave_shortest(a : Iter[T], b : Iter[T]) -> Iter[T] {
   let mut pending_a : T? = None
   let mut pending_b : T? = None
   let mut phase = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if phase == 0 {
       let left = a.next()
       let right = b.next()
@@ -221,7 +221,7 @@ pub fn[A, B] zip_longest(
 ) -> Iter[(A, B)] {
   let mut done_a = false
   let mut done_b = false
-  Iter::new(fn() {
+  Iter::Iter(fn() {
     if done_a && done_b {
       return None
     }
@@ -279,7 +279,7 @@ pub fn[A, B] zip_eq(
     raise @spec.Refused::Incompatible
   }
   let mut i = 0
-  Iter::new(fn() {
+  Iter::Iter(fn() {
     if i >= left.length() {
       return None
     }
@@ -294,7 +294,7 @@ pub fn[A, B] zip_eq(
 /// which it fails, then stops.
 pub fn[T] take_while_inclusive(it : Iter[T], pred : (T) -> Bool) -> Iter[T] {
   let mut done = false
-  Iter::new(fn() {
+  Iter::Iter(fn() {
     if done {
       return None
     }
@@ -320,7 +320,7 @@ pub fn[T, K : Eq] group_by(
   key~ : (T) -> K,
 ) -> Iter[(K, Array[T])] {
   let mut pending : T? = None
-  Iter::new(fn() {
+  Iter::Iter(fn() {
     let first = match pending {
       Some(x) => {
         pending = None
@@ -361,7 +361,7 @@ pub fn[T] peek_nth(it : Iter[T], n : Int32) -> Iter[T] {
   let mut pos = 0
   let mut exhausted = false
   let lookahead = if n < 0 { 0 } else { n + 1 }
-  Iter::new(fn() {
+  Iter::Iter(fn() {
     while buf.length() < pos + lookahead && !exhausted {
       match it.next() {
         Some(x) => buf.push(x)
@@ -398,7 +398,7 @@ pub fn[T] tee(it : Iter[T]) -> (Iter[T], Iter[T]) {
   let mut pos_b = 0
   let mut exhausted = false
   let source = it
-  let first = Iter::new(fn() {
+  let first = Iter::Iter(fn() {
     if pos_a < buf.length() {
       let x = buf[pos_a]
       pos_a = pos_a + 1
@@ -419,7 +419,7 @@ pub fn[T] tee(it : Iter[T]) -> (Iter[T], Iter[T]) {
       }
     }
   })
-  let second = Iter::new(fn() {
+  let second = Iter::Iter(fn() {
     if pos_b < buf.length() {
       let x = buf[pos_b]
       pos_b = pos_b + 1
@@ -450,7 +450,7 @@ pub fn[T] cycle(it : Iter[T]) -> Iter[T] {
   let items : Array[T] = []
   let mut loaded = false
   let mut pos = 0
-  Iter::new(fn() {
+  Iter::Iter(fn() {
     if !loaded {
       loaded = true
       let mut running = true
@@ -475,7 +475,7 @@ pub fn[T] cycle(it : Iter[T]) -> Iter[T] {
 /// The unbounded sequence `n, n+1, n+2, ...`.
 pub fn count(n : Int32) -> Iter[Int32] {
   let mut next_value = n
-  Iter::new(fn() {
+  Iter::Iter(fn() {
     let x = next_value
     next_value = next_value + 1
     Some(x)
@@ -488,7 +488,7 @@ pub fn count(n : Int32) -> Iter[Int32] {
 pub fn[T] pad_using(it : Iter[T], n : Int32, f : (Int32) -> T) -> Iter[T] {
   let mut i = 0
   let mut exhausted = false
-  Iter::new(fn() {
+  Iter::Iter(fn() {
     if !exhausted {
       match it.next() {
         Some(x) => {
@@ -514,7 +514,7 @@ pub fn[T] pad_using(it : Iter[T], n : Int32, f : (Int32) -> T) -> Iter[T] {
 /// yielded, so an empty source yields nothing.
 pub fn[A, B] scan(it : Iter[A], init~ : B, f : (B, A) -> B) -> Iter[B] {
   let mut acc = init
-  Iter::new(fn() {
+  Iter::Iter(fn() {
     match it.next() {
       None => None
       Some(x) => {
@@ -612,7 +612,7 @@ pub extend Position with Debug::{to_repr}
 pub fn[T] with_position(it : Iter[T]) -> Iter[(Position, T)] {
   let mut pending : T? = None
   let mut started = false
-  Iter::new(fn() {
+  Iter::Iter(fn() {
     let current = match pending {
       Some(x) => {
         pending = None

@@ -302,7 +302,7 @@ pub fn[K : Hash + Eq, V] LfuCache::resize_capacity(
 pub fn[K, V] LfuCache::iter(self : LfuCache[K, V]) -> Iter[(K, V)] {
   let pairs = self.index.to_array()
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= pairs.length() {
       None
     } else {

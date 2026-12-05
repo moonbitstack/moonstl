@@ -394,7 +394,7 @@ pub fn[K, V] ArcCache::lists(
 pub fn[K, V] ArcCache::iter(self : ArcCache[K, V]) -> Iter[(K, V)] {
   let mut cursor = self.heads[arc_t1]
   let mut phase = arc_t1
-  Iter::new(() => {
+  Iter::Iter(() => {
     while true {
       if cursor < 0 {
         if phase == arc_t1 {

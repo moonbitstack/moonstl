@@ -434,7 +434,7 @@ pub fn[K : Hash + Eq, V] ExpiringCache::iter(
 ) -> Iter[(K, V)] {
   let _ = self.purge()
   let mut cursor = self.head
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor < 0 {
       None
     } else {

@@ -164,7 +164,7 @@ pub fn[T] Slab::is_empty(self : Slab[T]) -> Bool {
 /// The values in slot order, skipping the free slots.
 pub fn[T] Slab::iter(self : Slab[T]) -> Iter[T] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     while cursor < self.values.length() {
       match self.values[cursor] {
         Some(value) => {
@@ -182,7 +182,7 @@ pub fn[T] Slab::iter(self : Slab[T]) -> Iter[T] {
 /// The occupied indices, ascending.
 pub fn[T] Slab::keys(self : Slab[T]) -> Iter[Int32] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     while cursor < self.values.length() {
       if self.values[cursor] is Some(_) {
         let index = cursor
@@ -327,7 +327,7 @@ pub fn[T] SlotMap::is_empty(self : SlotMap[T]) -> Bool {
 /// The keys of the occupied slots, ascending by slot.
 pub fn[T] SlotMap::keys(self : SlotMap[T]) -> Iter[SlotKey[T]] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     while cursor < self.values.length() {
       if self.values[cursor] is Some(_) {
         let key : SlotKey[T] = {
@@ -347,7 +347,7 @@ pub fn[T] SlotMap::keys(self : SlotMap[T]) -> Iter[SlotKey[T]] {
 /// The values in slot order, skipping the empty slots.
 pub fn[T] SlotMap::iter(self : SlotMap[T]) -> Iter[T] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     while cursor < self.values.length() {
       match self.values[cursor] {
         Some(value) => {
@@ -365,12 +365,7 @@ pub fn[T] SlotMap::iter(self : SlotMap[T]) -> Iter[T] {
 /// Every occupied key and its value, in slot order.
 pub fn[T] SlotMap::iter2(self : SlotMap[T]) -> Iter2[SlotKey[T], T] {
   let keys = self.keys()
-  Iter2::new(() => {
-    match keys.next() {
-      Some(key) => Some((key, self.at(key)))
-      None => None
-    }
-  })
+  Iter2(keys.map(key => (key, self.at(key))))
 }
 
 ///|
@@ -552,7 +547,7 @@ pub fn[T] DenseSlotMap::is_empty(self : DenseSlotMap[T]) -> Bool {
 /// The entries in insertion order.
 pub fn[T] DenseSlotMap::iter(self : DenseSlotMap[T]) -> Iter[T] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= self.dense.length() {
       None
     } else {
@@ -567,7 +562,7 @@ pub fn[T] DenseSlotMap::iter(self : DenseSlotMap[T]) -> Iter[T] {
 /// The keys of the occupied slots, in insertion order.
 pub fn[T] DenseSlotMap::keys(self : DenseSlotMap[T]) -> Iter[SlotKey[T]] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     if cursor >= self.dense.length() {
       None
     } else {
@@ -586,22 +581,24 @@ pub fn[T] DenseSlotMap::keys(self : DenseSlotMap[T]) -> Iter[SlotKey[T]] {
 /// Every occupied key and its value, in insertion order.
 pub fn[T] DenseSlotMap::iter2(self : DenseSlotMap[T]) -> Iter2[SlotKey[T], T] {
   let mut cursor = 0
-  Iter2::new(() => {
-    if cursor >= self.dense.length() {
-      None
-    } else {
-      let slot = self.dense[cursor]
-      cursor = cursor + 1
-      let key : SlotKey[T] = {
-        index: slot,
-        generation: self.generations[slot],
+  Iter2(
+    Iter::Iter(() => {
+      if cursor >= self.dense.length() {
+        None
+      } else {
+        let slot = self.dense[cursor]
+        cursor = cursor + 1
+        let key : SlotKey[T] = {
+          index: slot,
+          generation: self.generations[slot],
+        }
+        match self.values[slot] {
+          Some(value) => Some((key, value))
+          None => None
+        }
       }
-      match self.values[slot] {
-        Some(value) => Some((key, value))
-        None => None
-      }
-    }
-  })
+    }),
+  )
 }
 
 ///|
@@ -743,7 +740,7 @@ pub fn[T] SecondaryMap::is_empty(self : SecondaryMap[T]) -> Bool {
 /// The values that are held, in slot order.
 pub fn[T] SecondaryMap::iter(self : SecondaryMap[T]) -> Iter[T] {
   let mut cursor = 0
-  Iter::new(() => {
+  Iter::Iter(() => {
     while cursor < self.slots {
       match self.values[cursor] {
         Some(value) => {

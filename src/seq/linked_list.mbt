@@ -294,7 +294,7 @@ pub fn[T] LinkedList::is_empty(self : LinkedList[T]) -> Bool {
 /// The elements from head to tail.
 pub fn[T] LinkedList::iter(self : LinkedList[T]) -> Iter[T] {
   let mut node = self.head
-  Iter::new(() => {
+  Iter::Iter(() => {
     match node {
       Some(current) => {
         node = current.next
@@ -309,7 +309,7 @@ pub fn[T] LinkedList::iter(self : LinkedList[T]) -> Iter[T] {
 /// The elements from tail to head.
 pub fn[T] LinkedList::rev_iter(self : LinkedList[T]) -> Iter[T] {
   let mut node = self.tail
-  Iter::new(() => {
+  Iter::Iter(() => {
     match node {
       Some(current) => {
         node = current.prev

@@ -461,7 +461,7 @@ pub fn[A, B] merge_join_by(
   let mut j = 0
   let n = a.length()
   let m = b.length()
-  Iter::new(fn() {
+  Iter::Iter(fn() {
     if i >= n && j >= m {
       return None
     }

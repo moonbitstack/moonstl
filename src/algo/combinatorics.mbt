@@ -104,7 +104,7 @@ pub fn[T] Permutations::next(self : Permutations[T]) -> Array[T]? {
 ///|
 /// The permutations as a lazy iterator, in the order Python's `itertools.permutations` produces them.
 pub fn[T] Permutations::iter(self : Permutations[T]) -> Iter[Array[T]] {
-  Iter::new(() => self.next())
+  Iter::Iter(() => self.next())
 }
 
 ///|
@@ -186,7 +186,7 @@ pub fn[T] Combinations::next(self : Combinations[T]) -> Array[T]? {
 ///|
 /// The combinations as a lazy iterator.
 pub fn[T] Combinations::iter(self : Combinations[T]) -> Iter[Array[T]] {
-  Iter::new(() => self.next())
+  Iter::Iter(() => self.next())
 }
 
 ///|
@@ -268,7 +268,7 @@ pub fn[T] CombinationsWithReplacement::next(
 pub fn[T] CombinationsWithReplacement::iter(
   self : CombinationsWithReplacement[T],
 ) -> Iter[Array[T]] {
-  Iter::new(() => self.next())
+  Iter::Iter(() => self.next())
 }
 
 ///|
@@ -340,7 +340,7 @@ pub fn[T] Product::next(self : Product[T]) -> Array[T]? {
 ///|
 /// The product as a lazy iterator.
 pub fn[T] Product::iter(self : Product[T]) -> Iter[Array[T]] {
-  Iter::new(() => self.next())
+  Iter::Iter(() => self.next())
 }
 
 ///|
@@ -387,7 +387,7 @@ pub fn[T] Powerset::next(self : Powerset[T]) -> Array[T]? {
 ///|
 /// The subsets as a lazy iterator.
 pub fn[T] Powerset::iter(self : Powerset[T]) -> Iter[Array[T]] {
-  Iter::new(() => self.next())
+  Iter::Iter(() => self.next())
 }
 
 ///|
@@ -445,5 +445,5 @@ pub fn GrayCode::next(self : GrayCode) -> Array[Bool]? {
 ///|
 /// The code words as a lazy iterator.
 pub fn GrayCode::iter(self : GrayCode) -> Iter[Array[Bool]] {
-  Iter::new(() => self.next())
+  Iter::Iter(() => self.next())
 }
