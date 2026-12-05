@@ -341,7 +341,9 @@ async function bootWasm() {
     { console: { log: (...a) => console.log(...a) } },
     { builtins: ["js-string"], importedStringConstants: "_" }
   );
-  instance.exports._start();
+  if (typeof instance.exports._start === "function") {
+    instance.exports._start();
+  }
   MOD.inst = instance.exports;
   MOD.bytes = buf.byteLength;
   MOD.load = performance.now() - t0;

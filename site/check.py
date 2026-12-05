@@ -118,7 +118,7 @@ def check_exports():
     )
     out = subprocess.run([node, "-e", js, str(WASM)], check=True, capture_output=True, text=True)
     names = json.loads(out.stdout)
-    for want in ("run", "names", "_start"):
+    for want in ("run", "names"):
         if want not in names:
             fail("wasm module does not export %r (exports: %s)" % (want, ", ".join(names)))
     print("wasm exports ok:", ", ".join(names))
