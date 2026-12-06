@@ -678,12 +678,57 @@ const DEMOS = {
       return `<div class="chips">${rows.slice(0, 40).map(row => `<span class="chip str">${row.join(" ")}</span>`).join("")}${rows.length > 40 ? `<span class="chip str">… +${rows.length - 40}</span>` : ""}</div>
       <div class="note">${esc(r.kind)} of [${esc(DEMOS.perms.state.set.join(","))}] · ${rows.length} rows, generated on demand</div>`;
     }
+  },
+  sparsetable: {
+    pkg: "tree", title: "Sparse table", desc: "O(1) idempotent range queries", family: "tree",
+    api: ["let st = @tree.SparseTable::from_array(a, op=min)", "st.query(l, r)   // O(1) min in [l, r)"],
+    state: { set: [7, 2, 9, 1, 5, 8], qstart: 1, qend: 4 },
+    input: () => ({ set: DEMOS.sparsetable.state.set, qstart: DEMOS.sparsetable.state.qstart, qend: DEMOS.sparsetable.state.qend }),
+    render(r) {
+      if (r.__err) return `<div class="err">${esc(r.__err)}</div>`;
+      return `<div class="seq">${(r.values || []).map((v, i) => `<span class="node ${i >= DEMOS.sparsetable.state.qstart && i <= DEMOS.sparsetable.state.qend ? "hi" : ""}">${v}</span>`).join("")}</div>
+      <div class="note">min in [${DEMOS.sparsetable.state.qstart}, ${DEMOS.sparsetable.state.qend}] = <b>${r.min}</b></div>`;
+    }
+  },
+  lichao: {
+    pkg: "tree", title: "Li Chao tree", desc: "min/max over lines at integer x", family: "tree",
+    api: ["let lc = @tree.LiChaoTree::new(-100, 100, maximize=false)", "lc.add_line(m, b)   /   lc.query(x)"],
+    state: { set: [2, 1, -1, 10, 0, 6], q: 3 },
+    input: () => ({ set: DEMOS.lichao.state.set, q: DEMOS.lichao.state.q }),
+    render(r) {
+      if (r.__err) return `<div class="err">${esc(r.__err)}</div>`;
+      return `<div class="kv"><div class="row"><span class="badge">x=${r.q}</span><span>min y(x) = <b>${r.val}</b></span></div></div>
+      <div class="note">lines (m, b) packed from ${esc(JSON.stringify(DEMOS.lichao.state.set))}</div>`;
+    }
+  },
+  greedy: {
+    pkg: "algo", title: "Interval scheduling", desc: "maximum non-overlapping intervals", family: "algo",
+    api: ["@algo.interval_schedule(intervals)   // greedy by earliest end"],
+    state: { set: [1, 4, 3, 5, 0, 6, 5, 7, 8, 9] },
+    input: () => ({ set: DEMOS.greedy.state.set }),
+    render(r) {
+      if (r.__err) return `<div class="err">${esc(r.__err)}</div>`;
+      return `<div class="chips">${(r.picked || []).map(i => `<span class="chip str">#${i}</span>`).join("")}</div>
+      <div class="note">selected ${(r.picked || []).length} disjoint intervals from packed (start, end) pairs</div>`;
+    }
+  },
+  dp: {
+    pkg: "algo", title: "LIS & max subarray", desc: "longest increasing subsequence & Kadane", family: "algo",
+    api: ["@algo.lis(vals)", "@algo.max_subarray(vals)"],
+    state: { set: [3, -2, 5, 1, 6, -4, 8] },
+    input: () => ({ set: DEMOS.dp.state.set }),
+    render(r) {
+      if (r.__err) return `<div class="err">${esc(r.__err)}</div>`;
+      return `<div class="seq">${(r.lis || []).map(v => `<span class="node hi">${v}</span>`).join("")}</div>
+      <div class="note">LIS above · max subarray sum = <b>${r.max_sum}</b> on [${(r.range || []).join(", ")}]</div>`;
+    }
   }
 };
 
 const ORDER = ["indexmap", "trie", "lru", "heap", "radix", "segment", "fenwick", "interval", "disjoint",
+  "sparsetable", "lichao",
   "bloom", "cuckoo", "countmin", "theta", "kmp", "aho", "suffix", "diff", "phf", "phf_ordered",
-  "ring", "gap", "bitset", "perms"];
+  "ring", "gap", "bitset", "perms", "greedy", "dp"];
 
 const FAMILY_LABEL = {
   map: "Map", cache: "Cache", heap: "Heap", tree: "Tree", sketch: "Sketch",
@@ -713,11 +758,15 @@ const COMPLEXITY = {
   ring: "push O(1) · front O(1) · back O(1)",
   gap: "insert O(distance to gap)",
   bitset: "rank O(n / 64) · select O(n / 64)",
-  perms: "next row O(k) · generated on demand"
+  perms: "next row O(k) · generated on demand",
+  sparsetable: "build O(n log n) · query O(1)",
+  lichao: "add_line O(log X) · query O(log X)",
+  greedy: "O(n log n)",
+  dp: "LIS O(n log n) · Kadane O(n)"
 };
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII",
-  "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII", "XXIII"];
+  "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII", "XXIII", "XXIV", "XXV", "XXVI", "XXVII"];
 
 /* ════════════════════════════════════════════════════════════
    input controls

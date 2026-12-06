@@ -540,6 +540,46 @@ two maps at hash_seed=0      the same layout, the same order
 hash_seed_from(b"moonstl")   the same number on every run
 ```
 
+## Persistent, offline, and O(1) range structures
+
+`SparseTable` precomputes idempotent range queries in O(1) time. `PersistentSegmentTree`
+keeps every update as an immutable version for range sums and k-th order statistics.
+`LiChaoTree` maintains the upper or lower envelope of lines over integer coordinates, and
+`TimeSegmentTree` + `offline_connectivity` pair with `RollbackDisjointSet` and
+`WeightedDisjointSet` for offline dynamic connectivity and potential constraints.
+
+```mbt check
+test {
+  let st = @tree.SparseTable::from_array([7, 2, 9, 1, 5], op=(a, b) => if a < b { a } else { b })
+  @test.assert_eq(st.query(1, 3), Some(1))
+  let lc = @tree.LiChaoTree::new(0, 10, maximize=false)
+  lc.add_line(2.0, 1.0)
+  lc.add_line(-1.0, 10.0)
+  @test.assert_eq(lc.query(3), Some(7.0))
+  let rds = @tree.RollbackDisjointSet::new(4)
+  let snap = rds.snapshot()
+  ignore(rds.union(0, 1))
+  @test.assert_true(rds.connected(0, 1))
+  rds.rollback(snap)
+  @test.assert_true(!rds.connected(0, 1))
+}
+```
+
+## Greedy, dynamic programming, and Mo's algorithm
+
+`algo` includes `interval_schedule`, `fractional_knapsack`, `max_subarray`, `lis`, `lcs`,
+`knapsack_01`, `knapsack_unbounded`, `coin_change`, and `mo_order` / `mo_solve`.
+
+```mbt check
+test {
+  let picked = @algo.interval_schedule([(1, 4), (3, 5), (0, 6), (5, 7)])
+  @test.assert_eq(picked, [0, 3])
+  let lis_idx = @algo.lis([3, 1, 2, 5, 4])
+  @test.assert_eq(lis_idx.length(), 3)
+  @test.assert_eq(@algo.coin_change([1, 3, 4], 6), Some(2))
+}
+```
+
 ## Where to go next
 
 The [reference](index.html#reference) lists every public type, method and

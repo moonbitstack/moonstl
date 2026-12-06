@@ -125,9 +125,13 @@ fn merge_pairs(count : Int32) -> (Int32, Int32) {
   with O(1) splice and split.
 - `heap`: `DaryHeap`, `IndexHeap` (handles, `update`/`remove_at`), `PairingHeap`,
   `FibonacciHeap` (`decrease_key`), `MinMaxHeap`, `RadixHeap` (monotone keys).
-- `tree`: `DisjointSet` and `DisjointSetMap` (union-find; `copy` is independent
-  of its origin), `SegmentTree`, `LazySegmentTree`, `Fenwick`, `IntervalTree`,
+- `tree`: `DisjointSet`, `DisjointSetMap`, `WeightedDisjointSet`, `RollbackDisjointSet`,
+  `SegmentTree`, `LazySegmentTree`, `PersistentSegmentTree`, `TimeSegmentTree` +
+  `offline_connectivity`, `SparseTable`, `LiChaoTree`, `Fenwick`, `IntervalTree`,
   `OrderStatisticTree`, `SkipList`, `Treap`, `ArenaTree`.
+- `algo`: `bisect_*`, `Permutations`, `Combinations`, `interval_schedule`,
+  `fractional_knapsack`, `max_subarray`, `lis`, `lcs`, `knapsack_01`,
+  `knapsack_unbounded`, `coin_change`, `mo_order` / `mo_solve`.
 - `sketch`: `BloomFilter`, `CuckooFilter`, `CountMinSketch`, `HyperLogLog`,
   `ThetaSketch`, `TDigest`, each with `encode`/`decode`.
 - `text`: `Kmp`, `BoyerMoore`, `AhoCorasick`, `SuffixArray`, `SuffixAutomaton`,

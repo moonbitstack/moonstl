@@ -557,6 +557,80 @@ fn gap(input : String) -> String raise {
 // ---- algo ----
 
 ///|
+fn sparsetable(input : String) -> String raise {
+  let j = @json.loads(input, @json.strict)
+  let vals = set_ints(j)
+  let qs = get_int(j, "qstart")
+  let qe = get_int(j, "qend")
+  let st = @tree.SparseTable::from_array(vals, op=(a, b) => if a < b {
+    a
+  } else {
+    b
+  })
+  let out : Map[String, @cjson.Json] = Map([])
+  out["values"] = jints(vals)
+  out["min"] = match st.query(qs, qe) {
+    Some(v) => @cjson.Json::number(v.to_double())
+    None => @cjson.Json::null()
+  }
+  @json.dumps(@cjson.Json::object(out))
+}
+
+///|
+fn lichao(input : String) -> String raise {
+  let j = @json.loads(input, @json.strict)
+  let xs = set_ints(j)
+  let q = get_int(j, "q")
+  let lc = @tree.LiChaoTree::new(-100, 100, maximize=false)
+  let mut i = 0
+  while i + 1 < xs.length() {
+    lc.add_line(xs[i].to_double(), xs[i + 1].to_double())
+    i += 2
+  }
+  let out : Map[String, @cjson.Json] = Map([])
+  out["q"] = @cjson.Json::number(q.to_double())
+  out["val"] = match lc.query(q) {
+    Some(v) => @cjson.Json::number(v)
+    None => @cjson.Json::null()
+  }
+  @json.dumps(@cjson.Json::object(out))
+}
+
+///|
+fn greedy_demo(input : String) -> String raise {
+  let j = @json.loads(input, @json.strict)
+  let xs = set_ints(j)
+  let ivs : Array[(Int32, Int32)] = []
+  let mut i = 0
+  while i + 1 < xs.length() {
+    ivs.push((xs[i], xs[i + 1]))
+    i += 2
+  }
+  let picked = @algo.interval_schedule(ivs)
+  let out : Map[String, @cjson.Json] = Map([])
+  out["picked"] = jints(picked)
+  @json.dumps(@cjson.Json::object(out))
+}
+
+///|
+fn dp_demo(input : String) -> String raise {
+  let j = @json.loads(input, @json.strict)
+  let vals = set_ints(j)
+  let lis_idx = @algo.lis(vals)
+  let dvals = vals.map(x => x.to_double())
+  let out : Map[String, @cjson.Json] = Map([])
+  out["lis"] = jints(lis_idx.map(i => vals[i]))
+  match @algo.max_subarray(dvals) {
+    Some((sum, l, r)) => {
+      out["max_sum"] = @cjson.Json::number(sum)
+      out["range"] = jints([l, r])
+    }
+    None => out["max_sum"] = @cjson.Json::null()
+  }
+  @json.dumps(@cjson.Json::object(out))
+}
+
+///|
 fn perms(input : String) -> String raise {
   let j = @json.loads(input, @json.strict)
   let pool = set_ints(j)
@@ -607,6 +681,10 @@ pub fn run(name : String, input : String) -> String {
       "gap" => gap(input)
       "bitset" => bitset(input)
       "perms" => perms(input)
+      "sparsetable" => sparsetable(input)
+      "lichao" => lichao(input)
+      "greedy" => greedy_demo(input)
+      "dp" => dp_demo(input)
       _ => "{\"error\": \"unknown demo\"}"
     }
   } catch {
@@ -622,6 +700,7 @@ pub fn names() -> String {
       "indexmap", "trie", "lru", "heap", "radix", "segment", "fenwick", "interval",
       "disjoint", "bloom", "cuckoo", "countmin", "theta", "kmp", "aho", "suffix",
       "diff", "phf", "phf_ordered", "ring", "gap", "bitset", "perms",
+      "sparsetable", "lichao", "greedy", "dp",
     ]),
   )
 }
