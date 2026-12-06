@@ -243,7 +243,7 @@ def main():
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="%(favicon)s">
+<link rel="icon" href="%(favicon)sassets/logo.svg" type="image/svg+xml">
 <title>%(title)s — MoonBit STL</title>
 <meta name="description" content="A step-by-step tour of the moonstl containers, caches, sketches, text structures and algorithms, with the answer each snippet produces.">
 <link rel="stylesheet" href="style.css">
