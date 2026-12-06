@@ -559,9 +559,9 @@ test {
   let rds = @tree.RollbackDisjointSet::new(4)
   let snap = rds.snapshot()
   ignore(rds.union(0, 1))
-  @test.assert_true(rds.connected(0, 1))
+  @test.assert_eq(rds.connected(0, 1), true)
   rds.rollback(snap)
-  @test.assert_true(!rds.connected(0, 1))
+  @test.assert_eq(rds.connected(0, 1), false)
 }
 ```
 
