@@ -483,6 +483,53 @@ fn token(word : String) -&gt; Token? {
       <div class="wrap">
         <div class="shead">
           <div class="num">Step XIII</div>
+          <h3>Persistent, offline, and O(1) range structures</h3>
+          <div class="sub"></div>
+        </div>
+        <div class="gbody">
+        <p><code>SparseTable</code> precomputes idempotent range queries in O(1) time. <code>PersistentSegmentTree</code> keeps every update as an immutable version for range sums and k-th order statistics. <code>LiChaoTree</code> maintains the upper or lower envelope of lines over integer coordinates, and <code>TimeSegmentTree</code> + <code>offline_connectivity</code> pair with <code>RollbackDisjointSet</code> and <code>WeightedDisjointSet</code> for offline dynamic connectivity and potential constraints.</p>
+        <pre class="gcode">test {
+  let st = @tree.SparseTable::from_array([7, 2, 9, 1, 5], op=(a, b) =&gt; if a &lt; b { a } else { b })
+  @test.assert_eq(st.query(1, 3), Some(1))
+  let lc = @tree.LiChaoTree::new(0, 10, maximize=false)
+  lc.add_line(2.0, 1.0)
+  lc.add_line(-1.0, 10.0)
+  @test.assert_eq(lc.query(3), Some(7.0))
+  let rds = @tree.RollbackDisjointSet::new(4)
+  let snap = rds.snapshot()
+  ignore(rds.union(0, 1))
+  @test.assert_true(rds.connected(0, 1))
+  rds.rollback(snap)
+  @test.assert_true(!rds.connected(0, 1))
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="gsec" id="step-14">
+      <div class="wrap">
+        <div class="shead">
+          <div class="num">Step XIV</div>
+          <h3>Greedy, dynamic programming, and Mo's algorithm</h3>
+          <div class="sub"></div>
+        </div>
+        <div class="gbody">
+        <p><code>algo</code> includes <code>interval_schedule</code>, <code>fractional_knapsack</code>, <code>max_subarray</code>, <code>lis</code>, <code>lcs</code>, <code>knapsack_01</code>, <code>knapsack_unbounded</code>, <code>coin_change</code>, and <code>mo_order</code> / <code>mo_solve</code>.</p>
+        <pre class="gcode">test {
+  let picked = @algo.interval_schedule([(1, 4), (3, 5), (0, 6), (5, 7)])
+  @test.assert_eq(picked, [0, 3])
+  let lis_idx = @algo.lis([3, 1, 2, 5, 4])
+  @test.assert_eq(lis_idx.length(), 3)
+  @test.assert_eq(@algo.coin_change([1, 3, 4], 6), Some(2))
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="gsec" id="step-15">
+      <div class="wrap">
+        <div class="shead">
+          <div class="num">Step XV</div>
           <h3>Where to go next</h3>
           <div class="sub"></div>
         </div>
