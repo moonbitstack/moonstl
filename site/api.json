@@ -1,5 +1,5 @@
 {
-  "version": "0.2.2",
+  "version": "0.3.0",
   "packages": [
     {
       "package": "spec",
@@ -5848,6 +5848,83 @@
           "doc": "Intervals over a key type, kept sorted by start with a running maximum of the\n ends. That prefix maximum is what a point query walks back through: once a\n prefix can no longer reach the point, no interval before it can either, so\n the scan stops. Intervals are half-open, `[start, end)`.\n\n ```mbt check\n test {\n   let tree : @tree.IntervalTree[Int32, String] = @tree.IntervalTree::new()\n   let _ = tree.insert(start=0, end=10, \"a\")\n   let _ = tree.insert(start=5, end=15, \"b\")\n   assert_true(tree.query_point(7).length() == 2)\n   assert_true(tree.query_point(12).length() == 1)\n   assert_true(tree.query_point(20).length() == 0)\n }\n ```"
         },
         {
+          "name": "KindDisjointSet",
+          "kind": "struct",
+          "params": "",
+          "members": [
+            {
+              "name": "are_opposite",
+              "sig": "fn are_opposite(Self, Int32, Int32) -> Bool",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "are_same",
+              "sig": "fn are_same(Self, Int32, Int32) -> Bool",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "kinds",
+              "sig": "fn kinds(Self) -> Int32",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "length",
+              "sig": "fn length(Self) -> Int32",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "new",
+              "sig": "fn new(Int32, kinds? : Int32) -> Self raise @spec.Refused",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "relate",
+              "sig": "fn relate(Self, Int32, Int32) -> Int32?",
+              "kind": "method",
+              "doc": "Returns `Some(r)` where `kind(x) - kind(y) ≡ r (mod k)`, or `None` if unrelated.",
+              "derived": false
+            },
+            {
+              "name": "union",
+              "sig": "fn union(Self, Int32, Int32, Int32) -> Bool",
+              "kind": "method",
+              "doc": "Asserts `kind(x) - kind(y) ≡ relation (mod k)`. Returns `false` on contradiction.",
+              "derived": false
+            },
+            {
+              "name": "union_opposite",
+              "sig": "fn union_opposite(Self, Int32, Int32) -> Bool",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "union_same",
+              "sig": "fn union_same(Self, Int32, Int32) -> Bool",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "fields": [
+            "n : Int32",
+            "k : Int32",
+            "dsu : DisjointSet"
+          ],
+          "doc": "Extended-domain disjoint set supporting `k` cyclic relation classes (default `k = 2` for same/opposite)."
+        },
+        {
           "name": "LazySegmentTree",
           "kind": "struct",
           "params": "T, F",
@@ -5907,6 +5984,49 @@
             "tags : Array[F]"
           ],
           "doc": "A segment tree that also accepts a range update: a tag is applied to a whole\n cover of a range and pushed down only when a later query or a partial update\n has to look inside. `apply` says what a tag does to an aggregate, `compose`\n merges an older tag into a newer one, and `none` is the tag that does\n nothing.\n\n ```mbt check\n test {\n   let tree : @tree.LazySegmentTree[Int32, Int32] = @tree.LazySegmentTree::from_array(\n     [1, 1, 1, 1],\n     op=(a, b) => a + b,\n     identity=0,\n     apply=(tag, value, span) => value + tag * span,\n     compose=(older, newer) => older + newer,\n     none=0,\n   )\n   tree.range_update(1, 3, 5)\n   assert_true(tree.query(0, 4) == 14)\n   assert_true(tree.query(1, 2) == 6)\n }\n ```"
+        },
+        {
+          "name": "LiChaoTree",
+          "kind": "struct",
+          "params": "",
+          "members": [
+            {
+              "name": "add_line",
+              "sig": "fn add_line(Self, Double, Double) -> Unit",
+              "kind": "method",
+              "doc": "Adds line `y = m * x + b` across the entire domain `[x_min, x_max]`.",
+              "derived": false
+            },
+            {
+              "name": "add_segment",
+              "sig": "fn add_segment(Self, Int32, Int32, Double, Double) -> Unit",
+              "kind": "method",
+              "doc": "Adds segment `y = m * x + b` restricted to `[l, r]`.",
+              "derived": false
+            },
+            {
+              "name": "new",
+              "sig": "fn new(Int32, Int32, maximize? : Bool) -> Self raise @spec.Refused",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "query",
+              "sig": "fn query(Self, Int32) -> Double?",
+              "kind": "method",
+              "doc": "Queries the optimal `y` value at integer coordinate `x`.",
+              "derived": false
+            }
+          ],
+          "impls": [],
+          "fields": [
+            "x_min : Int32",
+            "x_max : Int32",
+            "maximize : Bool",
+            "lines : Array[LiChaoLine?]"
+          ],
+          "doc": "Li Chao segment tree over integer x-coordinates `[x_min, x_max]` for dynamic Convex Hull Trick."
         },
         {
           "name": "OrderStatisticTree",
@@ -6053,6 +6173,165 @@
             "mut seed : UInt64"
           ],
           "doc": "A search tree that also answers by position: every node carries the size of\n its subtree, so `select` and `rank` walk one path instead of counting.\n Duplicates are not stored. The shape is that of a treap, which is what keeps\n the depth logarithmic without rebalancing after every insert.\n\n ```mbt check\n test {\n   let tree : @tree.OrderStatisticTree[Int32] = @tree.OrderStatisticTree::new()\n   for value in [5, 1, 9, 3] {\n     let _ = tree.insert(value)\n   }\n   assert_true(tree.select(0) == Some(1))\n   assert_true(tree.select(3) == Some(9))\n   assert_true(tree.rank(5) == 2)\n   assert_true(tree.count_range(2, 9) == 2)\n }\n ```"
+        },
+        {
+          "name": "PersistentSegmentTree",
+          "kind": "struct",
+          "params": "",
+          "members": [
+            {
+              "name": "add",
+              "sig": "fn add(Self, Int32, Int32, Int32) -> Int32",
+              "kind": "method",
+              "doc": "Creates a new version from `root` with `a[pos] += delta`, returning the new root id.",
+              "derived": false
+            },
+            {
+              "name": "kth_smallest",
+              "sig": "fn kth_smallest(Self, Int32, Int32, Int32) -> Int32?",
+              "kind": "method",
+              "doc": "Finds the 0-indexed `k`-th smallest position in the difference `root_r - root_l`.",
+              "derived": false
+            },
+            {
+              "name": "length",
+              "sig": "fn length(Self) -> Int32",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "new",
+              "sig": "fn new(Int32) -> Self raise @spec.Refused",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "range_sum",
+              "sig": "fn range_sum(Self, Int32, Int32, Int32) -> Int32",
+              "kind": "method",
+              "doc": "Queries half-open sum `[l, r)` at version `root`.",
+              "derived": false
+            },
+            {
+              "name": "root_at",
+              "sig": "fn root_at(Self, Int32) -> Int32?",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "version_count",
+              "sig": "fn version_count(Self) -> Int32",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "fields": [
+            "len : Int32",
+            "left : Array[Int32]",
+            "right : Array[Int32]",
+            "sums : Array[Int32]",
+            "roots : Array[Int32]"
+          ],
+          "doc": "Versioned (persistent) point-update segment tree supporting range-sum and order-statistic queries."
+        },
+        {
+          "name": "RollbackDisjointSet",
+          "kind": "struct",
+          "params": "",
+          "members": [
+            {
+              "name": "component_size",
+              "sig": "fn component_size(Self, Int32) -> Int32",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "connected",
+              "sig": "fn connected(Self, Int32, Int32) -> Bool",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "find",
+              "sig": "fn find(Self, Int32) -> Int32",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "is_empty",
+              "sig": "fn is_empty(Self) -> Bool",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "length",
+              "sig": "fn length(Self) -> Int32",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "new",
+              "sig": "fn new(Int32) -> Self raise @spec.Refused",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "rollback",
+              "sig": "fn rollback(Self, Int32) -> Unit",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "set_count",
+              "sig": "fn set_count(Self) -> Int32",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "snapshot",
+              "sig": "fn snapshot(Self) -> Int32",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "undo",
+              "sig": "fn undo(Self) -> Bool",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "union",
+              "sig": "fn union(Self, Int32, Int32) -> Bool",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            }
+          ],
+          "impls": [
+            "Rollbackable"
+          ],
+          "fields": [
+            "parents : Array[Int32]",
+            "sizes : Array[Int32]",
+            "history : Array[RollbackEntry]",
+            "mut sets : Int32"
+          ],
+          "doc": "Union-find with union-by-size (no path compression) supporting O(1) snapshots and rollbacks."
         },
         {
           "name": "SegmentTree",
@@ -6298,6 +6577,90 @@
           "doc": "The shape of a skip list: how often a node is promoted to the next level, the\n highest level it may reach, and the seed its coin flips come from. The\n probability of 0.25 is what Redis uses, which keeps the level count low while\n keeping the paths short."
         },
         {
+          "name": "SparseTable",
+          "kind": "struct",
+          "params": "T",
+          "members": [
+            {
+              "name": "from_array",
+              "sig": "fn<T> from_array(ArrayView[T], op~ : (T, T) -> T) -> Self[T]",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "is_empty",
+              "sig": "fn<T> is_empty(Self[T]) -> Bool",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "length",
+              "sig": "fn<T> length(Self[T]) -> Int32",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "query",
+              "sig": "fn<T> query(Self[T], Int32, Int32) -> T?",
+              "kind": "method",
+              "doc": "Queries half-open range `[l, r)` in O(1). Returns `None` if invalid or empty.",
+              "derived": false
+            }
+          ],
+          "impls": [],
+          "fields": [
+            "len : Int32",
+            "op : (T, T) -> T",
+            "logs : Array[Int32]",
+            "table : Array[Array[T]]"
+          ],
+          "doc": "Static O(n log n) build, O(1) idempotent range query table (RMQ, GCD, bitwise OR/AND)."
+        },
+        {
+          "name": "TimeSegmentTree",
+          "kind": "struct",
+          "params": "E",
+          "members": [
+            {
+              "name": "add",
+              "sig": "fn<E> add(Self[E], Int32, Int32, E) -> Unit",
+              "kind": "method",
+              "doc": "Registers `op` as active on half-open time interval `[l, r)`.",
+              "derived": false
+            },
+            {
+              "name": "length",
+              "sig": "fn<E> length(Self[E]) -> Int32",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "new",
+              "sig": "fn<E> new(Int32) -> Self[E] raise @spec.Refused",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "solve",
+              "sig": "fn<E, S : Rollbackable> solve(Self[E], S, (S, E) -> Unit, (S, Int32) -> Unit) -> Unit",
+              "kind": "method",
+              "doc": "Traverses the time tree in DFS order, applying/rolling back events and invoking `query(state, t)` at each leaf.",
+              "derived": false
+            }
+          ],
+          "impls": [],
+          "fields": [
+            "time_len : Int32",
+            "nodes : Array[Array[E]]"
+          ],
+          "doc": "Offline segment tree over time `[0, time_len)` for divide-and-conquer with rollbackable state."
+        },
+        {
           "name": "Treap",
           "kind": "struct",
           "params": "K, V",
@@ -6476,9 +6839,114 @@
             "generation : UInt32"
           ],
           "doc": "A handle to one node of an `ArenaTree`: the slot the node occupies and the\n generation of that slot when the handle was handed out, so a handle to a\n removed node reads as absent rather than reaching whoever took the slot."
+        },
+        {
+          "name": "WeightedDisjointSet",
+          "kind": "struct",
+          "params": "W",
+          "members": [
+            {
+              "name": "add",
+              "sig": "fn<W : Potential> add(Self[W]) -> Int32",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "clear",
+              "sig": "fn<W> clear(Self[W]) -> Unit",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "connected",
+              "sig": "fn<W : Potential> connected(Self[W], Int32, Int32) -> Bool",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "copy",
+              "sig": "fn<W> copy(Self[W]) -> Self[W]",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "diff",
+              "sig": "fn<W : Potential> diff(Self[W], Int32, Int32) -> W?",
+              "kind": "method",
+              "doc": "Returns `Some(val[x] - val[y])` when `x` and `y` are in the same component.",
+              "derived": false
+            },
+            {
+              "name": "find",
+              "sig": "fn<W : Potential> find(Self[W], Int32) -> (Int32, W)",
+              "kind": "method",
+              "doc": "Returns `(root, val[x] - val[root])` with path compression.",
+              "derived": false
+            },
+            {
+              "name": "is_empty",
+              "sig": "fn<W> is_empty(Self[W]) -> Bool",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "length",
+              "sig": "fn<W> length(Self[W]) -> Int32",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "new",
+              "sig": "fn<W> new() -> Self[W]",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "set_count",
+              "sig": "fn<W> set_count(Self[W]) -> Int32",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "union",
+              "sig": "fn<W : Potential> union(Self[W], Int32, Int32, W) -> Bool",
+              "kind": "method",
+              "doc": "Asserts `val[x] - val[y] == delta`. Returns `false` if already connected with a conflicting potential.",
+              "derived": false
+            },
+            {
+              "name": "with_size",
+              "sig": "fn<W : Potential> with_size(Int32) -> Self[W] raise @spec.Refused",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "fields": [
+            "parents : Array[Int32]",
+            "sizes : Array[Int32]",
+            "weights : Array[W]",
+            "mut sets : Int32"
+          ],
+          "doc": "Weighted union-find maintaining potential differences `val[x] - val[y]`."
         }
       ],
-      "free_fns": [],
+      "free_fns": [
+        {
+          "name": "offline_connectivity",
+          "sig": "fn offline_connectivity(Int32, ArrayView[(Int32, Int32, Int32, Int32)], ArrayView[(Int32, Int32, Int32)]) -> Array[Bool] raise @spec.Refused",
+          "doc": "Answers offline dynamic connectivity queries `(t, u, v)` given edges `(u, v, l, r)` active on `[l, r)`."
+        }
+      ],
       "lets": [
         {
           "name": "skip_list_options",
@@ -9742,6 +10210,11 @@
           "doc": "Restricts `value` to the closed interval `[min, max]`.\n\n Core's numeric `clamp` covers the built-in number types only; this one\n works for any ordered value, such as a date or a version. `min` must not\n be greater than `max`."
         },
         {
+          "name": "coin_change",
+          "sig": "fn coin_change(ArrayView[Int32], Int32) -> Int32?",
+          "doc": "Minimum coins needed to make `amount` (or `None` if impossible)."
+        },
+        {
           "name": "count",
           "sig": "fn count(Int32) -> Iter[Int32]",
           "doc": "The unbounded sequence `n, n+1, n+2, ...`."
@@ -9782,6 +10255,11 @@
           "doc": "Folds while `f` returns `Ok`, and returns the value carried by the first\n `Err`, or the final accumulator when the source ends."
         },
         {
+          "name": "fractional_knapsack",
+          "sig": "fn fractional_knapsack(ArrayView[(Double, Double)], Double) -> (Double, Array[(Int32, Double)])",
+          "doc": "Solves fractional knapsack for `(weight, value)` items under `capacity`, returning `(total_value, [(index, fraction)])`."
+        },
+        {
           "name": "gather_in_place",
           "sig": "fn<T> gather_in_place(Array[T], mid~ : Int32, (T) -> Bool) -> Int32",
           "doc": "Gathers every element satisfying `pred` into one contiguous block that\n starts as close to `mid` as the run allows, preserving the relative order\n of the gathered elements (and, here, of the rest too).\n\n Returns the index just past the gathered block. A `mid` that would push\n the block past the end is moved left so the block still fits."
@@ -9790,6 +10268,11 @@
           "name": "group_by",
           "sig": "fn<T, K : Eq> group_by(Iter[T], key~ : (T) -> K) -> Iter[(K, Array[T])]",
           "doc": "Groups consecutive elements that share a key, yielding each key with its\n run. Equal keys that are not adjacent form separate groups, as in\n `itertools.groupby`."
+        },
+        {
+          "name": "huffman_codes",
+          "sig": "fn huffman_codes(ArrayView[Double]) -> Array[String]",
+          "doc": "Builds optimal prefix-free Huffman binary codes for `weights`."
         },
         {
           "name": "insort_left_in_place",
@@ -9810,6 +10293,11 @@
           "name": "interleave_shortest",
           "sig": "fn<T> interleave_shortest(Iter[T], Iter[T]) -> Iter[T]",
           "doc": "Alternates elements of the two sequences and stops as soon as either one is\n exhausted, so the result has twice the shorter length."
+        },
+        {
+          "name": "interval_schedule",
+          "sig": "fn interval_schedule(ArrayView[(Int32, Int32)]) -> Array[Int32]",
+          "doc": "Selects maximum-cardinality non-overlapping half-open intervals `[start, end)`, returning original indices."
         },
         {
           "name": "is_palindrome",
@@ -9842,9 +10330,34 @@
           "doc": "Merges `k` ascending runs into one ascending run with a heap of the runs'\n current heads, in O(n log k). Equal elements are taken from the earlier run\n first, so the merge is deterministic."
         },
         {
+          "name": "knapsack_01",
+          "sig": "fn knapsack_01(ArrayView[(Int32, Double)], Int32) -> (Double, Array[Int32])",
+          "doc": "0/1 Knapsack for integer `(weight, value)` items under `capacity`, returning `(max_value, chosen_indices)`."
+        },
+        {
+          "name": "knapsack_unbounded",
+          "sig": "fn knapsack_unbounded(ArrayView[(Int32, Double)], Int32) -> Double",
+          "doc": "Unbounded knapsack for integer `(weight, value)` items under `capacity`, returning max value."
+        },
+        {
+          "name": "lcs",
+          "sig": "fn<T : Eq> lcs(ArrayView[T], ArrayView[T]) -> Array[T]",
+          "doc": "Longest Common Subsequence of `a` and `b`."
+        },
+        {
+          "name": "lis",
+          "sig": "fn<T : Compare> lis(ArrayView[T], strict? : Bool) -> Array[Int32]",
+          "doc": "O(n log n) Longest Increasing Subsequence indices (`strict = true` for `<`, `false` for `<=`)."
+        },
+        {
           "name": "max_set",
           "sig": "fn<T : Compare> max_set(ArrayView[T]) -> Array[T]",
           "doc": "Every element equal to the largest, in their original order."
+        },
+        {
+          "name": "max_subarray",
+          "sig": "fn max_subarray(ArrayView[Double]) -> (Double, Int32, Int32)?",
+          "doc": "Maximum contiguous subarray sum (Kadane's algorithm) with `(sum, start, end_exclusive)`."
         },
         {
           "name": "merge",
@@ -9880,6 +10393,16 @@
           "name": "mismatch",
           "sig": "fn<T : Eq> mismatch(ArrayView[T], ArrayView[T]) -> (Int32, Int32)?",
           "doc": "The first pair of positions at which two runs differ.\n\n Returns `None` when the runs are equal. When one run is a prefix of the\n other, the difference is reported at the end of the shorter run, so both\n components of the result are its length."
+        },
+        {
+          "name": "mo_order",
+          "sig": "fn mo_order(ArrayView[(Int32, Int32)], Int32) -> Array[Int32]",
+          "doc": "Returns query indices ordered by Mo's algorithm (Hilbert-free serpentine block order) for half-open `[l, r)`."
+        },
+        {
+          "name": "mo_solve",
+          "sig": "fn<R> mo_solve(Int32, ArrayView[(Int32, Int32)], (Int32) -> Unit, (Int32) -> Unit, () -> R) -> Array[R?]",
+          "doc": "Generic Mo's algorithm offline range query driver over half-open intervals `[l, r)`."
         },
         {
           "name": "next_permutation_in_place",

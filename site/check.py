@@ -37,9 +37,6 @@ from urllib.parse import parse_qs, urlparse
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 BRIDGE = SITE / "bridge"
-WASM = (
-    BRIDGE / "_build" / "wasm-gc" / "release" / "build" / "moonstl-site-bridge" / "main" / "main.wasm"
-)
 
 CHROME_CANDIDATES = [
     os.environ.get("CHROME"),
@@ -104,7 +101,7 @@ class ProbeHandler(http.server.SimpleHTTPRequestHandler):
         super().do_GET()
 
 
-def check_exports():
+def check_exports(wasm):
     """The module must export run/names; read them straight from the binary."""
     node = shutil.which("node")
     if not node:
@@ -116,7 +113,7 @@ def check_exports():
         "const names=WebAssembly.Module.exports(m).map(e=>e.name);"
         "process.stdout.write(JSON.stringify(names));"
     )
-    out = subprocess.run([node, "-e", js, str(WASM)], check=True, capture_output=True, text=True)
+    out = subprocess.run([node, "-e", js, str(wasm)], check=True, capture_output=True, text=True)
     names = json.loads(out.stdout)
     for want in ("run", "names"):
         if want not in names:
@@ -195,13 +192,31 @@ def main():
             "scripts/gen_guide.py, then commit the result)"
         )
 
-    # 2. Compile the bridge to wasm-gc.
-    sh(["moon", "update"], cwd=BRIDGE)
-    sh(["moon", "build", "--target", "wasm-gc", "--release"], cwd=BRIDGE)
-    if not WASM.exists():
-        fail("bridge did not produce a module at %s" % WASM)
-    print("module: %d KB" % (WASM.stat().st_size // 1024))
-    check_exports()
+    # 2. Compile the bridge in a temporary workspace to wasm-gc.
+    with tempfile.TemporaryDirectory(prefix="moonstl-bridge-") as tmp:
+        tmp_path = Path(tmp)
+        shutil.copytree(BRIDGE / "src", tmp_path / "src")
+        (tmp_path / "moon.mod").write_text(
+            'name = "moonstl-site-bridge"\n'
+            'version = "0.1.0"\n'
+            'source = "src"\n'
+            'import {\n'
+            '  "moonbitstack/moonstl@0.3.0",\n'
+            '  "moonbitstack/moonjson@0.5.2",\n'
+            '}\n',
+            encoding="utf-8",
+        )
+        (tmp_path / "moon.work").write_text(
+            f'members = [\n  ".",\n  "{ROOT.as_posix()}",\n]\n',
+            encoding="utf-8",
+        )
+        sh(["moon", "update"], cwd=tmp_path)
+        sh(["moon", "build", "--target", "wasm-gc", "--release"], cwd=tmp_path)
+        wasm = tmp_path / "_build" / "wasm-gc" / "release" / "build" / "moonstl-site-bridge" / "main" / "main.wasm"
+        if not wasm.exists():
+            fail("bridge did not produce a module at %s" % wasm)
+        print("module: %d KB" % (wasm.stat().st_size // 1024))
+        check_exports(wasm)
 
     # 3. The page must actually run it.
     check_page()

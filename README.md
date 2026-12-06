@@ -34,13 +34,13 @@ test {
 | `seq` | `RingBuffer`, `Slab`, `SlotMap`, `DenseSlotMap`, `SecondaryMap`, `GapBuffer`, `BitVec`, `BitSet`, `SparseSet`, `LinkedList` |
 | `map` | `IndexMap`, `IndexSet`, `MultiMap`, `SortedMultiMap`, `BiMap`, `Counter`, `DefaultMap`, `ChainMap`, `FlatMap`, `FlatSet`, `FlatMultiMap`, `FlatMultiSet`, `RangeMap`, `RangeSet`, `Trie`, `RadixTree` |
 | `heap` | `DaryHeap`, `IndexHeap`, `PairingHeap`, `FibonacciHeap`, `MinMaxHeap`, `RadixHeap` |
-| `tree` | `DisjointSet`, `DisjointSetMap`, `SegmentTree`, `LazySegmentTree`, `Fenwick`, `IntervalTree`, `OrderStatisticTree`, `SkipList`, `Treap`, `ArenaTree` |
+| `tree` | `DisjointSet`, `WeightedDisjointSet`, `RollbackDisjointSet`, `KindDisjointSet`, `TimeSegmentTree`, `DisjointSetMap`, `SegmentTree`, `LazySegmentTree`, `PersistentSegmentTree`, `LiChaoTree`, `SparseTable`, `Fenwick`, `IntervalTree`, `OrderStatisticTree`, `SkipList`, `Treap`, `ArenaTree` |
 | `cache` | `LruCache`, `LfuCache`, `ArcCache`, `ExpiringCache`, `memoize`, `CacheStats` |
 | `sketch` | `BloomFilter`, `CuckooFilter`, `CountMinSketch`, `HyperLogLog`, `ThetaSketch`, `TDigest` |
 | `text` | `Kmp`, `BoyerMoore`, `AhoCorasick`, `SuffixArray`, `SuffixAutomaton`, `SequenceMatcher`, the diff formats, `Rope` |
 | `phf` | `PhfMap`, `PhfSet`, `PhfOrderedMap`, `PhfOrderedSet`, `PhfBuilder` |
 | `cmd/phfgen` | the generator behind `#phf.map` and its three siblings |
-| `algo` | searching, selection, partitioning, merging and lazy adaptors over `ArrayView` and `Iter`, plus the combinatoric generators |
+| `algo` | searching, selection, partitioning, merging, greedy, dynamic programming (`lis`, `lcs`, `knapsack_01`), Mo's offline driver, and lazy adaptors over `ArrayView` and `Iter` |
 
 The module root re-exports the types of these packages, so one import is enough
 to name them.

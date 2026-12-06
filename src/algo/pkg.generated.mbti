@@ -31,6 +31,8 @@ pub fn[T] chunks(Iter[T], Int32) -> Iter[Array[T]]
 
 pub fn[T : Compare] clamp(T, min~ : T, max~ : T) -> T
 
+pub fn coin_change(ArrayView[Int32], Int32) -> Int32?
+
 pub fn count(Int32) -> Iter[Int32]
 
 pub fn[T] cycle(Iter[T]) -> Iter[T]
@@ -47,9 +49,13 @@ pub fn[T] fold_first(Iter[T], (T, T) -> T) -> T?
 
 pub fn[A, B] fold_while(Iter[A], init~ : B, (B, A) -> Result[B, B]) -> B
 
+pub fn fractional_knapsack(ArrayView[(Double, Double)], Double) -> (Double, Array[(Int32, Double)])
+
 pub fn[T] gather_in_place(Array[T], mid~ : Int32, (T) -> Bool) -> Int32
 
 pub fn[T, K : Eq] group_by(Iter[T], key~ : (T) -> K) -> Iter[(K, Array[T])]
+
+pub fn huffman_codes(ArrayView[Double]) -> Array[String]
 
 pub fn[T : Compare] insort_left_in_place(Array[T], T) -> Unit
 
@@ -58,6 +64,8 @@ pub fn[T : Compare] insort_right_in_place(Array[T], T) -> Unit
 pub fn[T] interleave(Iter[T], Iter[T]) -> Iter[T]
 
 pub fn[T] interleave_shortest(Iter[T], Iter[T]) -> Iter[T]
+
+pub fn interval_schedule(ArrayView[(Int32, Int32)]) -> Array[Int32]
 
 pub fn[T : Eq] is_palindrome(ArrayView[T]) -> Bool
 
@@ -71,7 +79,17 @@ pub fn[T : Compare] k_smallest(Int32, ArrayView[T]) -> Array[T]
 
 pub fn[T : Compare] k_way_merge(ArrayView[ArrayView[T]]) -> Array[T]
 
+pub fn knapsack_01(ArrayView[(Int32, Double)], Int32) -> (Double, Array[Int32])
+
+pub fn knapsack_unbounded(ArrayView[(Int32, Double)], Int32) -> Double
+
+pub fn[T : Eq] lcs(ArrayView[T], ArrayView[T]) -> Array[T]
+
+pub fn[T : Compare] lis(ArrayView[T], strict? : Bool) -> Array[Int32]
+
 pub fn[T : Compare] max_set(ArrayView[T]) -> Array[T]
+
+pub fn max_subarray(ArrayView[Double]) -> (Double, Int32, Int32)?
 
 pub fn[T : Compare] merge(ArrayView[T], ArrayView[T]) -> Array[T]
 
@@ -86,6 +104,10 @@ pub fn[T : Compare] min_max_element(ArrayView[T]) -> (Int32, Int32)?
 pub fn[T : Compare] min_set(ArrayView[T]) -> Array[T]
 
 pub fn[T : Eq] mismatch(ArrayView[T], ArrayView[T]) -> (Int32, Int32)?
+
+pub fn mo_order(ArrayView[(Int32, Int32)], Int32) -> Array[Int32]
+
+pub fn[R] mo_solve(Int32, ArrayView[(Int32, Int32)], (Int32) -> Unit, (Int32) -> Unit, () -> R) -> Array[R?]
 
 pub fn[T : Compare] next_permutation_in_place(Array[T]) -> Bool
 

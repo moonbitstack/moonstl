@@ -3,9 +3,12 @@ package "moonbitstack/moonstl/tree"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitstack/moonstl/spec",
 }
 
 // Values
+pub fn offline_connectivity(Int32, ArrayView[(Int32, Int32, Int32, Int32)], ArrayView[(Int32, Int32, Int32)]) -> Array[Bool] raise @spec.Refused
+
 pub let skip_list_options : SkipListOptions
 
 // Errors
@@ -137,6 +140,21 @@ pub fn[K, V] IntervalTree::query_overlap(Self[K, V], start~ : K, end~ : K) -> Ar
 pub fn[K, V] IntervalTree::query_point(Self[K, V], K) -> Array[(K, K, V)]
 pub fn[K, V] IntervalTree::remove(Self[K, V], IntervalKey[K]) -> (K, K, V)?
 
+pub struct KindDisjointSet {
+  n : Int32
+  k : Int32
+  dsu : DisjointSet
+}
+pub fn KindDisjointSet::are_opposite(Self, Int32, Int32) -> Bool
+pub fn KindDisjointSet::are_same(Self, Int32, Int32) -> Bool
+pub fn KindDisjointSet::kinds(Self) -> Int32
+pub fn KindDisjointSet::length(Self) -> Int32
+pub fn KindDisjointSet::new(Int32, kinds? : Int32) -> Self raise @spec.Refused
+pub fn KindDisjointSet::relate(Self, Int32, Int32) -> Int32?
+pub fn KindDisjointSet::union(Self, Int32, Int32, Int32) -> Bool
+pub fn KindDisjointSet::union_opposite(Self, Int32, Int32) -> Bool
+pub fn KindDisjointSet::union_same(Self, Int32, Int32) -> Bool
+
 pub struct LazySegmentTree[T, F] {
   op : (T, T) -> T
   identity : T
@@ -153,6 +171,19 @@ pub fn[T, F] LazySegmentTree::new(length~ : Int32, op~ : (T, T) -> T, identity~ 
 pub fn[T, F] LazySegmentTree::query(Self[T, F], Int32, Int32) -> T
 pub fn[T, F] LazySegmentTree::range_update(Self[T, F], Int32, Int32, F) -> Unit
 pub fn[T, F] LazySegmentTree::set(Self[T, F], Int32, T) -> Bool
+
+type LiChaoLine
+
+pub struct LiChaoTree {
+  x_min : Int32
+  x_max : Int32
+  maximize : Bool
+  lines : Array[LiChaoLine?]
+}
+pub fn LiChaoTree::add_line(Self, Double, Double) -> Unit
+pub fn LiChaoTree::add_segment(Self, Int32, Int32, Double, Double) -> Unit
+pub fn LiChaoTree::new(Int32, Int32, maximize? : Bool) -> Self raise @spec.Refused
+pub fn LiChaoTree::query(Self, Int32) -> Double?
 
 pub struct OrderStatisticTree[T] {
   cmp : (T, T) -> Int32
@@ -183,6 +214,42 @@ pub fn[T] OrderStatisticTree::rank(Self[T], T) -> Int32
 pub fn[T] OrderStatisticTree::remove(Self[T], T) -> Bool
 pub fn[T] OrderStatisticTree::select(Self[T], Int32) -> T?
 pub fn[T] OrderStatisticTree::to_array(Self[T]) -> Array[T]
+
+pub struct PersistentSegmentTree {
+  len : Int32
+  left : Array[Int32]
+  right : Array[Int32]
+  sums : Array[Int32]
+  roots : Array[Int32]
+}
+pub fn PersistentSegmentTree::add(Self, Int32, Int32, Int32) -> Int32
+pub fn PersistentSegmentTree::kth_smallest(Self, Int32, Int32, Int32) -> Int32?
+pub fn PersistentSegmentTree::length(Self) -> Int32
+pub fn PersistentSegmentTree::new(Int32) -> Self raise @spec.Refused
+pub fn PersistentSegmentTree::range_sum(Self, Int32, Int32, Int32) -> Int32
+pub fn PersistentSegmentTree::root_at(Self, Int32) -> Int32?
+pub fn PersistentSegmentTree::version_count(Self) -> Int32
+
+pub struct RollbackDisjointSet {
+  parents : Array[Int32]
+  sizes : Array[Int32]
+  history : Array[RollbackEntry]
+  mut sets : Int32
+}
+pub fn RollbackDisjointSet::component_size(Self, Int32) -> Int32
+pub fn RollbackDisjointSet::connected(Self, Int32, Int32) -> Bool
+pub fn RollbackDisjointSet::find(Self, Int32) -> Int32
+pub fn RollbackDisjointSet::is_empty(Self) -> Bool
+pub fn RollbackDisjointSet::length(Self) -> Int32
+pub fn RollbackDisjointSet::new(Int32) -> Self raise @spec.Refused
+pub fn RollbackDisjointSet::rollback(Self, Int32) -> Unit
+pub fn RollbackDisjointSet::set_count(Self) -> Int32
+pub fn RollbackDisjointSet::snapshot(Self) -> Int32
+pub fn RollbackDisjointSet::undo(Self) -> Bool
+pub fn RollbackDisjointSet::union(Self, Int32, Int32) -> Bool
+pub impl Rollbackable for RollbackDisjointSet
+
+type RollbackEntry
 
 pub struct SegmentTree[T] {
   op : (T, T) -> T
@@ -236,6 +303,26 @@ pub fn SkipListOptions::equal(Self, Self) -> Bool
 pub fn SkipListOptions::not_equal(Self, Self) -> Bool
 pub fn SkipListOptions::to_repr(Self) -> @debug.Repr
 
+pub struct SparseTable[T] {
+  len : Int32
+  op : (T, T) -> T
+  logs : Array[Int32]
+  table : Array[Array[T]]
+}
+pub fn[T] SparseTable::from_array(ArrayView[T], op~ : (T, T) -> T) -> Self[T]
+pub fn[T] SparseTable::is_empty(Self[T]) -> Bool
+pub fn[T] SparseTable::length(Self[T]) -> Int32
+pub fn[T] SparseTable::query(Self[T], Int32, Int32) -> T?
+
+pub struct TimeSegmentTree[E] {
+  time_len : Int32
+  nodes : Array[Array[E]]
+}
+pub fn[E] TimeSegmentTree::add(Self[E], Int32, Int32, E) -> Unit
+pub fn[E] TimeSegmentTree::length(Self[E]) -> Int32
+pub fn[E] TimeSegmentTree::new(Int32) -> Self[E] raise @spec.Refused
+pub fn[E, S : Rollbackable] TimeSegmentTree::solve(Self[E], S, (S, E) -> Unit, (S, Int32) -> Unit) -> Unit
+
 pub struct Treap[K, V] {
   cmp : (K, K) -> Int32
   keys : Array[K?]
@@ -275,6 +362,38 @@ pub fn TreeId::hash_combine(Self, Hasher) -> Unit
 pub fn TreeId::not_equal(Self, Self) -> Bool
 pub fn TreeId::to_repr(Self) -> @debug.Repr
 
+pub struct WeightedDisjointSet[W] {
+  parents : Array[Int32]
+  sizes : Array[Int32]
+  weights : Array[W]
+  mut sets : Int32
+}
+pub fn[W : Potential] WeightedDisjointSet::add(Self[W]) -> Int32
+pub fn[W] WeightedDisjointSet::clear(Self[W]) -> Unit
+pub fn[W : Potential] WeightedDisjointSet::connected(Self[W], Int32, Int32) -> Bool
+pub fn[W] WeightedDisjointSet::copy(Self[W]) -> Self[W]
+pub fn[W : Potential] WeightedDisjointSet::diff(Self[W], Int32, Int32) -> W?
+pub fn[W : Potential] WeightedDisjointSet::find(Self[W], Int32) -> (Int32, W)
+pub fn[W] WeightedDisjointSet::is_empty(Self[W]) -> Bool
+pub fn[W] WeightedDisjointSet::length(Self[W]) -> Int32
+pub fn[W] WeightedDisjointSet::new() -> Self[W]
+pub fn[W] WeightedDisjointSet::set_count(Self[W]) -> Int32
+pub fn[W : Potential] WeightedDisjointSet::union(Self[W], Int32, Int32, W) -> Bool
+pub fn[W : Potential] WeightedDisjointSet::with_size(Int32) -> Self[W] raise @spec.Refused
+
 // Type aliases
 
 // Traits
+pub(open) trait Potential : Eq {
+  fn zero() -> Self
+  fn add(Self, Self) -> Self
+  fn sub(Self, Self) -> Self
+}
+pub impl Potential for Int32
+pub impl Potential for Int64
+pub impl Potential for Double
+
+pub(open) trait Rollbackable {
+  fn snapshot(Self) -> Int32
+  fn rollback(Self, Int32) -> Unit
+}
