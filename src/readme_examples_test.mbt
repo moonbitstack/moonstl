@@ -23,13 +23,26 @@ test "readme: order and position" {
 }
 
 ///|
-test "readme: lru cache" {
-  let cache : @cache.LruCache[String, Int32] = @cache.LruCache::new(capacity=2)
-  let _ = cache.set("a", 1)
-  let _ = cache.set("b", 2)
-  let _ = cache.get("a")
-  @test.assert_eq(cache.set("c", 3), Some(("b", 2)))
-  @test.assert_eq(cache.stats().hit_rate(), 1.0)
+test "readme: egraph saturation and extraction" {
+  let eg : @egraph.EGraph[String] = @egraph.EGraph::new()
+  let x = eg.add(@egraph.ENode::leaf("x"))
+  let two = eg.add(@egraph.ENode::leaf("2"))
+  let mul = eg.add(@egraph.ENode::new("*", [x, two]))
+  let expr = eg.add(@egraph.ENode::new("/", [mul, two]))
+  let rules : Array[@egraph.Rewrite[String]] = [
+    @egraph.Rewrite::new(
+      "mul2",
+      PApp("*", [PVar(0), PApp("2", [])]),
+      PApp("<<", [PVar(0), PApp("1", [])]),
+    ),
+    @egraph.Rewrite::new(
+      "cancel",
+      PApp("/", [PApp("<<", [PVar(0), PApp("1", [])]), PApp("2", [])]),
+      PVar(0),
+    ),
+  ]
+  @test.assert_eq(eg.saturate(rules[:]), true)
+  @test.assert_eq(eg.equiv(expr, x), true)
 }
 
 ///|
@@ -60,10 +73,8 @@ test "readme: combinatorics" {
 ///|
 test "readme: refusal" {
   let built : Result[Unit, Int32] = try {
-    let cache : @cache.LruCache[String, Int32] = @cache.LruCache::new(
-      capacity=0,
-    )
-    let _ = cache
+    let ring : @seq.RingBuffer[Int32] = @seq.RingBuffer::new(capacity=0)
+    let _ = ring
     Ok(())
   } catch {
     @spec.Refused::Capacity(got~) => Err(got)

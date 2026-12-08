@@ -1,0 +1,112 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonstl/egraph"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitstack/moonstl/spec",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct EClassId {
+  value : Int32
+}
+pub fn EClassId::compare(Self, Self) -> Int32
+pub fn EClassId::equal(Self, Self) -> Bool
+pub fn EClassId::ge(Self, Self) -> Bool
+pub fn EClassId::gt(Self, Self) -> Bool
+pub fn EClassId::hash(Self) -> Int32
+pub fn EClassId::hash_combine(Self, Hasher) -> Unit
+pub fn EClassId::id(Self) -> Int32
+pub fn EClassId::le(Self, Self) -> Bool
+pub fn EClassId::lt(Self, Self) -> Bool
+pub fn EClassId::not_equal(Self, Self) -> Bool
+pub fn EClassId::output(Self, &Logger) -> Unit
+pub fn EClassId::to_repr(Self) -> @debug.Repr
+pub fn EClassId::to_string(Self) -> String
+pub impl Show for EClassId
+
+pub struct EGraph[Op] {
+  // private fields
+}
+pub fn[Op : Eq + Hash] EGraph::add(Self[Op], ENode[Op]) -> EClassId
+pub fn[Op : Eq + Hash] EGraph::add_expr(Self[Op], RecExpr[Op]) -> EClassId
+pub fn[Op] EGraph::class_count(Self[Op]) -> Int32
+pub fn[Op] EGraph::class_nodes(Self[Op], EClassId) -> Array[ENode[Op]]
+pub fn[Op] EGraph::classes(Self[Op]) -> Array[EClassId]
+pub fn[Op : Eq] EGraph::ematch(Self[Op], Pat[Op]) -> Array[(EClassId, Map[Int32, EClassId])]
+pub fn[Op] EGraph::equiv(Self[Op], EClassId, EClassId) -> Bool
+pub fn[Op] EGraph::extract(Self[Op], EClassId, (Op, ArrayView[Int64]) -> Int64) -> (Int64, RecExpr[Op])
+pub fn[Op] EGraph::find(Self[Op], EClassId) -> EClassId
+pub fn[Op : Eq + Hash] EGraph::new() -> Self[Op]
+pub fn[Op] EGraph::node_count(Self[Op]) -> Int32
+pub fn[Op : Eq + Hash] EGraph::rebuild(Self[Op]) -> Unit
+pub fn[Op : Eq + Hash] EGraph::saturate(Self[Op], ArrayView[Rewrite[Op]], iter_limit? : Int32, node_limit? : Int32) -> Bool raise @spec.Refused
+pub fn[Op] EGraph::union(Self[Op], EClassId, EClassId) -> EClassId
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) struct ENode[Op] {
+  op : Op
+  children : Array[EClassId]
+}
+pub fn[Op : Eq] ENode::equal(Self[Op], Self[Op]) -> Bool
+pub fn[Op : Hash] ENode::hash(Self[Op]) -> Int32
+pub fn[Op : Hash] ENode::hash_combine(Self[Op], Hasher) -> Unit
+pub fn[Op] ENode::leaf(Op) -> Self[Op]
+pub fn[Op] ENode::map_children(Self[Op], (EClassId) -> EClassId) -> Self[Op]
+pub fn[Op] ENode::new(Op, Array[EClassId]) -> Self[Op]
+pub fn[Op : Eq] ENode::not_equal(Self[Op], Self[Op]) -> Bool
+pub fn[Op : Show] ENode::output(Self[Op], &Logger) -> Unit
+pub fn[Op : @debug.Debug] ENode::to_repr(Self[Op]) -> @debug.Repr
+pub fn[Op : Show] ENode::to_string(Self[Op]) -> String
+pub impl[Op : Show] Show for ENode[Op]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Pat[Op] {
+  PVar(Int32)
+  PApp(Op, Array[Pat[Op]])
+}
+pub fn[Op : Eq] Pat::equal(Self[Op], Self[Op]) -> Bool
+pub fn[Op : Eq] Pat::not_equal(Self[Op], Self[Op]) -> Bool
+pub fn[Op : Show] Pat::output(Self[Op], &Logger) -> Unit
+pub fn[Op : @debug.Debug] Pat::to_repr(Self[Op]) -> @debug.Repr
+pub fn[Op : Show] Pat::to_string(Self[Op]) -> String
+pub impl[Op : Show] Show for Pat[Op]
+
+#derive(Eq, @debug.Debug)
+pub struct RecExpr[Op] {
+  items : Array[ENode[Op]]
+}
+pub fn[Op] RecExpr::add(Self[Op], ENode[Op]) -> EClassId
+pub fn[Op : Eq] RecExpr::equal(Self[Op], Self[Op]) -> Bool
+pub fn[Op] RecExpr::length(Self[Op]) -> Int32
+pub fn[Op] RecExpr::new() -> Self[Op]
+pub fn[Op] RecExpr::nodes(Self[Op]) -> ArrayView[ENode[Op]]
+pub fn[Op : Eq] RecExpr::not_equal(Self[Op], Self[Op]) -> Bool
+pub fn[Op : Show] RecExpr::output(Self[Op], &Logger) -> Unit
+pub fn[Op] RecExpr::root(Self[Op]) -> EClassId?
+pub fn[Op : @debug.Debug] RecExpr::to_repr(Self[Op]) -> @debug.Repr
+pub fn[Op : Show] RecExpr::to_string(Self[Op]) -> String
+pub impl[Op : Show] Show for RecExpr[Op]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Rewrite[Op] {
+  name : String
+  lhs : Pat[Op]
+  rhs : Pat[Op]
+}
+pub fn[Op : Eq] Rewrite::equal(Self[Op], Self[Op]) -> Bool
+pub fn[Op] Rewrite::new(String, Pat[Op], Pat[Op]) -> Self[Op]
+pub fn[Op : Eq] Rewrite::not_equal(Self[Op], Self[Op]) -> Bool
+pub fn[Op : Show] Rewrite::output(Self[Op], &Logger) -> Unit
+pub fn[Op : @debug.Debug] Rewrite::to_repr(Self[Op]) -> @debug.Repr
+pub fn[Op : Show] Rewrite::to_string(Self[Op]) -> String
+pub impl[Op : Show] Show for Rewrite[Op]
+
+// Type aliases
+
+// Traits

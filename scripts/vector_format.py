@@ -22,7 +22,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PKGS = ["algo", "map", "heap", "tree", "cache", "seq", "sketch", "text", "phf"]
+PKGS = ["algo", "map", "heap", "tree", "seq", "sketch", "text", "phf"]
 
 
 def data(name, type_name, mbt_text, json_value, comment):

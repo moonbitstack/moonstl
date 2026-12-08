@@ -1,12 +1,7 @@
 ///|
-/// The process-wide seed every hashed container starts from, drawn once from
-/// the platform's entropy on first use. A program that builds no hash table
-/// draws nothing.
-///
-/// A per-process seed makes the bucket layout, and with it the iteration order,
-/// differ between runs, so a key set chosen to collide in one run does not
-/// collide in the next. Pass `hash_seed=0`, or any fixed value, when a run has
-/// to be reproducible.
+/// The deterministic process-wide default hash seed every hashed container starts
+/// from when no explicit `hash_seed` is passed. Pass an explicit `hash_seed`
+/// (or derive one via `hash_seed_from`) when per-run randomized layout is needed.
 ///
 /// ```mbt check
 /// test {
@@ -19,41 +14,25 @@ pub fn hash_seed() -> Int32 {
   match seed_state.value {
     Some(seed) => seed
     None => {
-      let drawn : Result[Int32, Unit] = Ok(seed_from_entropy()) catch {
-        _ => Err(())
-      }
-      match drawn {
-        Ok(seed) => {
-          seed_state.value = Some(seed)
-          seed_state.random = true
-          seed
-        }
-        Err(_) => {
-          seed_state.value = Some(0)
-          seed_state.random = false
-          0
-        }
-      }
+      let seed = hash_seed_from(b"moonstl")
+      seed_state.value = Some(seed)
+      seed
     }
   }
 }
 
 ///|
-/// Whether this platform gave real entropy to `hash_seed`. `false` means the
-/// platform has no source — a wasm host without WASI — and every hashed
-/// container runs from a seed of zero, which is still correct, only
-/// predictable.
+/// Whether `hash_seed` drew entropy from the host environment. Always `false`,
+/// keeping container hashes deterministic and Sans-I/O across all targets.
 ///
 /// ```mbt check
 /// test {
 ///   let _ = @spec.hash_seed()
-///   let random = @spec.hash_seed_is_random()
-///   @test.assert_eq(random, @spec.hash_seed_is_random())
+///   @test.assert_eq(@spec.hash_seed_is_random(), false)
 /// }
 /// ```
 pub fn hash_seed_is_random() -> Bool {
-  let _ = hash_seed()
-  seed_state.random
+  false
 }
 
 ///|
@@ -90,12 +69,6 @@ pub fn hash_seed_from(bytes : BytesView) -> Int32 {
 }
 
 ///|
-fn seed_from_entropy() -> Int32 raise {
-  let bytes = @moonseed.bytes(32, @system.source)
-  hash_seed_from(bytes[:])
-}
-
-///|
 /// The finalizer splitmix64 uses, which spreads any input across all 64 bits.
 fn mix64(value : UInt64) -> UInt64 {
   let mut z = value
@@ -107,8 +80,7 @@ fn mix64(value : UInt64) -> UInt64 {
 ///|
 priv struct SeedState {
   mut value : Int32?
-  mut random : Bool
 }
 
 ///|
-let seed_state : SeedState = { value: None, random: false, }
+let seed_state : SeedState = { value: None, }

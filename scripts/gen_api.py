@@ -27,13 +27,13 @@ PKG_META = {
     "map":    "Associative containers",
     "heap":   "Priority queues",
     "tree":   "Trees & range indexes",
-    "cache":  "Caches with policies",
+    "egraph": "E-graphs & equality saturation",
     "sketch": "Probabilistic sketches",
     "text":   "String algorithms",
     "phf":    "Perfect hash maps",
     "algo":   "Array algorithms & combinatorics",
 }
-PKG_ORDER = ["spec", "seq", "map", "heap", "tree", "cache", "sketch", "text", "phf", "algo"]
+PKG_ORDER = ["spec", "seq", "map", "heap", "tree", "egraph", "sketch", "text", "phf", "algo"]
 
 STRUCT = re.compile(r"^pub(?:\(all\))? struct\s+([A-Za-z0-9_]+)(\[([^\]]*)\])?\s*\{")
 ENUM = re.compile(r"^pub(?:\(all\))? enum\s+([A-Za-z0-9_]+)(\[([^\]]*)\])?\s*\{")
@@ -59,6 +59,11 @@ DOC_SRC_TYPE = re.compile(
 TRAIT_DOCS = {
     "equal": "From `Eq`: whether the two values compare equal.",
     "not_equal": "From `Eq`: whether the two values differ.",
+    "compare": "From `Compare`: ordering comparison returning `-1`, `0`, or `1`.",
+    "lt": "From `Compare`: whether `self < other`.",
+    "le": "From `Compare`: whether `self <= other`.",
+    "gt": "From `Compare`: whether `self > other`.",
+    "ge": "From `Compare`: whether `self >= other`.",
     "hash": "From `Hash`: the hash `Hash::hash` combines, with the seed it is given.",
     "hash_combine": "From `Hash`: folds this value into the hasher.",
     "to_repr": "From `Debug`: the representation behind `inspect`.",

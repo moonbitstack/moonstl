@@ -3,7 +3,7 @@ package "moonbitstack/moonstl"
 
 import {
   "moonbitstack/moonstl/algo",
-  "moonbitstack/moonstl/cache",
+  "moonbitstack/moonstl/egraph",
   "moonbitstack/moonstl/heap",
   "moonbitstack/moonstl/map",
   "moonbitstack/moonstl/phf",
@@ -23,7 +23,9 @@ import {
 // Type aliases
 pub using @text {type AhoCorasick}
 
-pub using @cache {type ArcCache}
+pub using @seq {type Arena}
+
+pub using @seq {type ArenaId}
 
 pub using @tree {type ArenaTree}
 
@@ -38,8 +40,6 @@ pub using @sketch {type BloomFilter}
 pub using @sketch {type BloomOptions}
 
 pub using @text {type BoyerMoore}
-
-pub using @cache {type CacheStats}
 
 pub using @map {type ChainMap}
 
@@ -65,7 +65,11 @@ pub using @tree {type DisjointSet}
 
 pub using @tree {type DisjointSetMap}
 
-pub using @cache {type ExpiringCache}
+pub using @egraph {type EClassId}
+
+pub using @egraph {type EGraph}
+
+pub using @egraph {type ENode}
 
 pub using @tree {type Fenwick}
 
@@ -105,11 +109,7 @@ pub using @text {type Kmp}
 
 pub using @tree {type LazySegmentTree}
 
-pub using @cache {type LfuCache}
-
 pub using @seq {type LinkedList}
-
-pub using @cache {type LruCache}
 
 pub using @text {type Match}
 
@@ -130,6 +130,8 @@ pub using @seq {type Overflow}
 pub using @map {type Overlap}
 
 pub using @heap {type PairingHeap}
+
+pub using @egraph {type Pat}
 
 pub using @algo {type Permutations}
 
@@ -163,7 +165,11 @@ pub using @map {type RangeMap}
 
 pub using @map {type RangeSet}
 
+pub using @egraph {type RecExpr}
+
 pub using @spec {type Refused}
+
+pub using @egraph {type Rewrite}
 
 pub using @seq {type RingBuffer}
 

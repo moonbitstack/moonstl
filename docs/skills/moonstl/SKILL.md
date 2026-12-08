@@ -1,6 +1,6 @@
 ---
 name: moonstl
-description: Containers the MoonBit core library leaves out - an insertion-ordered map and set, a bijection, a counter, a range map, a trie, four cache eviction policies, and the sequence algorithms and combinatoric generators that go with them. Use it when a program needs order plus hashing, a position for an entry, an LRU or expiry policy, or a bisect/partition/permutation helper instead of writing one.
+description: Containers the MoonBit core library leaves out - an insertion-ordered map and set, a bijection, a counter, a range map, a trie, typed arenas and e-graphs, and the sequence algorithms and combinatoric generators that go with them. Use it when a program needs order plus hashing, a position for an entry, typed arena allocation, equality saturation, or a bisect/partition/permutation helper instead of writing one.
 ---
 
 # moonstl
@@ -14,7 +14,7 @@ moon add moonbitstack/moonstl
 ```moonbit
 import {
   "moonbitstack/moonstl/map",
-  "moonbitstack/moonstl/cache",
+  "moonbitstack/moonstl/egraph",
   "moonbitstack/moonstl/tree",
   "moonbitstack/moonstl/algo",
 }
@@ -45,31 +45,35 @@ writes only its first map; for counts, `Counter` drops a key when its count
 reaches zero; for spans, `RangeMap` merges touching ranges that hold the same
 value.
 
-## Bound a cache
+## Saturate an e-graph and extract minimal terms
 
 ```moonbit
-fn fill(cache : @cache.LruCache[String, Int32]) -> Unit {
-  let _ = cache.set("a", 1)
-  let _ = cache.set("b", 2)
-  let dropped = cache.set("c", 3)
-  ignore(dropped)
+fn simplify_div2() -> Bool raise {
+  let eg : @egraph.EGraph[String] = @egraph.EGraph::new()
+  let x = eg.add(@egraph.ENode::leaf("x"))
+  let two = eg.add(@egraph.ENode::leaf("2"))
+  let mul = eg.add(@egraph.ENode::new("*", [x, two]))
+  let expr = eg.add(@egraph.ENode::new("/", [mul, two]))
+  let rules : Array[@egraph.Rewrite[String]] = [
+    @egraph.Rewrite::new(
+      "mul2",
+      PApp("*", [PVar(0), PApp("2", [])]),
+      PApp("<<", [PVar(0), PApp("1", [])]),
+    ),
+    @egraph.Rewrite::new(
+      "cancel",
+      PApp("/", [PApp("<<", [PVar(0), PApp("1", [])]), PApp("2", [])]),
+      PVar(0),
+    ),
+  ]
+  ignore(eg.saturate(rules[:]))
+  eg.equiv(expr, x)
 }
 ```
 
-`set` returns what the insert displaced: the pair it replaced when the key was
-already there, the pair the policy dropped otherwise. `LfuCache` drops by access
-count, `ArcCache` balances recency against frequency, `ExpiringCache` drops by
-deadline and takes its clock from you:
-
-```moonbit
-fn with_clock(now : () -> Int64) -> Unit raise {
-  let cache : @cache.ExpiringCache[String, Int32] = @cache.ExpiringCache::new(
-    ttl=60_000L, capacity=16, now~,
-  )
-  let _ = cache.set("token", 1)
-  ignore(cache.get("token"))
-}
-```
+`EGraph` handles upward congruence closure through `union` + `rebuild` and
+monotone cost-guided extraction through `extract`. For typed contiguous object
+allocation, use `Arena[T]` and `ArenaId[T]` in `moonbitstack/moonstl/seq`.
 
 ## Search a sorted run without writing the loop
 
@@ -95,8 +99,8 @@ fn thin(readings : Iter[Int32]) -> Array[Int32] {
 }
 ```
 
-Pass `seed` whenever the draw has to repeat; without it the process-wide seed is
-used, so the sample differs between runs.
+Pass `seed` whenever the draw has to repeat explicitly; without it the
+deterministic default seed (`@spec.hash_seed()`) is used.
 
 ## Merge sets and keep a snapshot
 
@@ -119,7 +123,8 @@ fn merge_pairs(count : Int32) -> (Int32, Int32) {
 
 ## Everything else in one line each
 
-- `seq`: `RingBuffer` (ceiling, overwrite-or-refuse), `SlotMap`/`DenseSlotMap`
+- `seq`: `RingBuffer` (ceiling, overwrite-or-refuse), `Arena`/`ArenaId`
+  (typed append-only object pool), `SlotMap`/`DenseSlotMap`
   with generation-checked `SlotKey`s, `Slab` with plain indices, `SecondaryMap`,
   `GapBuffer`, `BitVec`/`BitSet` with rank and select, `SparseSet`, `LinkedList`
   with O(1) splice and split.
@@ -147,7 +152,8 @@ fn merge_pairs(count : Int32) -> (Int32, Int32) {
 - Bad input raises `@spec.Refused`: a capacity of zero, a rate outside `(0, 1)`,
   an overlapping range under `Overlap::Refuse`. A lookup that finds nothing
   returns `None`; an index out of range aborts as `Array` does.
-- Hashed containers take `hash_seed`; leave it alone unless a run has to be
-  reproducible, then pass a fixed value.
+- Hashed containers take `hash_seed`; by default it uses `@spec.hash_seed()`
+  (deterministic across runs with zero entropy I/O). Pass an explicit seed if
+  randomized bucket layout is required.
 - Ordered containers take `Compare`, and most also a `_by` form that takes a
   comparator instead.

@@ -22,7 +22,7 @@ options(
 
 import {
   "moonbitstack/moonstl/map",
-  "moonbitstack/moonstl/cache",
+  "moonbitstack/moonstl/egraph",
   "moonbitstack/moonstl/heap",
   "moonbitstack/moonstl/tree",
   "moonbitstack/moonstl/sketch",

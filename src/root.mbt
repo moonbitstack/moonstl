@@ -16,6 +16,8 @@ pub using @seq {
   type BitSet,
   type SparseSet,
   type LinkedList,
+  type Arena,
+  type ArenaId,
 }
 
 ///|
@@ -112,12 +114,13 @@ pub using @map {
 }
 
 ///|
-pub using @cache {
-  type CacheStats,
-  type LruCache,
-  type LfuCache,
-  type ArcCache,
-  type ExpiringCache,
+pub using @egraph {
+  type EClassId,
+  type ENode,
+  type RecExpr,
+  type Pat,
+  type Rewrite,
+  type EGraph,
 }
 
 ///|

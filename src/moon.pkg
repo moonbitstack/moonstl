@@ -33,7 +33,7 @@ import {
 }
 
 import {
-  "moonbitstack/moonstl/cache",
+  "moonbitstack/moonstl/egraph",
 }
 
 import {

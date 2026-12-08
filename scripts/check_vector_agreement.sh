@@ -21,7 +21,7 @@ cd "$ROOT"
 
 # Compare.
 status=0
-for pkg in algo map heap tree cache seq sketch text phf; do
+for pkg in algo map heap tree seq sketch text phf; do
   py="$V/py_$pkg.json"
   rust="$V/rust_$pkg.json"
   if ! diff -u "$py" "$rust" > "$V/$pkg.diff"; then
@@ -32,6 +32,6 @@ for pkg in algo map heap tree cache seq sketch text phf; do
 done
 
 if [ "$status" -eq 0 ]; then
-  echo "all nine packages agree between the Python and Rust references"
+  echo "all eight packages agree between the Python and Rust references"
 fi
 exit "$status"

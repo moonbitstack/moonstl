@@ -1,6 +1,6 @@
 # moonstl
 
-Data structures and algorithms for MoonBit: the containers, caches and sequence
+Data structures and algorithms for MoonBit: the containers, e-graphs, and sequence
 algorithms that the core library leaves out, in one module with one package per
 family.
 
@@ -30,12 +30,12 @@ test {
 
 | Package | Carries |
 |:--|:--|
-| `spec` | `Refused`, the one error type; `hash_seed`, the per-process seed |
-| `seq` | `RingBuffer`, `Slab`, `SlotMap`, `DenseSlotMap`, `SecondaryMap`, `GapBuffer`, `BitVec`, `BitSet`, `SparseSet`, `LinkedList` |
+| `spec` | `Refused`, the one error type; `hash_seed`, the deterministic default seed |
+| `seq` | `RingBuffer`, `Arena`, `ArenaId`, `Slab`, `SlotMap`, `DenseSlotMap`, `SecondaryMap`, `GapBuffer`, `BitVec`, `BitSet`, `SparseSet`, `LinkedList` |
 | `map` | `IndexMap`, `IndexSet`, `MultiMap`, `SortedMultiMap`, `BiMap`, `Counter`, `DefaultMap`, `ChainMap`, `FlatMap`, `FlatSet`, `FlatMultiMap`, `FlatMultiSet`, `RangeMap`, `RangeSet`, `Trie`, `RadixTree` |
 | `heap` | `DaryHeap`, `IndexHeap`, `PairingHeap`, `FibonacciHeap`, `MinMaxHeap`, `RadixHeap` |
 | `tree` | `DisjointSet`, `WeightedDisjointSet`, `RollbackDisjointSet`, `KindDisjointSet`, `TimeSegmentTree`, `DisjointSetMap`, `SegmentTree`, `LazySegmentTree`, `PersistentSegmentTree`, `LiChaoTree`, `SparseTable`, `Fenwick`, `IntervalTree`, `OrderStatisticTree`, `SkipList`, `Treap`, `ArenaTree` |
-| `cache` | `LruCache`, `LfuCache`, `ArcCache`, `ExpiringCache`, `memoize`, `CacheStats` |
+| `egraph` | `EGraph`, `EClassId`, `ENode`, `RecExpr`, `Pat`, `Rewrite` |
 | `sketch` | `BloomFilter`, `CuckooFilter`, `CountMinSketch`, `HyperLogLog`, `ThetaSketch`, `TDigest` |
 | `text` | `Kmp`, `BoyerMoore`, `AhoCorasick`, `SuffixArray`, `SuffixAutomaton`, `SequenceMatcher`, the diff formats, `Rope` |
 | `phf` | `PhfMap`, `PhfSet`, `PhfOrderedMap`, `PhfOrderedSet`, `PhfBuilder` |
@@ -68,33 +68,40 @@ test {
 stays dense in O(1). A caller that needs the remaining positions to stay
 contiguous calls `shift_remove`, which is O(n).
 
-## Caches
+## E-graphs and arenas
 
-A cache owns a policy, not a data structure: the entries live in one slab of
-slots and the policy decides which slot is handed back when the capacity is
-reached.
+`EGraph` stores equivalence classes of terms under congruence closure (`rebuild`)
+and rewrites via equality saturation (`saturate`), then extracts a minimal-cost
+`RecExpr` cleanly even when unions form cycles.
 
 ```moonbit
 ///|
 test {
-  let cache : @cache.LruCache[String, Int32] = @cache.LruCache::new(capacity=2)
-  let _ = cache.set("a", 1)
-  let _ = cache.set("b", 2)
-  let _ = cache.get("a")
-  @test.assert_eq(cache.set("c", 3), Some(("b", 2)))
-  @test.assert_eq(cache.stats().hit_rate(), 1.0)
+  let eg : @egraph.EGraph[String] = @egraph.EGraph::new()
+  let x = eg.add(@egraph.ENode::leaf("x"))
+  let two = eg.add(@egraph.ENode::leaf("2"))
+  let mul = eg.add(@egraph.ENode::new("*", [x, two]))
+  let expr = eg.add(@egraph.ENode::new("/", [mul, two]))
+  let rules : Array[@egraph.Rewrite[String]] = [
+    @egraph.Rewrite::new(
+      "mul2",
+      PApp("*", [PVar(0), PApp("2", [])]),
+      PApp("<<", [PVar(0), PApp("1", [])]),
+    ),
+    @egraph.Rewrite::new(
+      "cancel",
+      PApp("/", [PApp("<<", [PVar(0), PApp("1", [])]), PApp("2", [])]),
+      PVar(0),
+    ),
+  ]
+  @test.assert_eq(eg.saturate(rules[:]), true)
+  @test.assert_eq(eg.equiv(expr, x), true)
 }
 ```
 
-`set` returns what the insert displaced — the pair it replaced when the key was
-already there, the pair the policy dropped otherwise. `on_evict` sees evictions
-only: a `remove` is the caller's own doing and is not reported.
-
-`ArcCache` moves the share of the cache given to frequent entries as it sees
-repeats, and `lists` reports the four list sizes so the adaptation can be
-watched. `ExpiringCache` reads no clock of its own: it takes `now`, and every
-deadline is in that clock's units, which is what lets a test move time without
-waiting.
+`seq.Arena` provides append-only typed indices `ArenaId[T]` with `alloc` and
+`alloc_with` when objects are kept together in one slab without generation
+overhead.
 
 ## Algorithms
 
@@ -313,9 +320,9 @@ Method names follow the core library: `new`, `from_array`, `from_iter`, `length`
 `is_empty`, `clear`, `copy`, `iter`, `get` returning `Option`, `at` aborting.
 
 Ordered containers take `Compare` and also a `_by` form that takes a comparator;
-hashed containers take `Hash + Eq` and a `hash_seed`. The seed is drawn once per
-process from the platform's entropy, so a table cannot be laid out for a key set
-an attacker chose; pin it with `hash_seed=0` when a run has to be reproducible.
+hashed containers take `Hash + Eq` and a `hash_seed`. By default `hash_seed` uses
+the deterministic constant `@spec.hash_seed()`; pass an explicit `hash_seed`
+derived from input or entropy when a run must randomize bucket order.
 
 Input that cannot be used is refused with one type, `Refused`: a capacity of
 zero, a rate outside `(0, 1)`, a branching factor below 2, two sketches of
@@ -327,8 +334,8 @@ out-of-range index aborts as `Array` does.
 ///|
 test {
   let built : Result[Unit, Int32] = try {
-    let cache : @cache.LruCache[String, Int32] = @cache.LruCache::new(capacity=0)
-    let _ = cache
+    let ring : @seq.RingBuffer[Int32] = @seq.RingBuffer::new(capacity=0)
+    let _ = ring
     Ok(())
   } catch {
     @spec.Refused::Capacity(got~) => Err(got)
@@ -352,7 +359,6 @@ their construction promises instead of to one implementation's bits.
 | `map` | counter counts and `most_common`, flat-set order and index, index-map positions, range-set gaps |
 | `heap` | pop order of the d-ary, pairing and fibonacci heaps, min-max alternation, radix pop order |
 | `tree` | fenwick and segment range sums, disjoint-set components, treap in-order |
-| `cache` | lru and lfu eviction, the deadline an entry drops at |
 | `sketch` | count-min within its error, hyperloglog within three standard errors, t-digest near the true quantile, bloom free of false negatives |
 | `text` | kmp and aho-corasick occurrences, the z-function, suffix order, the matcher ratio |
 | `phf` | the map answers its key set, the ordered map gives each key its index |

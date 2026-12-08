@@ -12,6 +12,64 @@ import {
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub struct Arena[T] {
+  values : Array[T]
+}
+pub fn[T] Arena::alloc(Self[T], T) -> ArenaId[T]
+pub fn[T] Arena::alloc_with(Self[T], (ArenaId[T]) -> T) -> ArenaId[T]
+pub fn[T] Arena::as_view(Self[T]) -> ArrayView[T]
+pub fn[T] Arena::at(Self[T], ArenaId[T]) -> T
+pub fn[T] Arena::clear(Self[T]) -> Unit
+pub fn[T] Arena::contains(Self[T], ArenaId[T]) -> Bool
+pub fn[T] Arena::copy(Self[T]) -> Self[T]
+pub fn[T] Arena::default() -> Self[T]
+pub fn[T : Eq] Arena::equal(Self[T], Self[T]) -> Bool
+pub fn[T] Arena::from_array(ArrayView[T]) -> Self[T]
+pub fn[T] Arena::from_iter(Iter[T]) -> Self[T]
+pub fn[T] Arena::get(Self[T], ArenaId[T]) -> T?
+pub fn[T : Hash] Arena::hash(Self[T]) -> Int32
+pub fn[T : Hash] Arena::hash_combine(Self[T], Hasher) -> Unit
+pub fn[T] Arena::ids(Self[T]) -> Iter[ArenaId[T]]
+pub fn[T] Arena::is_empty(Self[T]) -> Bool
+pub fn[T] Arena::iter(Self[T]) -> Iter[T]
+pub fn[T] Arena::iter2(Self[T]) -> Iter2[ArenaId[T], T]
+pub fn[T] Arena::length(Self[T]) -> Int32
+pub fn[T] Arena::new(capacity? : Int32) -> Self[T]
+pub fn[T : Eq] Arena::not_equal(Self[T], Self[T]) -> Bool
+pub fn[T : Show] Arena::output(Self[T], &Logger) -> Unit
+pub fn[T] Arena::set(Self[T], ArenaId[T], T) -> Bool
+pub fn[T] Arena::to_array(Self[T]) -> Array[T]
+pub fn[T : @debug.Debug] Arena::to_repr(Self[T]) -> @debug.Repr
+pub fn[T : Show] Arena::to_string(Self[T]) -> String
+pub impl[T] Default for Arena[T]
+pub impl[T : Hash] Hash for Arena[T]
+pub impl[T : Show] Show for Arena[T]
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct ArenaId[T] {
+  index : Int32
+}
+pub fn[T : Compare] ArenaId::compare(Self[T], Self[T]) -> Int32
+pub fn[T : Eq] ArenaId::equal(Self[T], Self[T]) -> Bool
+pub fn[T] ArenaId::from_index(Int32) -> Self[T] raise @spec.Refused
+pub fn[T] ArenaId::from_json(@json.Json, @json.DecodeContext) -> Self[T] raise @json.JsonDecodeError
+pub fn[T : Compare] ArenaId::ge(Self[T], Self[T]) -> Bool
+pub fn[T : Compare] ArenaId::gt(Self[T], Self[T]) -> Bool
+pub fn[T : Hash] ArenaId::hash(Self[T]) -> Int32
+pub fn[T : Hash] ArenaId::hash_combine(Self[T], Hasher) -> Unit
+pub fn[T] ArenaId::index(Self[T]) -> Int32
+pub fn[T : Compare] ArenaId::le(Self[T], Self[T]) -> Bool
+pub fn[T : Compare] ArenaId::lt(Self[T], Self[T]) -> Bool
+pub fn[T : Eq] ArenaId::not_equal(Self[T], Self[T]) -> Bool
+pub fn[T] ArenaId::output(Self[T], &Logger) -> Unit
+pub fn[T] ArenaId::to_json(Self[T]) -> @json.Json
+pub fn[T : @debug.Debug] ArenaId::to_repr(Self[T]) -> @debug.Repr
+pub fn[T] ArenaId::to_string(Self[T]) -> String
+pub impl[T] Show for ArenaId[T]
+pub impl[T] @json.FromJson for ArenaId[T]
+pub impl[T] @json.ToJson for ArenaId[T]
+
 pub struct BitSet {
   words : Array[UInt64]
 }

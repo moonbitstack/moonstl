@@ -1,6 +1,6 @@
 # The Guide
 
-The atlas read in order: install it, hold entries in order, bound a cache, answer
+The atlas read in order: install it, hold entries in order, rewrite expressions in an e-graph, answer
 from both ends of a heap, keep ranges, sketch a stream, search text, and reach
 for the algorithms that save writing a loop. Every snippet on this page is
 compiled and run before it is published, and the answer under it is the one the
@@ -126,54 +126,66 @@ child.get("port")   Some(9090)
 chain.get("port")   Some(8080)
 ```
 
-## Bounded memory | caches with a policy
+## Equivalence and arenas | egraph and seq.Arena
 
-A cache owns a policy, not a data structure: the entries live in one slab of
-slots and the policy decides which slot is handed back when the capacity is
-reached. `set` returns what the insert displaced — the pair it replaced when the
-key was already there, the pair the policy dropped otherwise.
+`EGraph` stores equivalence classes of terms under congruence closure (`rebuild`)
+and rewrites via equality saturation (`saturate`), then extracts a minimal-cost
+`RecExpr` cleanly even when unions form cycles.
 
 ```mbt check
 test {
-  let cache : @cache.LruCache[String, Int32] = @cache.LruCache::new(capacity=2)
-  let _ = cache.set("a", 1)
-  let _ = cache.set("b", 2)
-  let _ = cache.get("a")
-  @test.assert_eq(cache.set("c", 3), Some(("b", 2)))
-  @test.assert_eq(cache.keys().to_array(), ["a", "c"])
-  @test.assert_eq(cache.stats().hit_rate(), 1.0)
+  let eg : @egraph.EGraph[String] = @egraph.EGraph::new()
+  let x = eg.add(@egraph.ENode::leaf("x"))
+  let two = eg.add(@egraph.ENode::leaf("2"))
+  let mul = eg.add(@egraph.ENode::new("*", [x, two]))
+  let expr = eg.add(@egraph.ENode::new("/", [mul, two]))
+  let rules : Array[@egraph.Rewrite[String]] = [
+    @egraph.Rewrite::new(
+      "mul2",
+      PApp("*", [PVar(0), PApp("2", [])]),
+      PApp("<<", [PVar(0), PApp("1", [])]),
+    ),
+    @egraph.Rewrite::new(
+      "cancel",
+      PApp("/", [PApp("<<", [PVar(0), PApp("1", [])]), PApp("2", [])]),
+      PVar(0),
+    ),
+  ]
+  @test.assert_eq(eg.saturate(rules[:]), true)
+  @test.assert_eq(eg.equiv(expr, x), true)
+  let (cost, best) = eg.extract(expr, (op, children) => {
+    let mut sum = if op == "*" || op == "/" { 5L } else { 1L }
+    for c in children { sum = sum + c }
+    sum
+  })
+  @test.assert_eq(cost, 1L)
+  @test.assert_eq(best.nodes()[best.root().unwrap().id()].op, "x")
 }
 ```
 
 ```text
-set("c", 3)          Some(("b", 2))
-keys()               ["a", "c"]
-stats().hit_rate()   1.0
+eg.equiv(expr, x)    true
+extract(expr).cost   1
 ```
 
-`LfuCache` drops by access count and breaks a tie by recency; `ArcCache` moves
-the share of the cache given to frequent entries as it sees repeats and reports
-the four list sizes through `lists()`; `ExpiringCache` reads no clock of its own
-— it takes `now`, and every deadline is in that clock's units. That is what lets
-a test move time without waiting.
+`seq.Arena` provides typed append-only allocation (`ArenaId[T]`) with
+`alloc` and `alloc_with`, suited to ASTs and graphs where entries stay live
+together until `clear`.
 
 ```mbt check
 test {
-  let mut clock = 0L
-  let cache : @cache.ExpiringCache[String, Int32] = @cache.ExpiringCache::new(
-    ttl=1_000L, capacity=4, now=fn() { clock },
-  )
-  let _ = cache.set("token", 7)
-  @test.assert_eq(cache.get("token"), Some(7))
-  clock = 1_500L
-  @test.assert_eq(cache.get("token"), None)
-  @test.assert_eq(cache.is_empty(), true)
+  let arena : @seq.Arena[String] = @seq.Arena::new()
+  let a = arena.alloc("head")
+  let b = arena.alloc("tail")
+  @test.assert_eq(arena.get(a), Some("head"))
+  @test.assert_eq(arena.at(b), "tail")
+  @test.assert_eq(arena.length(), 2)
 }
 ```
 
 ```text
-get("token") at clock 0       Some(7)
-get("token") at clock 1500    None
+arena.get(a)     Some("head")
+arena.length()   2
 ```
 
 ## Priority queues | heaps with handles
@@ -504,8 +516,8 @@ instead, and an out-of-range index aborts as `Array` does.
 ```mbt check
 test {
   let built : Result[Unit, Int32] = try {
-    let cache : @cache.LruCache[String, Int32] = @cache.LruCache::new(capacity=0)
-    let _ = cache
+    let ring : @seq.RingBuffer[Int32] = @seq.RingBuffer::new(capacity=0)
+    let _ = ring
     Ok(())
   } catch {
     @spec.Refused::Capacity(got~) => Err(got)
@@ -516,13 +528,13 @@ test {
 ```
 
 ```text
-LruCache::new(capacity=0)    Refused::Capacity(got=0)
+RingBuffer::new(capacity=0)    Refused::Capacity(got=0)
 ```
 
-Hashed containers take a `hash_seed`, drawn once per process from the platform's
-entropy, so a key set chosen to collide in one run does not collide in the next.
-Pass `hash_seed=0`, or any fixed value, when a run has to be reproducible. The
-order of an `IndexMap` never depends on it.
+Hashed containers take a deterministic default `hash_seed` (`@spec.hash_seed()`),
+keeping layouts reproducible across runs with zero host entropy I/O. Pass an
+explicit `hash_seed` derived from `hash_seed_from` or external entropy when a
+deployment requires per-process hash randomization.
 
 ```mbt check
 test {

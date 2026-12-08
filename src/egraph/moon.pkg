@@ -1,0 +1,10 @@
+// Generic equality saturation and congruence closure graph over AST operators.
+import {
+  "moonbitstack/moonstl/spec",
+  "moonbitstack/moonstl/tree",
+  "moonbitstack/moonstl/seq",
+}
+
+import {
+  "moonbitlang/core/test",
+} for "test"

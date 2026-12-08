@@ -474,125 +474,6 @@ def gen_tree(src_root, vec_root):
     return vf.write("tree", d, t, src_root, vec_root)
 
 
-def gen_cache(src_root, vec_root):
-    d, t = [], []
-    ops = [
-        (0, "set", 1), (1, "set", 2), (2, "set", 3), (0, "get", 0),
-        (3, "set", 4), (2, "get", 0), (4, "set", 5), (1, "set", 6),
-    ]
-    lru, evicted, survivors = [], [], []
-    for key, verb, value in ops:
-        ev = -1
-        if verb == "set":
-            if key in lru:
-                lru.remove(key)
-            else:
-                if len(lru) >= 3:
-                    ev = lru.pop(0)
-            lru.append(key)
-        else:
-            if key in lru:
-                lru.remove(key)
-                lru.append(key)
-        evicted.append(ev)
-        survivors.append(sorted(lru))
-    d.append(data("cache_lru_evicted", "Array[Int32]", ints(evicted), evicted,
-                  "The key index evicted at each LRU step (-1 when none)."))
-    d.append(data("cache_lru_survivors", "Array[Array[Int32]]", arr_of_arr(survivors), survivors,
-                  "Surviving key indices after each step, sorted."))
-    t.append(test("differential: lru eviction order matches", [
-        "let cache : @cache.LruCache[Int32, Int32] = @cache.LruCache::new(capacity=3)",
-        "let log : Array[(Int32, String, Int32)] = [",
-        "  (0, \"set\", 1), (1, \"set\", 2), (2, \"set\", 3), (0, \"get\", 0),",
-        "  (3, \"set\", 4), (2, \"get\", 0), (4, \"set\", 5), (1, \"set\", 6),",
-        "]",
-        "for step in 0..<log.length() {",
-        "  let (key, verb, value) = log[step]",
-        "  if verb == \"set\" {",
-        "    let displaced = cache.set(key, value)",
-        "    if cache_lru_evicted[step] < 0 {",
-        "      @test.assert_eq(displaced, None)",
-        "    } else {",
-        "      match displaced {",
-        "        Some(pair) => @test.assert_eq(pair.0, cache_lru_evicted[step])",
-        "        None => @test.assert_eq(false, true)",
-        "      }",
-        "    }",
-        "  } else { let _ = cache.get(key) }",
-        "  @test.assert_eq(cache.length(), cache_lru_survivors[step].length())",
-        "  for k in cache_lru_survivors[step] { @test.assert_eq(cache.contains(k), true) }",
-        "}",
-    ]))
-
-    lfu_ops = [(0, "set"), (1, "set"), (2, "set"), (0, "get"), (0, "get"), (1, "get"), (3, "set")]
-    freq, order = {}, []
-    evicted = -1
-    for key, verb in lfu_ops:
-        if verb == "set":
-            if key in freq:
-                freq[key] += 1
-            else:
-                if len(freq) >= 3:
-                    evicted = min(order, key=lambda k: (freq[k], order.index(k)))
-                    del freq[evicted]
-                    order.remove(evicted)
-                freq[key] = 1
-                order.append(key)
-        else:
-            if key in freq:
-                freq[key] += 1
-                order.remove(key)
-                order.append(key)
-    d.append(data("cache_lfu_evicted", "Int32", str(evicted), evicted,
-                  "The key the LFU cache evicts when the seventh insert arrives."))
-    t.append(test("differential: lfu keeps the most frequent", [
-        "let cache : @cache.LfuCache[Int32, Int32] = @cache.LfuCache::new(capacity=3)",
-        "let _ = cache.set(0, 1)",
-        "let _ = cache.set(1, 1)",
-        "let _ = cache.set(2, 1)",
-        "let _ = cache.get(0)",
-        "let _ = cache.get(0)",
-        "let _ = cache.get(1)",
-        "let displaced = cache.set(3, 1)",
-        "match displaced {",
-        "  Some(pair) => @test.assert_eq(pair.0, cache_lfu_evicted)",
-        "  None => @test.assert_eq(false, true)",
-        "}",
-        "@test.assert_eq(cache.frequency(0), Some(3))",
-        "@test.assert_eq(cache.frequency(1), Some(2))",
-        "@test.assert_eq(cache.frequency(2), None)",
-    ]))
-
-    # All three keys are inserted at time 0; an entry is dropped when read at or
-    # after its deadline (now >= expire), so the alive count at each queried
-    # time is the number of deadlines still ahead.
-    deadlines = [10, 10, 108]  # key 0 -> 10, key 1 -> 10, key 2 -> 108
-    times = [0, 5, 8, 10, 108]
-    alive_count = [sum(1 for d in deadlines if t < d) for t in times]
-    d.append(data("cache_exp_times", "Array[Int64]",
-                  "[" + ", ".join(str(x) + "L" for x in times) + "]", times, "The queried times."))
-    d.append(data("cache_exp_alive_count", "Array[Int32]", ints(alive_count), alive_count,
-                  "The number of keys still alive when read at each time."))
-    t.append(test("differential: expiring cache drops at the deadline", [
-        "let mut now = 0L",
-        "let cache : @cache.ExpiringCache[Int32, Int32] = @cache.ExpiringCache::new("
-        "ttl=100, capacity=8, now=() => now)",
-        "let _ = cache.set(0, 1, ttl=10)",
-        "let _ = cache.set(1, 1, ttl=10)",
-        "let _ = cache.set(2, 1, ttl=108)",
-        "for i in 0..<cache_exp_times.length() {",
-        "  now = cache_exp_times[i]",
-        "  let mut alive = 0",
-        "  if cache.get(0) is Some(_) { alive = alive + 1 }",
-        "  if cache.get(1) is Some(_) { alive = alive + 1 }",
-        "  if cache.get(2) is Some(_) { alive = alive + 1 }",
-        "  @test.assert_eq(alive, cache_exp_alive_count[i])",
-        "}",
-    ]))
-
-    return vf.write("cache", d, t, src_root, vec_root)
-
-
 def gen_seq(src_root, vec_root):
     d, t = [], []
     d.append(data("seq_ring_pushes", "Array[Int32]", ints([1, 2, 3, 4, 5]), [1, 2, 3, 4, 5],
@@ -880,7 +761,7 @@ def gen_phf(src_root, vec_root):
 
 GENERATORS = {
     "algo": gen_algo, "map": gen_map, "heap": gen_heap, "tree": gen_tree,
-    "cache": gen_cache, "seq": gen_seq, "sketch": gen_sketch, "text": gen_text, "phf": gen_phf,
+    "seq": gen_seq, "sketch": gen_sketch, "text": gen_text, "phf": gen_phf,
 }
 
 

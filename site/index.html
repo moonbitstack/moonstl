@@ -73,7 +73,7 @@
       <div class="plate-label"><span class="ln l"></span><span class="txt">Plate I &nbsp;·&nbsp; The Argument</span><span class="ln"></span></div>
       <h2>Structures held to<br>a second <em>opinion</em>.</h2>
       <p class="lede">
-        Ten families of containers, queues, trees, caches, sketches and text algorithms for MoonBit,
+        Ten families of containers, queues, trees, e-graphs, sketches and text algorithms for MoonBit,
         bound as one module. Each is accompanied by reference values computed <b>twice, by two other
         standard libraries</b>, and admitted only when those two agree.
       </p>
@@ -208,7 +208,7 @@
 
     <div class="conf-foot">
       <div><b>4</b> backends, one suite</div>
-      <div><b>9</b> families replay vectors</div>
+      <div><b>8</b> families replay vectors</div>
       <div><b>0</b> self-written expectations</div>
       <div><b id="footTypes">—</b> types documented</div>
     </div>
@@ -245,7 +245,7 @@
     <div class="shead">
       <div class="num">PLATE VI</div>
       <h3>Instruction</h3>
-      <div class="sub">One dependency · no transitive ones</div>
+      <div class="sub">Zero transitive runtime dependencies</div>
     </div>
 
     <div class="inst">
@@ -261,13 +261,13 @@
         <div class="step">
           <span class="sn">I</span>
           <div><h4>Add the module</h4>
-            <p><code>moon add moonbitstack/moonstl</code> — the only dependency is MoonBit's own seed package.</p></div>
+            <p><code>moon add moonbitstack/moonstl</code> — zero runtime dependencies beyond MoonBit's core.</p></div>
         </div>
         <div class="step">
           <span class="sn">II</span>
           <div><h4>Import a family</h4>
             <p>Packages are separate: bring in <code>map</code>, <code>heap</code>, <code>tree</code>,
-              <code>cache</code>, <code>sketch</code>, <code>seq</code>, <code>text</code>,
+              <code>egraph</code>, <code>sketch</code>, <code>seq</code>, <code>text</code>,
               <code>phf</code>, <code>algo</code> or <code>spec</code> — and nothing else follows.</p></div>
         </div>
         <div class="step">
@@ -390,16 +390,15 @@ const DEMOS = {
       <div class="note">prefix "<b>${esc(r.prefix || "")}</b>" matched ${m.length} of ${(r.words || []).length} keys</div>`;
     }
   },
-  lru: {
-    pkg: "cache", title: "LRU cache", desc: "least-recently-used eviction", family: "cache",
-    api: ["let c = @cache.LruCache::new(capacity=n)", "c.set(k, v)   // may return the displaced pair", "c.get(k)      // also refreshes recency"],
-    state: { cap: 3, set: [1, 2, 3, 4, 5] },
-    input: () => ({ cap: DEMOS.lru.state.cap, set: DEMOS.lru.state.set }),
+  egraph: {
+    pkg: "egraph", title: "E-graph", desc: "congruence closure & equality saturation", family: "egraph",
+    api: ["let eg = @egraph.EGraph::new()", "eg.saturate(rules[:])", "eg.extract(root, cost_fn)"],
+    state: { set: [7] },
+    input: () => ({ set: DEMOS.egraph.state.set }),
     render(r) {
       if (r.__err) return `<div class="err">${esc(r.__err)}</div>`;
-      const d = r.displaced || [], k = r.keys || [];
-      return `<div class="seq">${k.map(v => `<span class="node hi">${v}</span>`).join("") || '<span class="out-empty">empty</span>'}</div>
-      <div class="note">capacity <b>${r.capacity}</b> · evicted in order <b>${esc(JSON.stringify(d))}</b> · a recency list, not a clock</div>`;
+      return `<div class="seq"><span class="node">${esc(r.before)}</span><span class="node">⇒</span><span class="node hi">${esc(r.after)}</span></div>
+      <div class="note">equiv=${r.equiv} · cost=<b>${r.cost}</b> · classes=<b>${r.classes}</b> · nodes=<b>${r.nodes}</b></div>`;
     }
   },
   heap: {
@@ -725,20 +724,20 @@ const DEMOS = {
   }
 };
 
-const ORDER = ["indexmap", "trie", "lru", "heap", "radix", "segment", "fenwick", "interval", "disjoint",
+const ORDER = ["indexmap", "trie", "egraph", "heap", "radix", "segment", "fenwick", "interval", "disjoint",
   "sparsetable", "lichao",
   "bloom", "cuckoo", "countmin", "theta", "kmp", "aho", "suffix", "diff", "phf", "phf_ordered",
   "ring", "gap", "bitset", "perms", "greedy", "dp"];
 
 const FAMILY_LABEL = {
-  map: "Map", cache: "Cache", heap: "Heap", tree: "Tree", sketch: "Sketch",
+  map: "Map", egraph: "E-graph", heap: "Heap", tree: "Tree", sketch: "Sketch",
   seq: "Sequence", text: "Text", phf: "Perfect hash", algo: "Algorithm"
 };
 
 const COMPLEXITY = {
   indexmap: "set O(1) · lookup O(1) · by index O(1)",
   trie: "insert O(m) · keys with prefix O(m + k)",
-  lru: "get O(1) · set O(1)",
+  egraph: "union O(α n) · rebuild congruence closure",
   heap: "push O(log n) · pop O(log n)",
   radix: "push O(1) · pop amortised O(1)",
   segment: "build O(n) · query O(log n)",
@@ -982,7 +981,7 @@ const PKG_ROLE = {
   map: ["Maps & sets", "indexed, flat, ordered, trie — with counters and range sets"],
   heap: ["Priority queues", "d-ary, fibonacci, pairing, min-max and radix heaps"],
   tree: ["Range & union", "segment, Fenwick, interval trees and disjoint sets"],
-  cache: ["Eviction", "LRU, LFU, ARC and time-based caches with statistics"],
+  egraph: ["E-graphs", "congruence closure, equality saturation and cost-guided extraction"],
   sketch: ["Probabilistic", "bloom, cuckoo, count-min, hyperloglog, t-digest, theta"],
   text: ["Strings", "KMP, Boyer–Moore, Aho–Corasick, suffix arrays, hashing, diff"],
   phf: ["Perfect hashing", "tables with no collisions at lookup time"],

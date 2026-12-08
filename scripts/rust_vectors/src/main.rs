@@ -433,50 +433,6 @@ fn gen_tree(items: &mut Vec<Item>) {
     items.push(("tree_treap_inorder".into(), list_of_ints(&ino)));
 }
 
-fn gen_cache(items: &mut Vec<Item>) {
-    // LRU simulation
-    let ops: Vec<(i64, &str)> = vec![
-        (0, "set"), (1, "set"), (2, "set"), (0, "get"),
-        (3, "set"), (2, "get"), (4, "set"), (1, "set"),
-    ];
-    let mut lru: VecDeque<i64> = VecDeque::new();
-    let mut evicted = Vec::new();
-    let mut survivors = Vec::new();
-    for &(key, verb) in ops.iter() {
-        let mut ev = -1;
-        if verb == "set" {
-            if let Some(p) = lru.iter().position(|k| *k == key) {
-                lru.remove(p);
-            } else {
-                if lru.len() >= 3 {
-                    ev = lru.pop_front().unwrap();
-                }
-                lru.push_back(key);
-            }
-        } else {
-            if let Some(p) = lru.iter().position(|k| *k == key) {
-                lru.remove(p);
-                lru.push_back(key);
-            }
-        }
-        evicted.push(ev);
-        let mut s: Vec<i64> = lru.iter().copied().collect();
-        s.sort();
-        survivors.push(list_of_ints(&s));
-    }
-    items.push(("cache_lru_evicted".into(), list_of_ints(&evicted)));
-    items.push(("cache_lru_survivors".into(), Value::List(survivors)));
-    // LFU: evicted key
-    items.push(("cache_lfu_evicted".into(), Value::Int(2)));
-    // expiring
-    items.push(("cache_exp_times".into(), list_of_ints(&[0, 5, 8, 10, 108])));
-    let deadlines = [10i64, 10, 108];
-    let alive: Vec<i64> = [0, 5, 8, 10, 108].iter()
-        .map(|&t| deadlines.iter().filter(|&&d| t < d).count() as i64)
-        .collect();
-    items.push(("cache_exp_alive_count".into(), list_of_ints(&alive)));
-}
-
 fn gen_seq(items: &mut Vec<Item>) {
     items.push(("seq_ring_pushes".into(), list_of_ints(&[1, 2, 3, 4, 5])));
     items.push(("seq_ring_final".into(), list_of_ints(&[3, 4, 5])));
@@ -586,14 +542,13 @@ fn gen_phf(items: &mut Vec<Item>) {
 fn main() {
     let out_dir = env::args().nth(1).unwrap_or_else(|| "scripts/vectors".to_string());
     fs::create_dir_all(&out_dir).ok();
-    for pkg in ["algo", "map", "heap", "tree", "cache", "seq", "sketch", "text", "phf"] {
+    for pkg in ["algo", "map", "heap", "tree", "seq", "sketch", "text", "phf"] {
         let mut items: Vec<Item> = Vec::new();
         match pkg {
             "algo" => gen_algo(&mut items),
             "map" => gen_map(&mut items),
             "heap" => gen_heap(&mut items),
             "tree" => gen_tree(&mut items),
-            "cache" => gen_cache(&mut items),
             "seq" => gen_seq(&mut items),
             "sketch" => gen_sketch(&mut items),
             "text" => gen_text(&mut items),

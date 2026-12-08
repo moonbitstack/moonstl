@@ -1,6 +1,6 @@
 name = "moonbitstack/moonstl"
 
-version = "0.3.0"
+version = "0.3.1"
 
 readme = "README.md"
 
@@ -25,11 +25,9 @@ keywords = [
   "range-map",
   "trie",
   "radix-tree",
-  "lru-cache",
-  "lfu-cache",
-  "arc-cache",
-  "expiring-cache",
-  "memoize",
+  "arena",
+  "egraph",
+  "equality-saturation",
   "sorting",
   "selection",
   "bisect",
@@ -76,7 +74,6 @@ description = "Data structures and algorithms the MoonBit core library leaves ou
 source = "src"
 
 import {
-  "moonbitstack/moonseed@0.2.2",
   "moonbitstack/moonast@0.3.3",
   "moonbitlang/parser@0.4.9",
   "moonbitlang/async@0.22.11",

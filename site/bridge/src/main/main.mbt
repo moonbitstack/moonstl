@@ -137,24 +137,56 @@ fn trie(input : String) -> String raise {
   @json.dumps(@cjson.Json::object(out))
 }
 
-// ---- cache ----
+// ---- egraph ----
 
 ///|
-fn lru(input : String) -> String raise {
+fn expr_cost(op : String, children : ArrayView[Int64]) -> Int64 {
+  let base = if op == "*" || op == "/" { 5L } else { 1L }
+  let mut sum = base
+  for c in children {
+    sum = sum + c
+  }
+  sum
+}
+
+///|
+fn egraph(input : String) -> String raise {
   let j = @json.loads(input, @json.strict)
-  let cap = get_int(j, "cap")
-  let c : @cache.LruCache[Int32, Int32] = @cache.LruCache::new(capacity=cap)
-  let displaced : Array[Int32] = []
-  for e in set_ints(j) {
-    match c.set(e, e) {
-      Some((k, _)) => displaced.push(k)
-      None => ()
-    }
+  let vals = set_ints(j)
+  let sym = if vals.length() > 0 { vals[0].to_string() } else { "x" }
+  let eg : @egraph.EGraph[String] = @egraph.EGraph::new()
+  let x = eg.add(@egraph.ENode::leaf(sym))
+  let two = eg.add(@egraph.ENode::leaf("2"))
+  let mul = eg.add(@egraph.ENode::new("*", [x, two]))
+  let root = eg.add(@egraph.ENode::new("/", [mul, two]))
+  let before_nodes = eg.node_count()
+  let rules : Array[@egraph.Rewrite[String]] = [
+    @egraph.Rewrite::new(
+      "mul2-shl",
+      PApp("*", [PVar(0), PApp("2", [])]),
+      PApp("<<", [PVar(0), PApp("1", [])]),
+    ),
+    @egraph.Rewrite::new(
+      "shl-div2",
+      PApp("/", [PApp("<<", [PVar(0), PApp("1", [])]), PApp("2", [])]),
+      PVar(0),
+    ),
+  ]
+  let saturated = eg.saturate(rules[:])
+  let (cost, best) = eg.extract(root, expr_cost)
+  let best_op = match best.root() {
+    Some(r) => best.nodes()[r.id()].op
+    None => sym
   }
   let out : Map[String, @cjson.Json] = Map([])
-  out["capacity"] = @cjson.Json::number(cap.to_double())
-  out["displaced"] = jints(displaced)
-  out["keys"] = jints(c.keys().to_array())
+  out["before"] = @cjson.Json::string("((" + sym + " * 2) / 2)")
+  out["after"] = @cjson.Json::string(best_op)
+  out["cost"] = @cjson.Json::number(cost.to_double())
+  out["classes"] = @cjson.Json::number(eg.class_count().to_double())
+  out["nodes"] = @cjson.Json::number(eg.node_count().to_double())
+  out["before_nodes"] = @cjson.Json::number(before_nodes.to_double())
+  out["equiv"] = @cjson.Json::boolean(eg.equiv(root, x))
+  out["saturated"] = @cjson.Json::boolean(saturated)
   @json.dumps(@cjson.Json::object(out))
 }
 
@@ -660,7 +692,7 @@ pub fn run(name : String, input : String) -> String {
     match name {
       "indexmap" => indexmap(input)
       "trie" => trie(input)
-      "lru" => lru(input)
+      "egraph" => egraph(input)
       "heap" => heap(input)
       "radix" => radix(input)
       "segment" => segment(input)
@@ -697,7 +729,7 @@ pub fn run(name : String, input : String) -> String {
 pub fn names() -> String {
   @json.dumps(
     @cjson.Json::array([
-      "indexmap", "trie", "lru", "heap", "radix", "segment", "fenwick", "interval",
+      "indexmap", "trie", "egraph", "heap", "radix", "segment", "fenwick", "interval",
       "disjoint", "bloom", "cuckoo", "countmin", "theta", "kmp", "aho", "suffix",
       "diff", "phf", "phf_ordered", "ring", "gap", "bitset", "perms",
       "sparsetable", "lichao", "greedy", "dp",
