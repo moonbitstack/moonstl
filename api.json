@@ -1,5 +1,5 @@
 {
-  "version": "0.3.0",
+  "version": "0.3.1",
   "packages": [
     {
       "package": "spec",
@@ -67,7 +67,7 @@
         {
           "name": "hash_seed",
           "sig": "fn hash_seed() -> Int32",
-          "doc": "The process-wide seed every hashed container starts from, drawn once from\n the platform's entropy on first use. A program that builds no hash table\n draws nothing.\n\n A per-process seed makes the bucket layout, and with it the iteration order,\n differ between runs, so a key set chosen to collide in one run does not\n collide in the next. Pass `hash_seed=0`, or any fixed value, when a run has\n to be reproducible.\n\n ```mbt check\n test {\n   let a = @spec.hash_seed()\n   let b = @spec.hash_seed()\n   @test.assert_eq(a, b)\n }\n ```"
+          "doc": "The deterministic process-wide default hash seed every hashed container starts\n from when no explicit `hash_seed` is passed. Pass an explicit `hash_seed`\n (or derive one via `hash_seed_from`) when per-run randomized layout is needed.\n\n ```mbt check\n test {\n   let a = @spec.hash_seed()\n   let b = @spec.hash_seed()\n   @test.assert_eq(a, b)\n }\n ```"
         },
         {
           "name": "hash_seed_from",
@@ -77,7 +77,7 @@
         {
           "name": "hash_seed_is_random",
           "sig": "fn hash_seed_is_random() -> Bool",
-          "doc": "Whether this platform gave real entropy to `hash_seed`. `false` means the\n platform has no source — a wasm host without WASI — and every hashed\n container runs from a seed of zero, which is still correct, only\n predictable.\n\n ```mbt check\n test {\n   let _ = @spec.hash_seed()\n   let random = @spec.hash_seed_is_random()\n   @test.assert_eq(random, @spec.hash_seed_is_random())\n }\n ```"
+          "doc": "Whether `hash_seed` drew entropy from the host environment. Always `false`,\n keeping container hashes deterministic and Sans-I/O across all targets.\n\n ```mbt check\n test {\n   let _ = @spec.hash_seed()\n   @test.assert_eq(@spec.hash_seed_is_random(), false)\n }\n ```"
         }
       ],
       "lets": []
@@ -86,6 +86,332 @@
       "package": "seq",
       "blurb": "Sequences & buffers",
       "types": [
+        {
+          "name": "Arena",
+          "kind": "struct",
+          "params": "T",
+          "members": [
+            {
+              "name": "alloc",
+              "sig": "fn<T> alloc(Self[T], T) -> ArenaId[T]",
+              "kind": "method",
+              "doc": "Appends `value` to the arena and returns its typed handle.",
+              "derived": false
+            },
+            {
+              "name": "alloc_with",
+              "sig": "fn<T> alloc_with(Self[T], (ArenaId[T]) -> T) -> ArenaId[T]",
+              "kind": "method",
+              "doc": "Allocates one slot initialized by `make(id)`, allowing self-referential\n structures to store their own handle at construction time.",
+              "derived": false
+            },
+            {
+              "name": "as_view",
+              "sig": "fn<T> as_view(Self[T]) -> ArrayView[T]",
+              "kind": "method",
+              "doc": "Exposes all allocated elements as a contiguous slice.",
+              "derived": false
+            },
+            {
+              "name": "at",
+              "sig": "fn<T> at(Self[T], ArenaId[T]) -> T",
+              "kind": "method",
+              "doc": "The element stored at `id`; aborts when out of bounds.",
+              "derived": false
+            },
+            {
+              "name": "clear",
+              "sig": "fn<T> clear(Self[T]) -> Unit",
+              "kind": "method",
+              "doc": "Drops all allocated elements, keeping capacity for reuse.",
+              "derived": false
+            },
+            {
+              "name": "contains",
+              "sig": "fn<T> contains(Self[T], ArenaId[T]) -> Bool",
+              "kind": "method",
+              "doc": "Whether `id` names a valid slot in this arena.",
+              "derived": false
+            },
+            {
+              "name": "copy",
+              "sig": "fn<T> copy(Self[T]) -> Self[T]",
+              "kind": "method",
+              "doc": "Returns a shallow independent copy sharing the same handle positions.",
+              "derived": false
+            },
+            {
+              "name": "default",
+              "sig": "fn<T> default() -> Self[T]",
+              "kind": "method",
+              "doc": "From `Default`: the type's empty value.",
+              "derived": true
+            },
+            {
+              "name": "equal",
+              "sig": "fn<T : Eq> equal(Self[T], Self[T]) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values compare equal.",
+              "derived": true
+            },
+            {
+              "name": "from_array",
+              "sig": "fn<T> from_array(ArrayView[T]) -> Self[T]",
+              "kind": "method",
+              "doc": "Allocates every element of `values` in order into a new arena.",
+              "derived": false
+            },
+            {
+              "name": "from_iter",
+              "sig": "fn<T> from_iter(Iter[T]) -> Self[T]",
+              "kind": "method",
+              "doc": "Allocates every element produced by `values` into a new arena.",
+              "derived": false
+            },
+            {
+              "name": "get",
+              "sig": "fn<T> get(Self[T], ArenaId[T]) -> T?",
+              "kind": "method",
+              "doc": "The element stored at `id`, or `None` when out of bounds.",
+              "derived": false
+            },
+            {
+              "name": "hash",
+              "sig": "fn<T : Hash> hash(Self[T]) -> Int32",
+              "kind": "method",
+              "doc": "From `Hash`: the hash `Hash::hash` combines, with the seed it is given.",
+              "derived": true
+            },
+            {
+              "name": "hash_combine",
+              "sig": "fn<T : Hash> hash_combine(Self[T], Hasher) -> Unit",
+              "kind": "method",
+              "doc": "From `Hash`: folds this value into the hasher.",
+              "derived": true
+            },
+            {
+              "name": "ids",
+              "sig": "fn<T> ids(Self[T]) -> Iter[ArenaId[T]]",
+              "kind": "method",
+              "doc": "Iterates every valid handle in allocation order.",
+              "derived": false
+            },
+            {
+              "name": "is_empty",
+              "sig": "fn<T> is_empty(Self[T]) -> Bool",
+              "kind": "method",
+              "doc": "Whether the arena holds no elements.",
+              "derived": false
+            },
+            {
+              "name": "iter",
+              "sig": "fn<T> iter(Self[T]) -> Iter[T]",
+              "kind": "method",
+              "doc": "Iterates every element in allocation order.",
+              "derived": false
+            },
+            {
+              "name": "iter2",
+              "sig": "fn<T> iter2(Self[T]) -> Iter2[ArenaId[T], T]",
+              "kind": "method",
+              "doc": "Iterates every handle and element pair in allocation order.",
+              "derived": false
+            },
+            {
+              "name": "length",
+              "sig": "fn<T> length(Self[T]) -> Int32",
+              "kind": "method",
+              "doc": "How many elements have been allocated in this arena.",
+              "derived": false
+            },
+            {
+              "name": "new",
+              "sig": "fn<T> new(capacity? : Int32) -> Self[T]",
+              "kind": "method",
+              "doc": "An empty arena with space reserved for `capacity` entries (`capacity < 0`\n is treated as `0`).",
+              "derived": false
+            },
+            {
+              "name": "not_equal",
+              "sig": "fn<T : Eq> not_equal(Self[T], Self[T]) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values differ.",
+              "derived": true
+            },
+            {
+              "name": "output",
+              "sig": "fn<T : Show> output(Self[T], &Logger) -> Unit",
+              "kind": "method",
+              "doc": "From `Show`: writes the textual form to a logger.",
+              "derived": true
+            },
+            {
+              "name": "set",
+              "sig": "fn<T> set(Self[T], ArenaId[T], T) -> Bool",
+              "kind": "method",
+              "doc": "Overwrites the element at `id`, returning whether `id` exists in this arena.",
+              "derived": false
+            },
+            {
+              "name": "to_array",
+              "sig": "fn<T> to_array(Self[T]) -> Array[T]",
+              "kind": "method",
+              "doc": "Copies all allocated elements into a fresh array.",
+              "derived": false
+            },
+            {
+              "name": "to_repr",
+              "sig": "fn<T : @debug.Debug> to_repr(Self[T]) -> @debug.Repr",
+              "kind": "method",
+              "doc": "From `Debug`: the representation behind `inspect`.",
+              "derived": true
+            },
+            {
+              "name": "to_string",
+              "sig": "fn<T : Show> to_string(Self[T]) -> String",
+              "kind": "method",
+              "doc": "From `Show`: the textual form.",
+              "derived": true
+            }
+          ],
+          "impls": [
+            "Default",
+            "Hash",
+            "Show"
+          ],
+          "fields": [
+            "values : Array[T]"
+          ],
+          "doc": "An append-only contiguous object pool addressed by [`ArenaId`]. Entries\n live in one dense array and never move once allocated, making `Arena` ideal\n for graphs, ASTs, IR nodes, and ECS chunks where deletion happens in bulk via\n [`clear`].\n\n ```mbt check\n test {\n   let arena : @seq.Arena[String] = @seq.Arena::new()\n   let a = arena.alloc(\"head\")\n   let b = arena.alloc(\"tail\")\n   @test.assert_eq(arena.get(a), Some(\"head\"))\n   @test.assert_eq(arena.at(b), \"tail\")\n   @test.assert_eq(arena.length(), 2)\n }\n ```"
+        },
+        {
+          "name": "ArenaId",
+          "kind": "struct",
+          "params": "T",
+          "members": [
+            {
+              "name": "compare",
+              "sig": "fn<T : Compare> compare(Self[T], Self[T]) -> Int32",
+              "kind": "method",
+              "doc": "From `Compare`: ordering comparison returning `-1`, `0`, or `1`.",
+              "derived": true
+            },
+            {
+              "name": "equal",
+              "sig": "fn<T : Eq> equal(Self[T], Self[T]) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values compare equal.",
+              "derived": true
+            },
+            {
+              "name": "from_index",
+              "sig": "fn<T> from_index(Int32) -> Self[T] raise @spec.Refused",
+              "kind": "method",
+              "doc": "Reconstructs an [`ArenaId`] from a non-negative integer index, refusing\n negative indices with `Refused::Capacity`.",
+              "derived": false
+            },
+            {
+              "name": "from_json",
+              "sig": "fn<T> from_json(@json.Json, @json.DecodeContext) -> Self[T] raise @json.JsonDecodeError",
+              "kind": "method",
+              "doc": "From `FromJson`: reads a value back, refusing a document of the wrong shape.",
+              "derived": true
+            },
+            {
+              "name": "ge",
+              "sig": "fn<T : Compare> ge(Self[T], Self[T]) -> Bool",
+              "kind": "method",
+              "doc": "From `Compare`: whether `self >= other`.",
+              "derived": true
+            },
+            {
+              "name": "gt",
+              "sig": "fn<T : Compare> gt(Self[T], Self[T]) -> Bool",
+              "kind": "method",
+              "doc": "From `Compare`: whether `self > other`.",
+              "derived": true
+            },
+            {
+              "name": "hash",
+              "sig": "fn<T : Hash> hash(Self[T]) -> Int32",
+              "kind": "method",
+              "doc": "From `Hash`: the hash `Hash::hash` combines, with the seed it is given.",
+              "derived": true
+            },
+            {
+              "name": "hash_combine",
+              "sig": "fn<T : Hash> hash_combine(Self[T], Hasher) -> Unit",
+              "kind": "method",
+              "doc": "From `Hash`: folds this value into the hasher.",
+              "derived": true
+            },
+            {
+              "name": "index",
+              "sig": "fn<T> index(Self[T]) -> Int32",
+              "kind": "method",
+              "doc": "Zero-based position of this element inside its owning [`Arena`].",
+              "derived": false
+            },
+            {
+              "name": "le",
+              "sig": "fn<T : Compare> le(Self[T], Self[T]) -> Bool",
+              "kind": "method",
+              "doc": "From `Compare`: whether `self <= other`.",
+              "derived": true
+            },
+            {
+              "name": "lt",
+              "sig": "fn<T : Compare> lt(Self[T], Self[T]) -> Bool",
+              "kind": "method",
+              "doc": "From `Compare`: whether `self < other`.",
+              "derived": true
+            },
+            {
+              "name": "not_equal",
+              "sig": "fn<T : Eq> not_equal(Self[T], Self[T]) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values differ.",
+              "derived": true
+            },
+            {
+              "name": "output",
+              "sig": "fn<T> output(Self[T], &Logger) -> Unit",
+              "kind": "method",
+              "doc": "From `Show`: writes the textual form to a logger.",
+              "derived": true
+            },
+            {
+              "name": "to_json",
+              "sig": "fn<T> to_json(Self[T]) -> @json.Json",
+              "kind": "method",
+              "doc": "From `ToJson`: the value as core's `Json`.",
+              "derived": true
+            },
+            {
+              "name": "to_repr",
+              "sig": "fn<T : @debug.Debug> to_repr(Self[T]) -> @debug.Repr",
+              "kind": "method",
+              "doc": "From `Debug`: the representation behind `inspect`.",
+              "derived": true
+            },
+            {
+              "name": "to_string",
+              "sig": "fn<T> to_string(Self[T]) -> String",
+              "kind": "method",
+              "doc": "From `Show`: the textual form.",
+              "derived": true
+            }
+          ],
+          "impls": [
+            "Show",
+            "@json.FromJson",
+            "@json.ToJson"
+          ],
+          "fields": [
+            "index : Int32"
+          ],
+          "doc": "A typed index handle into an [`Arena`]. The phantom type parameter `T` keeps\n handles from one element type separate from handles of another without runtime\n overhead."
+        },
         {
           "name": "BitSet",
           "kind": "struct",
@@ -6956,188 +7282,21 @@
       ]
     },
     {
-      "package": "cache",
-      "blurb": "Caches with policies",
+      "package": "egraph",
+      "blurb": "E-graphs & equality saturation",
       "types": [
         {
-          "name": "ArcCache",
-          "kind": "struct",
-          "params": "K, V",
-          "members": [
-            {
-              "name": "capacity",
-              "sig": "fn<K, V> capacity(Self[K, V]) -> Int32",
-              "kind": "method",
-              "doc": "How many entries the cache holds before it drops one.",
-              "derived": false
-            },
-            {
-              "name": "clear",
-              "sig": "fn<K, V> clear(Self[K, V]) -> Unit",
-              "kind": "method",
-              "doc": "Removes every entry from both lists and from the two ghost lists.",
-              "derived": false
-            },
-            {
-              "name": "contains",
-              "sig": "fn<K : Hash + Eq, V> contains(Self[K, V], K) -> Bool",
-              "kind": "method",
-              "doc": "`true` when the key is resident. A key that is only remembered in a ghost\n list is not contained.",
-              "derived": false
-            },
-            {
-              "name": "copy",
-              "sig": "fn<K, V> copy(Self[K, V]) -> Self[K, V]",
-              "kind": "method",
-              "doc": "A copy whose lists and entries stand on their own: a lookup in either cache leaves the other where it was.",
-              "derived": false
-            },
-            {
-              "name": "equal",
-              "sig": "fn<K : Hash + Eq, V : Eq> equal(Self[K, V], Self[K, V]) -> Bool",
-              "kind": "method",
-              "doc": "From `Eq`: whether the two values compare equal.",
-              "derived": true
-            },
-            {
-              "name": "get",
-              "sig": "fn<K : Hash + Eq, V> get(Self[K, V], K) -> V?",
-              "kind": "method",
-              "doc": "The value under `key`, counting a hit and moving the entry into the frequent list; a miss counts too.",
-              "derived": false
-            },
-            {
-              "name": "is_empty",
-              "sig": "fn<K, V> is_empty(Self[K, V]) -> Bool",
-              "kind": "method",
-              "doc": "Whether the cache holds no entry.",
-              "derived": false
-            },
-            {
-              "name": "iter",
-              "sig": "fn<K, V> iter(Self[K, V]) -> Iter[(K, V)]",
-              "kind": "method",
-              "doc": "The entries of the recent list and then of the frequent list, most recently used first within each.",
-              "derived": false
-            },
-            {
-              "name": "keys",
-              "sig": "fn<K, V> keys(Self[K, V]) -> Iter[K]",
-              "kind": "method",
-              "doc": "The keys in the order `iter` walks them.",
-              "derived": false
-            },
-            {
-              "name": "length",
-              "sig": "fn<K, V> length(Self[K, V]) -> Int32",
-              "kind": "method",
-              "doc": "How many entries the cache holds, both lists together.",
-              "derived": false
-            },
-            {
-              "name": "lists",
-              "sig": "fn<K, V> lists(Self[K, V]) -> (Int32, Int32, Int32, Int32)",
-              "kind": "method",
-              "doc": "The sizes of the four lists: the two resident ones and the two ghost ones.",
-              "derived": false
-            },
-            {
-              "name": "new",
-              "sig": "fn<K, V> new(capacity~ : Int32, on_evict? : (K, V) -> Unit, hash_seed? : Int32) -> Self[K, V] raise @spec.Refused",
-              "kind": "method",
-              "doc": "A cache holding at most `capacity` entries, balancing recency against frequency as it watches which of the two it was missing. `on_evict` sees every entry the policy drops; a capacity of zero or less raises `Refused::Capacity`.",
-              "derived": false
-            },
-            {
-              "name": "not_equal",
-              "sig": "fn<K : Hash + Eq, V : Eq> not_equal(Self[K, V], Self[K, V]) -> Bool",
-              "kind": "method",
-              "doc": "From `Eq`: whether the two values differ.",
-              "derived": true
-            },
-            {
-              "name": "output",
-              "sig": "fn<K : Show, V : Show> output(Self[K, V], &Logger) -> Unit",
-              "kind": "method",
-              "doc": "From `Show`: writes the textual form to a logger.",
-              "derived": true
-            },
-            {
-              "name": "remove",
-              "sig": "fn<K : Hash + Eq, V> remove(Self[K, V], K) -> V?",
-              "kind": "method",
-              "doc": "Removes the entry under `key`, which is not an eviction: `on_evict` is not called and the counter does not move.",
-              "derived": false
-            },
-            {
-              "name": "set",
-              "sig": "fn<K : Hash + Eq, V> set(Self[K, V], K, V) -> (K, V)?",
-              "kind": "method",
-              "doc": "Stores `value` under `key` and returns the resident the insert displaced,\n if any. A key that returns from a ghost list is admitted straight into the\n frequent list and the share given to frequent entries moves in its favour.",
-              "derived": false
-            },
-            {
-              "name": "stats",
-              "sig": "fn<K, V> stats(Self[K, V]) -> CacheStats",
-              "kind": "method",
-              "doc": "The hit, miss and eviction counters, each moved by the operation that names it.",
-              "derived": false
-            },
-            {
-              "name": "to_string",
-              "sig": "fn<K : Show, V : Show> to_string(Self[K, V]) -> String",
-              "kind": "method",
-              "doc": "From `Show`: the textual form.",
-              "derived": true
-            },
-            {
-              "name": "values",
-              "sig": "fn<K, V> values(Self[K, V]) -> Iter[V]",
-              "kind": "method",
-              "doc": "The values in the order `iter` walks them.",
-              "derived": false
-            }
-          ],
-          "impls": [
-            "Eq",
-            "Show"
-          ],
-          "fields": [
-            "index : @map.IndexMap[K, Int32]",
-            "slots : Array[ArcNode[K, V]?]",
-            "free : Array[Int32]",
-            "heads : Array[Int32]",
-            "tails : Array[Int32]",
-            "sizes : Array[Int32]",
-            "capacity : Int32",
-            "mut recent_target : Int32",
-            "mut hits : Int64",
-            "mut misses : Int64",
-            "mut evictions : Int64",
-            "on_evict : ((K, V) -> Unit)?"
-          ],
-          "doc": "A cache that keeps the recency and the frequency of what it sees in balance,\n in the manner of ARC: a hit on a re-requested key raises the share of the\n cache given to frequent entries (`recent_target` moves up), a key that\n falls back into the ghost lists takes that share down. `lists` reports the\n four list sizes, which is how the adaptation is observed.\n\n ```mbt check\n test {\n   let cache : @cache.ArcCache[String, Int32] = @cache.ArcCache::new(capacity=2)\n   let _ = cache.set(\"a\", 1)\n   let _ = cache.set(\"b\", 2)\n   let _ = cache.get(\"a\")\n   let _ = cache.set(\"c\", 3)\n   let (t1, t2, b1, b2) = cache.lists()\n   @test.assert_eq(t1 + t2, 2)\n   @test.assert_eq(b1 + b2 <= 2, true)\n }\n ```"
-        },
-        {
-          "name": "ArcNode",
-          "kind": "struct",
-          "params": "K, V",
-          "members": [],
-          "impls": [],
-          "fields": [
-            "key : K",
-            "mut value : V?",
-            "mut list : Int32",
-            "mut prev : Int32",
-            "mut next : Int32"
-          ],
-          "doc": "A node of any of the four lists. A ghost carries `None` as its value: the\n key is remembered so that a returning key can be recognised, the value is\n gone."
-        },
-        {
-          "name": "CacheStats",
+          "name": "EClassId",
           "kind": "struct",
           "params": "",
           "members": [
+            {
+              "name": "compare",
+              "sig": "fn compare(Self, Self) -> Int32",
+              "kind": "method",
+              "doc": "From `Compare`: ordering comparison returning `-1`, `0`, or `1`.",
+              "derived": true
+            },
             {
               "name": "equal",
               "sig": "fn equal(Self, Self) -> Bool",
@@ -7146,11 +7305,53 @@
               "derived": true
             },
             {
-              "name": "hit_rate",
-              "sig": "fn hit_rate(Self) -> Double",
+              "name": "ge",
+              "sig": "fn ge(Self, Self) -> Bool",
               "kind": "method",
-              "doc": "The hit rate, or `0` when nothing has been looked up.\n\n ```mbt check\n test {\n   let stats : @cache.CacheStats = { hits: 3, misses: 1, evictions: 0, }\n   @test.assert_eq(stats.hit_rate(), 0.75)\n }\n ```",
+              "doc": "From `Compare`: whether `self >= other`.",
+              "derived": true
+            },
+            {
+              "name": "gt",
+              "sig": "fn gt(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Compare`: whether `self > other`.",
+              "derived": true
+            },
+            {
+              "name": "hash",
+              "sig": "fn hash(Self) -> Int32",
+              "kind": "method",
+              "doc": "From `Hash`: the hash `Hash::hash` combines, with the seed it is given.",
+              "derived": true
+            },
+            {
+              "name": "hash_combine",
+              "sig": "fn hash_combine(Self, Hasher) -> Unit",
+              "kind": "method",
+              "doc": "From `Hash`: folds this value into the hasher.",
+              "derived": true
+            },
+            {
+              "name": "id",
+              "sig": "fn id(Self) -> Int32",
+              "kind": "method",
+              "doc": "Raw zero-based integer index of this equivalence class.",
               "derived": false
+            },
+            {
+              "name": "le",
+              "sig": "fn le(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Compare`: whether `self <= other`.",
+              "derived": true
+            },
+            {
+              "name": "lt",
+              "sig": "fn lt(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Compare`: whether `self < other`.",
+              "derived": true
             },
             {
               "name": "not_equal",
@@ -7185,569 +7386,397 @@
             "Show"
           ],
           "fields": [
-            "hits : Int64",
-            "misses : Int64",
-            "evictions : Int64"
+            "value : Int32"
           ],
-          "doc": "Counters every cache keeps. `hits` and `misses` count lookups, `evictions`\n counts the entries a policy dropped to make room — a `remove` is not an\n eviction, and neither is a replacement."
+          "doc": "An equivalence class identifier inside an [`EGraph`] or [`RecExpr`]."
         },
         {
-          "name": "ExpNode",
+          "name": "EGraph",
           "kind": "struct",
-          "params": "K, V",
-          "members": [],
-          "impls": [],
-          "fields": [
-            "key : K",
-            "mut value : V",
-            "mut expire_at : Int64",
-            "mut stamp : Int32",
-            "mut prev : Int32",
-            "mut next : Int32"
-          ],
-          "doc": "A node of the recency list, with the moment it stops being valid."
-        },
-        {
-          "name": "ExpiringCache",
-          "kind": "struct",
-          "params": "K, V",
+          "params": "Op",
           "members": [
             {
-              "name": "capacity",
-              "sig": "fn<K, V> capacity(Self[K, V]) -> Int32",
+              "name": "add",
+              "sig": "fn<Op : Eq + Hash> add(Self[Op], ENode[Op]) -> EClassId",
               "kind": "method",
-              "doc": "How many entries the cache holds before it drops one.",
+              "doc": "Interns `node` after canonicalizing its children, creating a new e-class\n only when an equivalent canonical e-node is not yet present.",
               "derived": false
             },
             {
-              "name": "clear",
-              "sig": "fn<K, V> clear(Self[K, V]) -> Unit",
+              "name": "add_expr",
+              "sig": "fn<Op : Eq + Hash> add_expr(Self[Op], RecExpr[Op]) -> EClassId",
               "kind": "method",
-              "doc": "Removes every entry, expired or not.",
+              "doc": "Inserts every node of bottom-up `expr` and returns the root's e-class id.",
               "derived": false
             },
             {
-              "name": "contains",
-              "sig": "fn<K : Hash + Eq, V> contains(Self[K, V], K) -> Bool",
+              "name": "class_count",
+              "sig": "fn<Op> class_count(Self[Op]) -> Int32",
               "kind": "method",
-              "doc": "Whether `key` is in the cache and has not reached its deadline.",
+              "doc": "Number of distinct equivalence classes currently in the e-graph.",
               "derived": false
             },
             {
-              "name": "expire_at",
-              "sig": "fn<K : Hash + Eq, V> expire_at(Self[K, V], K) -> Int64?",
+              "name": "class_nodes",
+              "sig": "fn<Op> class_nodes(Self[Op], EClassId) -> Array[ENode[Op]]",
               "kind": "method",
-              "doc": "The deadline of an entry, or `None` when it is not in the cache.",
+              "doc": "Canonical e-nodes stored in the equivalence class of `id`.",
               "derived": false
             },
             {
-              "name": "get",
-              "sig": "fn<K : Hash + Eq, V> get(Self[K, V], K) -> V?",
+              "name": "classes",
+              "sig": "fn<Op> classes(Self[Op]) -> Array[EClassId]",
               "kind": "method",
-              "doc": "The value stored under `key`. An entry read after its deadline is dropped\n and reads as absent.",
+              "doc": "Canonical e-class representatives currently present in the e-graph.",
               "derived": false
             },
             {
-              "name": "is_empty",
-              "sig": "fn<K : Hash + Eq, V> is_empty(Self[K, V]) -> Bool",
+              "name": "ematch",
+              "sig": "fn<Op : Eq> ematch(Self[Op], Pat[Op]) -> Array[(EClassId, Map[Int32, EClassId])]",
               "kind": "method",
-              "doc": "Whether no live entry is left, reading the clock through `now`.",
+              "doc": "Finds all `(eclass, substitution)` matches of `pat` across all canonical\n equivalence classes in the e-graph.",
               "derived": false
             },
             {
-              "name": "iter",
-              "sig": "fn<K : Hash + Eq, V> iter(Self[K, V]) -> Iter[(K, V)]",
+              "name": "equiv",
+              "sig": "fn<Op> equiv(Self[Op], EClassId, EClassId) -> Bool",
               "kind": "method",
-              "doc": "The entries from least to most recently used, expired ones already dropped.",
+              "doc": "Whether `a` and `b` currently belong to the same equivalence class.",
               "derived": false
             },
             {
-              "name": "keys",
-              "sig": "fn<K : Hash + Eq, V> keys(Self[K, V]) -> Iter[K]",
+              "name": "extract",
+              "sig": "fn<Op> extract(Self[Op], EClassId, (Op, ArrayView[Int64]) -> Int64) -> (Int64, RecExpr[Op])",
               "kind": "method",
-              "doc": "The keys of the live entries, least recently used first.",
+              "doc": "Extracts a minimal-cost term for `root` under monotone `cost_fn`.\n Cycles created by merges such as `x = f(x)` terminate cleanly without\n infinite recursion.",
               "derived": false
             },
             {
-              "name": "length",
-              "sig": "fn<K : Hash + Eq, V> length(Self[K, V]) -> Int32",
+              "name": "find",
+              "sig": "fn<Op> find(Self[Op], EClassId) -> EClassId",
               "kind": "method",
-              "doc": "The number of live entries. Expired entries are dropped first, so the count\n is the count of what a `get` would find.",
+              "doc": "Canonical e-class representative currently holding `id`.",
               "derived": false
             },
             {
               "name": "new",
-              "sig": "fn<K, V> new(ttl~ : Int64, capacity~ : Int32, now~ : () -> Int64, hash_seed? : Int32) -> Self[K, V] raise @spec.Refused",
+              "sig": "fn<Op : Eq + Hash> new() -> Self[Op]",
               "kind": "method",
-              "doc": "A cache holding at most `capacity` entries, each living for `ttl` in the units `now` returns. The clock is the caller's, so a test can move time without waiting; a capacity of zero or less raises `Refused::Capacity`.",
+              "doc": "Creates an empty e-graph.",
               "derived": false
             },
             {
-              "name": "output",
-              "sig": "fn<K : Hash + Eq + Show, V : Show> output(Self[K, V], &Logger) -> Unit",
+              "name": "node_count",
+              "sig": "fn<Op> node_count(Self[Op]) -> Int32",
               "kind": "method",
-              "doc": "From `Show`: writes the textual form to a logger.",
-              "derived": true
-            },
-            {
-              "name": "purge",
-              "sig": "fn<K : Hash + Eq, V> purge(Self[K, V]) -> Int32",
-              "kind": "method",
-              "doc": "Drops every entry whose deadline has passed and reports how many went.",
+              "doc": "Total number of canonical e-nodes across all equivalence classes.",
               "derived": false
             },
             {
-              "name": "remove",
-              "sig": "fn<K : Hash + Eq, V> remove(Self[K, V], K) -> V?",
+              "name": "rebuild",
+              "sig": "fn<Op : Eq + Hash> rebuild(Self[Op]) -> Unit",
               "kind": "method",
-              "doc": "Removes the entry under `key`, expired or not, and returns the value it held.",
+              "doc": "Restores the congruence invariant after one or more [`EGraph::union`] calls\n by propagating merges upward until a fixpoint is reached.",
               "derived": false
             },
             {
-              "name": "set",
-              "sig": "fn<K : Hash + Eq, V> set(Self[K, V], K, V, ttl? : Int64) -> (K, V)?",
+              "name": "saturate",
+              "sig": "fn<Op : Eq + Hash> saturate(Self[Op], ArrayView[Rewrite[Op]], iter_limit? : Int32, node_limit? : Int32) -> Bool raise @spec.Refused",
               "kind": "method",
-              "doc": "Stores `value` under `key` and gives it a deadline: `ttl` after the clock\n now, or the deadline given. Returns the entry the insert displaced.",
+              "doc": "Runs equality saturation over `rules`, returning `true` when fixpoint is\n reached before hitting `iter_limit` iterations or `node_limit` e-nodes.\n Refuses non-positive limits with `@spec.Refused::Capacity`.",
               "derived": false
             },
             {
-              "name": "set_expire",
-              "sig": "fn<K : Hash + Eq, V> set_expire(Self[K, V], K, Int64) -> Bool",
+              "name": "union",
+              "sig": "fn<Op> union(Self[Op], EClassId, EClassId) -> EClassId",
               "kind": "method",
-              "doc": "Moves the deadline of an entry. `false` when the key is not in the cache.",
-              "derived": false
-            },
-            {
-              "name": "stats",
-              "sig": "fn<K, V> stats(Self[K, V]) -> CacheStats",
-              "kind": "method",
-              "doc": "The hit, miss and eviction counters; an entry that expires counts as neither a hit nor a miss until it is looked up.",
-              "derived": false
-            },
-            {
-              "name": "to_string",
-              "sig": "fn<K : Hash + Eq + Show, V : Show> to_string(Self[K, V]) -> String",
-              "kind": "method",
-              "doc": "From `Show`: the textual form.",
-              "derived": true
-            },
-            {
-              "name": "values",
-              "sig": "fn<K : Hash + Eq, V> values(Self[K, V]) -> Iter[V]",
-              "kind": "method",
-              "doc": "The values of the live entries, least recently used first.",
+              "doc": "Merges the equivalence classes containing `a` and `b`, scheduling upward\n congruence closure on the next [`EGraph::rebuild`].",
               "derived": false
             }
           ],
-          "impls": [
-            "Show"
-          ],
-          "fields": [
-            "index : @map.IndexMap[K, Int32]",
-            "slots : Array[ExpNode[K, V]?]",
-            "free : Array[Int32]",
-            "capacity : Int32",
-            "ttl : Int64",
-            "now : () -> Int64",
-            "mut head : Int32",
-            "mut tail : Int32",
-            "heap : Array[(Int64, Int32, Int32)]",
-            "mut stamp_counter : Int32",
-            "mut evictions : Int64"
-          ],
-          "doc": "A cache whose entries expire: an entry is dropped when it is read after its\n deadline, when a purge finds it, and by the least-recently-used rule when\n the capacity is full. Expiry is lazy, so a purge is the only thing that\n walks the expired entries in bulk.\n\n The cache never reads a clock of its own — `now` is the caller's, which is\n what lets a test move time without waiting. `ttl` and every deadline are in\n the units of that clock.\n\n ```mbt check\n test {\n   let mut clock : Int64 = 0L\n   let cache : @cache.ExpiringCache[String, Int32] = @cache.ExpiringCache::new(\n     ttl=10L,\n     capacity=2,\n     now=() => clock,\n   )\n   let _ = cache.set(\"a\", 1)\n   @test.assert_eq(cache.get(\"a\"), Some(1))\n   clock = 11L\n   @test.assert_eq(cache.get(\"a\"), None)\n }\n ```"
-        },
-        {
-          "name": "LfuBucket",
-          "kind": "struct",
-          "params": "",
-          "members": [],
           "impls": [],
-          "fields": [
-            "mut head : Int32",
-            "mut tail : Int32"
-          ],
-          "doc": "One frequency list. Buckets are indexed by frequency and grown on demand."
+          "fields": [],
+          "doc": "An equivalence graph supporting hash-consed insertion, congruence-closure\n rebuilding, batched e-matching rewrites, and monotone cycle-safe extraction."
         },
         {
-          "name": "LfuCache",
+          "name": "ENode",
           "kind": "struct",
-          "params": "K, V",
+          "params": "Op",
           "members": [
             {
-              "name": "capacity",
-              "sig": "fn<K, V> capacity(Self[K, V]) -> Int32",
-              "kind": "method",
-              "doc": "How many entries the cache holds before it drops one.",
-              "derived": false
-            },
-            {
-              "name": "clear",
-              "sig": "fn<K, V> clear(Self[K, V]) -> Unit",
-              "kind": "method",
-              "doc": "Removes every entry and resets every frequency.",
-              "derived": false
-            },
-            {
-              "name": "contains",
-              "sig": "fn<K : Hash + Eq, V> contains(Self[K, V], K) -> Bool",
-              "kind": "method",
-              "doc": "Whether `key` is in the cache, without counting a hit or raising its frequency.",
-              "derived": false
-            },
-            {
-              "name": "copy",
-              "sig": "fn<K, V> copy(Self[K, V]) -> Self[K, V]",
-              "kind": "method",
-              "doc": "A copy whose entries, frequencies and order stand on their own: a lookup in either cache leaves the other where it was.",
-              "derived": false
-            },
-            {
               "name": "equal",
-              "sig": "fn<K : Hash + Eq, V : Eq> equal(Self[K, V], Self[K, V]) -> Bool",
+              "sig": "fn<Op : Eq> equal(Self[Op], Self[Op]) -> Bool",
               "kind": "method",
               "doc": "From `Eq`: whether the two values compare equal.",
               "derived": true
             },
             {
-              "name": "frequency",
-              "sig": "fn<K : Hash + Eq, V> frequency(Self[K, V], K) -> Int32?",
+              "name": "hash",
+              "sig": "fn<Op : Hash> hash(Self[Op]) -> Int32",
               "kind": "method",
-              "doc": "The access count of `key`, which is one more than the number of `get` calls\n that have hit it since it was inserted.",
+              "doc": "From `Hash`: the hash `Hash::hash` combines, with the seed it is given.",
+              "derived": true
+            },
+            {
+              "name": "hash_combine",
+              "sig": "fn<Op : Hash> hash_combine(Self[Op], Hasher) -> Unit",
+              "kind": "method",
+              "doc": "From `Hash`: folds this value into the hasher.",
+              "derived": true
+            },
+            {
+              "name": "leaf",
+              "sig": "fn<Op> leaf(Op) -> Self[Op]",
+              "kind": "method",
+              "doc": "Constructs a zero-arity e-node for `op`.",
               "derived": false
             },
             {
-              "name": "get",
-              "sig": "fn<K : Hash + Eq, V> get(Self[K, V], K) -> V?",
+              "name": "map_children",
+              "sig": "fn<Op> map_children(Self[Op], (EClassId) -> EClassId) -> Self[Op]",
               "kind": "method",
-              "doc": "The value under `key`, counting a hit and raising the key's frequency by one; a miss counts too.",
-              "derived": false
-            },
-            {
-              "name": "is_empty",
-              "sig": "fn<K, V> is_empty(Self[K, V]) -> Bool",
-              "kind": "method",
-              "doc": "Whether the cache holds no entry.",
-              "derived": false
-            },
-            {
-              "name": "iter",
-              "sig": "fn<K, V> iter(Self[K, V]) -> Iter[(K, V)]",
-              "kind": "method",
-              "doc": "The entries in the order their keys were added; `frequency` reads the count that decides eviction.",
-              "derived": false
-            },
-            {
-              "name": "keys",
-              "sig": "fn<K, V> keys(Self[K, V]) -> Iter[K]",
-              "kind": "method",
-              "doc": "The keys in the order they were added.",
-              "derived": false
-            },
-            {
-              "name": "length",
-              "sig": "fn<K, V> length(Self[K, V]) -> Int32",
-              "kind": "method",
-              "doc": "How many entries the cache holds.",
+              "doc": "Returns a copy of this e-node with each child mapped through `f`.",
               "derived": false
             },
             {
               "name": "new",
-              "sig": "fn<K, V> new(capacity~ : Int32, on_evict? : (K, V) -> Unit, hash_seed? : Int32) -> Self[K, V] raise @spec.Refused",
+              "sig": "fn<Op> new(Op, Array[EClassId]) -> Self[Op]",
               "kind": "method",
-              "doc": "A cache holding at most `capacity` entries and dropping the least frequently used one to make room, breaking a tie by recency. `on_evict` sees every entry the policy drops; a capacity of zero or less raises `Refused::Capacity`.",
+              "doc": "Constructs an e-node applying `op` to `children`.",
               "derived": false
             },
             {
               "name": "not_equal",
-              "sig": "fn<K : Hash + Eq, V : Eq> not_equal(Self[K, V], Self[K, V]) -> Bool",
+              "sig": "fn<Op : Eq> not_equal(Self[Op], Self[Op]) -> Bool",
               "kind": "method",
               "doc": "From `Eq`: whether the two values differ.",
               "derived": true
             },
             {
               "name": "output",
-              "sig": "fn<K : Show, V : Show> output(Self[K, V], &Logger) -> Unit",
+              "sig": "fn<Op : Show> output(Self[Op], &Logger) -> Unit",
               "kind": "method",
               "doc": "From `Show`: writes the textual form to a logger.",
               "derived": true
             },
             {
-              "name": "peek",
-              "sig": "fn<K : Hash + Eq, V> peek(Self[K, V], K) -> V?",
+              "name": "to_repr",
+              "sig": "fn<Op : @debug.Debug> to_repr(Self[Op]) -> @debug.Repr",
               "kind": "method",
-              "doc": "The value stored under `key` without counting the access.",
-              "derived": false
-            },
-            {
-              "name": "remove",
-              "sig": "fn<K : Hash + Eq, V> remove(Self[K, V], K) -> V?",
-              "kind": "method",
-              "doc": "Removes the entry under `key`, which is not an eviction: `on_evict` is not called and the counter does not move.",
-              "derived": false
-            },
-            {
-              "name": "resize_capacity",
-              "sig": "fn<K : Hash + Eq, V> resize_capacity(Self[K, V], capacity~ : Int32) -> Unit raise @spec.Refused",
-              "kind": "method",
-              "doc": "Changes how many entries the cache holds, dropping by frequency until it fits; a capacity of zero or less raises `Refused::Capacity`.",
-              "derived": false
-            },
-            {
-              "name": "set",
-              "sig": "fn<K : Hash + Eq, V> set(Self[K, V], K, V) -> (K, V)?",
-              "kind": "method",
-              "doc": "Stores `value` under `key`, starting its frequency at one, and returns the entry the insert displaced: the pair it replaced when the key was already present, the pair the policy dropped otherwise.",
-              "derived": false
-            },
-            {
-              "name": "stats",
-              "sig": "fn<K, V> stats(Self[K, V]) -> CacheStats",
-              "kind": "method",
-              "doc": "The hit, miss and eviction counters, each moved by the operation that names it.",
-              "derived": false
-            },
-            {
-              "name": "take",
-              "sig": "fn<K : Hash + Eq, V> take(Self[K, V], K) -> V?",
-              "kind": "method",
-              "doc": "Removes the entry and returns it, which is how a cache is drained one entry\n at a time.",
-              "derived": false
-            },
-            {
-              "name": "to_string",
-              "sig": "fn<K : Show, V : Show> to_string(Self[K, V]) -> String",
-              "kind": "method",
-              "doc": "From `Show`: the textual form.",
+              "doc": "From `Debug`: the representation behind `inspect`.",
               "derived": true
             },
             {
-              "name": "values",
-              "sig": "fn<K, V> values(Self[K, V]) -> Iter[V]",
+              "name": "to_string",
+              "sig": "fn<Op : Show> to_string(Self[Op]) -> String",
               "kind": "method",
-              "doc": "The values in the order their keys were added.",
-              "derived": false
+              "doc": "From `Show`: the textual form.",
+              "derived": true
             }
           ],
           "impls": [
-            "Eq",
             "Show"
           ],
           "fields": [
-            "index : @map.IndexMap[K, Int32]",
-            "slots : Array[LfuNode[K, V]?]",
-            "free : Array[Int32]",
-            "buckets : Array[LfuBucket]",
-            "mut capacity : Int32",
-            "mut min_freq : Int32",
-            "mut hits : Int64",
-            "mut misses : Int64",
-            "mut evictions : Int64",
-            "on_evict : ((K, V) -> Unit)?"
+            "op : Op",
+            "children : Array[EClassId]"
           ],
-          "doc": "A least-frequently-used cache: an insert past the capacity drops the entry\n with the smallest access count, and among equals the one that has gone\n untouched the longest. A hit moves the entry into the list of the next\n frequency, which is what keeps both operations O(1).\n\n ```mbt check\n test {\n   let cache : @cache.LfuCache[String, Int32] = @cache.LfuCache::new(capacity=2)\n   let _ = cache.set(\"a\", 1)\n   let _ = cache.set(\"b\", 2)\n   let _ = cache.get(\"a\")\n   let _ = cache.set(\"c\", 3)\n   @test.assert_eq(cache.get(\"b\"), None)\n   @test.assert_eq(cache.frequency(\"a\"), Some(2))\n }\n ```"
+          "doc": "An e-node pairing an operator symbol `op` with its child e-class ids."
         },
         {
-          "name": "LfuNode",
-          "kind": "struct",
-          "params": "K, V",
-          "members": [],
-          "impls": [],
-          "fields": [
-            "key : K",
-            "mut value : V",
-            "mut freq : Int32",
-            "mut prev : Int32",
-            "mut next : Int32"
-          ],
-          "doc": "A node of the frequency lists. Every live entry sits in the list of its own\n frequency, most recently used first, so the entry to drop is the head of the\n lowest non-empty list."
-        },
-        {
-          "name": "LruCache",
-          "kind": "struct",
-          "params": "K, V",
+          "name": "Pat",
+          "kind": "enum",
+          "params": "Op",
           "members": [
             {
-              "name": "capacity",
-              "sig": "fn<K, V> capacity(Self[K, V]) -> Int32",
-              "kind": "method",
-              "doc": "How many entries the cache holds before it drops one.",
-              "derived": false
-            },
-            {
-              "name": "clear",
-              "sig": "fn<K, V> clear(Self[K, V]) -> Unit",
-              "kind": "method",
-              "doc": "Removes every entry; `on_evict` does not see them, since this is the caller's own doing.",
-              "derived": false
-            },
-            {
-              "name": "contains",
-              "sig": "fn<K : Hash + Eq, V> contains(Self[K, V], K) -> Bool",
-              "kind": "method",
-              "doc": "Whether `key` is in the cache, without counting a hit or changing the order.",
-              "derived": false
-            },
-            {
-              "name": "copy",
-              "sig": "fn<K, V> copy(Self[K, V]) -> Self[K, V]",
-              "kind": "method",
-              "doc": "A copy whose entries and order stand on their own: a lookup in either cache leaves the other where it was.",
-              "derived": false
-            },
-            {
               "name": "equal",
-              "sig": "fn<K : Hash + Eq, V : Eq> equal(Self[K, V], Self[K, V]) -> Bool",
+              "sig": "fn<Op : Eq> equal(Self[Op], Self[Op]) -> Bool",
               "kind": "method",
               "doc": "From `Eq`: whether the two values compare equal.",
               "derived": true
             },
             {
-              "name": "get",
-              "sig": "fn<K : Hash + Eq, V> get(Self[K, V], K) -> V?",
-              "kind": "method",
-              "doc": "The value stored under `key`, marking the entry as the most recently used.\n\n ```mbt check\n test {\n   let cache : @cache.LruCache[Int32, String] = @cache.LruCache::new(capacity=1)\n   let _ = cache.set(1, \"one\")\n   @test.assert_eq(cache.get(1), Some(\"one\"))\n   @test.assert_eq(cache.get(2), None)\n   @test.assert_eq(cache.stats().misses, 1L)\n }\n ```",
-              "derived": false
-            },
-            {
-              "name": "is_empty",
-              "sig": "fn<K, V> is_empty(Self[K, V]) -> Bool",
-              "kind": "method",
-              "doc": "Whether the cache holds no entry.",
-              "derived": false
-            },
-            {
-              "name": "iter",
-              "sig": "fn<K, V> iter(Self[K, V]) -> Iter[(K, V)]",
-              "kind": "method",
-              "doc": "The entries from least to most recently used.",
-              "derived": false
-            },
-            {
-              "name": "keys",
-              "sig": "fn<K, V> keys(Self[K, V]) -> Iter[K]",
-              "kind": "method",
-              "doc": "The keys, least recently used first.",
-              "derived": false
-            },
-            {
-              "name": "length",
-              "sig": "fn<K, V> length(Self[K, V]) -> Int32",
-              "kind": "method",
-              "doc": "How many entries the cache holds.",
-              "derived": false
-            },
-            {
-              "name": "new",
-              "sig": "fn<K, V> new(capacity~ : Int32, on_evict? : (K, V) -> Unit, hash_seed? : Int32) -> Self[K, V] raise @spec.Refused",
-              "kind": "method",
-              "doc": "A cache holding at most `capacity` entries and dropping the least recently used one to make room. `on_evict` sees every entry the policy drops; a capacity of zero or less raises `Refused::Capacity`.",
-              "derived": false
-            },
-            {
               "name": "not_equal",
-              "sig": "fn<K : Hash + Eq, V : Eq> not_equal(Self[K, V], Self[K, V]) -> Bool",
+              "sig": "fn<Op : Eq> not_equal(Self[Op], Self[Op]) -> Bool",
               "kind": "method",
               "doc": "From `Eq`: whether the two values differ.",
               "derived": true
             },
             {
               "name": "output",
-              "sig": "fn<K : Show, V : Show> output(Self[K, V], &Logger) -> Unit",
+              "sig": "fn<Op : Show> output(Self[Op], &Logger) -> Unit",
               "kind": "method",
               "doc": "From `Show`: writes the textual form to a logger.",
               "derived": true
             },
             {
-              "name": "peek",
-              "sig": "fn<K : Hash + Eq, V> peek(Self[K, V], K) -> V?",
+              "name": "to_repr",
+              "sig": "fn<Op : @debug.Debug> to_repr(Self[Op]) -> @debug.Repr",
               "kind": "method",
-              "doc": "The value stored under `key`, without changing the order. A cache that peeks\n keeps whatever it looked at alive, which is how a scan warms entries without\n keeping them.",
-              "derived": false
-            },
-            {
-              "name": "remove",
-              "sig": "fn<K : Hash + Eq, V> remove(Self[K, V], K) -> V?",
-              "kind": "method",
-              "doc": "Removes the entry under `key`. A removal is not an eviction: `on_evict` is\n not called and the counter does not move.",
-              "derived": false
-            },
-            {
-              "name": "resize_capacity",
-              "sig": "fn<K : Hash + Eq, V> resize_capacity(Self[K, V], capacity~ : Int32) -> Unit raise @spec.Refused",
-              "kind": "method",
-              "doc": "Changes the capacity, dropping the least recently used entries when the new\n capacity is smaller than the number of entries held.",
-              "derived": false
-            },
-            {
-              "name": "set",
-              "sig": "fn<K : Hash + Eq, V> set(Self[K, V], K, V) -> (K, V)?",
-              "kind": "method",
-              "doc": "Stores `value` under `key` and returns the entry the insert displaced: the\n pair it replaced when the key was already present, the pair the policy\n dropped otherwise, `None` when there was room. Compare the key of the\n result to tell the two apart.\n\n ```mbt check\n test {\n   let cache : @cache.LruCache[String, Int32] = @cache.LruCache::new(capacity=1)\n   @test.assert_eq(cache.set(\"a\", 1), None)\n   @test.assert_eq(cache.set(\"b\", 2), Some((\"a\", 1)))\n   @test.assert_eq(cache.set(\"b\", 3), Some((\"b\", 2)))\n }\n ```",
-              "derived": false
-            },
-            {
-              "name": "stats",
-              "sig": "fn<K, V> stats(Self[K, V]) -> CacheStats",
-              "kind": "method",
-              "doc": "The hit, miss and eviction counters, which `get` moves and `peek` does not.",
-              "derived": false
-            },
-            {
-              "name": "to_string",
-              "sig": "fn<K : Show, V : Show> to_string(Self[K, V]) -> String",
-              "kind": "method",
-              "doc": "From `Show`: the textual form.",
+              "doc": "From `Debug`: the representation behind `inspect`.",
               "derived": true
             },
             {
-              "name": "values",
-              "sig": "fn<K, V> values(Self[K, V]) -> Iter[V]",
+              "name": "to_string",
+              "sig": "fn<Op : Show> to_string(Self[Op]) -> String",
               "kind": "method",
-              "doc": "The values, least recently used first.",
-              "derived": false
+              "doc": "From `Show`: the textual form.",
+              "derived": true
             }
           ],
           "impls": [
-            "Eq",
+            "Show"
+          ],
+          "variants": [
+            "PVar(Int32)",
+            "PApp(Op, Array[Pat[Op]])"
+          ],
+          "doc": "A pattern for e-matching and equality-saturation rewrites: either a pattern\n variable `PVar(id)` or an operator application `PApp(op, args)`."
+        },
+        {
+          "name": "RecExpr",
+          "kind": "struct",
+          "params": "Op",
+          "members": [
+            {
+              "name": "add",
+              "sig": "fn<Op> add(Self[Op], ENode[Op]) -> EClassId",
+              "kind": "method",
+              "doc": "Appends `node` in bottom-up order and returns its handle in this expression.",
+              "derived": false
+            },
+            {
+              "name": "equal",
+              "sig": "fn<Op : Eq> equal(Self[Op], Self[Op]) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values compare equal.",
+              "derived": true
+            },
+            {
+              "name": "length",
+              "sig": "fn<Op> length(Self[Op]) -> Int32",
+              "kind": "method",
+              "doc": "Number of nodes in this expression.",
+              "derived": false
+            },
+            {
+              "name": "new",
+              "sig": "fn<Op> new() -> Self[Op]",
+              "kind": "method",
+              "doc": "An empty expression DAG.",
+              "derived": false
+            },
+            {
+              "name": "nodes",
+              "sig": "fn<Op> nodes(Self[Op]) -> ArrayView[ENode[Op]]",
+              "kind": "method",
+              "doc": "All nodes stored in bottom-up topological order.",
+              "derived": false
+            },
+            {
+              "name": "not_equal",
+              "sig": "fn<Op : Eq> not_equal(Self[Op], Self[Op]) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values differ.",
+              "derived": true
+            },
+            {
+              "name": "output",
+              "sig": "fn<Op : Show> output(Self[Op], &Logger) -> Unit",
+              "kind": "method",
+              "doc": "From `Show`: writes the textual form to a logger.",
+              "derived": true
+            },
+            {
+              "name": "root",
+              "sig": "fn<Op> root(Self[Op]) -> EClassId?",
+              "kind": "method",
+              "doc": "The handle of the root node (the last node added), or `None` if empty.",
+              "derived": false
+            },
+            {
+              "name": "to_repr",
+              "sig": "fn<Op : @debug.Debug> to_repr(Self[Op]) -> @debug.Repr",
+              "kind": "method",
+              "doc": "From `Debug`: the representation behind `inspect`.",
+              "derived": true
+            },
+            {
+              "name": "to_string",
+              "sig": "fn<Op : Show> to_string(Self[Op]) -> String",
+              "kind": "method",
+              "doc": "From `Show`: the textual form.",
+              "derived": true
+            }
+          ],
+          "impls": [
             "Show"
           ],
           "fields": [
-            "index : @map.IndexMap[K, Int32]",
-            "slots : Array[LruNode[K, V]?]",
-            "free : Array[Int32]",
-            "mut capacity : Int32",
-            "mut head : Int32",
-            "mut tail : Int32",
-            "mut hits : Int64",
-            "mut misses : Int64",
-            "mut evictions : Int64",
-            "on_evict : ((K, V) -> Unit)?"
+            "items : Array[ENode[Op]]"
           ],
-          "doc": "A least-recently-used cache with a fixed capacity: `get` marks an entry as\n the most recent, and an insert past the capacity drops the entry that has\n gone untouched the longest.\n\n ```mbt check\n test {\n   let cache : @cache.LruCache[String, Int32] = @cache.LruCache::new(capacity=2)\n   let _ = cache.set(\"a\", 1)\n   let _ = cache.set(\"b\", 2)\n   let _ = cache.get(\"a\")\n   let _ = cache.set(\"c\", 3)\n   @test.assert_eq(cache.get(\"b\"), None)\n   @test.assert_eq(cache.get(\"a\"), Some(1))\n }\n ```"
+          "doc": "A flat bottom-up expression DAG stored in topological post-order; children\n of each node use indices `<` the parent's own position."
         },
         {
-          "name": "LruNode",
+          "name": "Rewrite",
           "kind": "struct",
-          "params": "K, V",
-          "members": [],
-          "impls": [],
-          "fields": [
-            "key : K",
-            "mut value : V",
-            "mut prev : Int32",
-            "mut next : Int32"
+          "params": "Op",
+          "members": [
+            {
+              "name": "equal",
+              "sig": "fn<Op : Eq> equal(Self[Op], Self[Op]) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values compare equal.",
+              "derived": true
+            },
+            {
+              "name": "new",
+              "sig": "fn<Op> new(String, Pat[Op], Pat[Op]) -> Self[Op]",
+              "kind": "method",
+              "doc": "Creates a named rewrite rule `lhs => rhs`.",
+              "derived": false
+            },
+            {
+              "name": "not_equal",
+              "sig": "fn<Op : Eq> not_equal(Self[Op], Self[Op]) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values differ.",
+              "derived": true
+            },
+            {
+              "name": "output",
+              "sig": "fn<Op : Show> output(Self[Op], &Logger) -> Unit",
+              "kind": "method",
+              "doc": "From `Show`: writes the textual form to a logger.",
+              "derived": true
+            },
+            {
+              "name": "to_repr",
+              "sig": "fn<Op : @debug.Debug> to_repr(Self[Op]) -> @debug.Repr",
+              "kind": "method",
+              "doc": "From `Debug`: the representation behind `inspect`.",
+              "derived": true
+            },
+            {
+              "name": "to_string",
+              "sig": "fn<Op : Show> to_string(Self[Op]) -> String",
+              "kind": "method",
+              "doc": "From `Show`: the textual form.",
+              "derived": true
+            }
           ],
-          "doc": "A node of one of the order lists. The slot array is indexed by a slab-style\n handle; a free slot holds `None`, so a stale handle cannot be mistaken for a\n live one."
+          "impls": [
+            "Show"
+          ],
+          "fields": [
+            "name : String",
+            "lhs : Pat[Op]",
+            "rhs : Pat[Op]"
+          ],
+          "doc": "A named conditional-free rewrite rule `lhs => rhs`."
         }
       ],
-      "free_fns": [
-        {
-          "name": "memoize",
-          "sig": "fn<K : Hash + Eq, V> memoize((K) -> V, capacity~ : Int32) -> ((K) -> V) raise @spec.Refused",
-          "doc": "Wraps `f` so that each argument is computed once and remembered, the way\n `functools.lru_cache` does it: the returned function keeps the last\n `capacity` results and recomputes anything that fell out.\n\n ```mbt check\n test {\n   let mut calls = 0\n   let square : (Int32) -> Int32 = @cache.memoize(\n     key => {\n       calls += 1\n       key * key\n     },\n     capacity=8,\n   )\n   @test.assert_eq(square(4), 16)\n   @test.assert_eq(square(4), 16)\n   @test.assert_eq(calls, 1)\n }\n ```"
-        }
-      ],
+      "free_fns": [],
       "lets": []
     },
     {

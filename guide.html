@@ -60,7 +60,7 @@
     <section class="gsec gintro">
       <div class="wrap">
         <div class="gbody">
-        <p>The atlas read in order: install it, hold entries in order, bound a cache, answer from both ends of a heap, keep ranges, sketch a stream, search text, and reach for the algorithms that save writing a loop. Every snippet on this page is compiled and run before it is published, and the answer under it is the one the snippet produced.</p>
+        <p>The atlas read in order: install it, hold entries in order, rewrite expressions in an e-graph, answer from both ends of a heap, keep ranges, sketch a stream, search text, and reach for the algorithms that save writing a loop. Every snippet on this page is compiled and run before it is published, and the answer under it is the one the snippet produced.</p>
         </div>
       </div>
     </section>
@@ -160,34 +160,50 @@
       <div class="wrap">
         <div class="shead">
           <div class="num">Step IV</div>
-          <h3>Bounded memory</h3>
-          <div class="sub">caches with a policy</div>
+          <h3>Equivalence and arenas</h3>
+          <div class="sub">egraph and seq.Arena</div>
         </div>
         <div class="gbody">
-        <p>A cache owns a policy, not a data structure: the entries live in one slab of slots and the policy decides which slot is handed back when the capacity is reached. <code>set</code> returns what the insert displaced — the pair it replaced when the key was already there, the pair the policy dropped otherwise.</p>
+        <p><code>EGraph</code> stores equivalence classes of terms under congruence closure (<code>rebuild</code>) and rewrites via equality saturation (<code>saturate</code>), then extracts a minimal-cost <code>RecExpr</code> cleanly even when unions form cycles.</p>
         <pre class="gcode">test {
-  let cache : @cache.LruCache[String, Int32] = @cache.LruCache::new(capacity=2)
-  let _ = cache.set("a", 1)
-  let _ = cache.set("b", 2)
-  let _ = cache.get("a")
-  @test.assert_eq(cache.set("c", 3), Some(("b", 2)))
-  @test.assert_eq(cache.keys().to_array(), ["a", "c"])
-  @test.assert_eq(cache.stats().hit_rate(), 1.0)
+  let eg : @egraph.EGraph[String] = @egraph.EGraph::new()
+  let x = eg.add(@egraph.ENode::leaf("x"))
+  let two = eg.add(@egraph.ENode::leaf("2"))
+  let mul = eg.add(@egraph.ENode::new("*", [x, two]))
+  let expr = eg.add(@egraph.ENode::new("/", [mul, two]))
+  let rules : Array[@egraph.Rewrite[String]] = [
+    @egraph.Rewrite::new(
+      "mul2",
+      PApp("*", [PVar(0), PApp("2", [])]),
+      PApp("&lt;&lt;", [PVar(0), PApp("1", [])]),
+    ),
+    @egraph.Rewrite::new(
+      "cancel",
+      PApp("/", [PApp("&lt;&lt;", [PVar(0), PApp("1", [])]), PApp("2", [])]),
+      PVar(0),
+    ),
+  ]
+  @test.assert_eq(eg.saturate(rules[:]), true)
+  @test.assert_eq(eg.equiv(expr, x), true)
+  let (cost, best) = eg.extract(expr, (op, children) =&gt; {
+    let mut sum = if op == "*" || op == "/" { 5L } else { 1L }
+    for c in children { sum = sum + c }
+    sum
+  })
+  @test.assert_eq(cost, 1L)
+  @test.assert_eq(best.nodes()[best.root().unwrap().id()].op, "x")
 }</pre>
-        <div class="gout"><span class="lbl">answer</span><dl><dt>set("c", 3)</dt><dd>Some(("b", 2))</dd><dt>keys()</dt><dd>["a", "c"]</dd><dt>stats().hit_rate()</dt><dd>1.0</dd></dl></div>
-        <p><code>LfuCache</code> drops by access count and breaks a tie by recency; <code>ArcCache</code> moves the share of the cache given to frequent entries as it sees repeats and reports the four list sizes through <code>lists()</code>; <code>ExpiringCache</code> reads no clock of its own — it takes <code>now</code>, and every deadline is in that clock's units. That is what lets a test move time without waiting.</p>
+        <div class="gout"><span class="lbl">answer</span><dl><dt>eg.equiv(expr, x)</dt><dd>true</dd><dt>extract(expr).cost</dt><dd>1</dd></dl></div>
+        <p><code>seq.Arena</code> provides typed append-only allocation (<code>ArenaId[T]</code>) with <code>alloc</code> and <code>alloc_with</code>, suited to ASTs and graphs where entries stay live together until <code>clear</code>.</p>
         <pre class="gcode">test {
-  let mut clock = 0L
-  let cache : @cache.ExpiringCache[String, Int32] = @cache.ExpiringCache::new(
-    ttl=1_000L, capacity=4, now=fn() { clock },
-  )
-  let _ = cache.set("token", 7)
-  @test.assert_eq(cache.get("token"), Some(7))
-  clock = 1_500L
-  @test.assert_eq(cache.get("token"), None)
-  @test.assert_eq(cache.is_empty(), true)
+  let arena : @seq.Arena[String] = @seq.Arena::new()
+  let a = arena.alloc("head")
+  let b = arena.alloc("tail")
+  @test.assert_eq(arena.get(a), Some("head"))
+  @test.assert_eq(arena.at(b), "tail")
+  @test.assert_eq(arena.length(), 2)
 }</pre>
-        <div class="gout"><span class="lbl">answer</span><dl><dt>get("token") at clock 0</dt><dd>Some(7)</dd><dt>get("token") at clock 1500</dt><dd>None</dd></dl></div>
+        <div class="gout"><span class="lbl">answer</span><dl><dt>arena.get(a)</dt><dd>Some("head")</dd><dt>arena.length()</dt><dd>2</dd></dl></div>
         </div>
       </div>
     </section>
@@ -455,8 +471,8 @@ fn token(word : String) -&gt; Token? {
         <p>Input that cannot be used is refused with one type, <code>Refused</code>: a capacity of zero, a rate outside <code>(0, 1)</code>, a branching factor below 2, two sketches of different shape asked to combine. A lookup that finds nothing returns <code>None</code> instead, and an out-of-range index aborts as <code>Array</code> does.</p>
         <pre class="gcode">test {
   let built : Result[Unit, Int32] = try {
-    let cache : @cache.LruCache[String, Int32] = @cache.LruCache::new(capacity=0)
-    let _ = cache
+    let ring : @seq.RingBuffer[Int32] = @seq.RingBuffer::new(capacity=0)
+    let _ = ring
     Ok(())
   } catch {
     @spec.Refused::Capacity(got~) =&gt; Err(got)
@@ -464,8 +480,8 @@ fn token(word : String) -&gt; Token? {
   }
   @test.assert_eq(built, Err(0))
 }</pre>
-        <div class="gout"><span class="lbl">answer</span><dl><dt>LruCache::new(capacity=0)</dt><dd>Refused::Capacity(got=0)</dd></dl></div>
-        <p>Hashed containers take a <code>hash_seed</code>, drawn once per process from the platform's entropy, so a key set chosen to collide in one run does not collide in the next. Pass <code>hash_seed=0</code>, or any fixed value, when a run has to be reproducible. The order of an <code>IndexMap</code> never depends on it.</p>
+        <div class="gout"><span class="lbl">answer</span><dl><dt>RingBuffer::new(capacity=0)</dt><dd>Refused::Capacity(got=0)</dd></dl></div>
+        <p>Hashed containers take a deterministic default <code>hash_seed</code> (<code>@spec.hash_seed()</code>), keeping layouts reproducible across runs with zero host entropy I/O. Pass an explicit <code>hash_seed</code> derived from <code>hash_seed_from</code> or external entropy when a deployment requires per-process hash randomization.</p>
         <pre class="gcode">test {
   let a : @map.IndexMap[String, Int32] = @map.IndexMap::new(hash_seed=0)
   let b : @map.IndexMap[String, Int32] = @map.IndexMap::new(hash_seed=0)
