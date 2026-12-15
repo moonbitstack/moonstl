@@ -1,10 +1,50 @@
 {
-  "version": "0.3.1",
+  "version": "0.4.0",
   "packages": [
     {
       "package": "spec",
-      "blurb": "Shared vocabulary",
+      "blurb": "Shared vocabulary & horizontal protocols",
       "types": [
+        {
+          "name": "Monoid",
+          "kind": "trait",
+          "params": "",
+          "members": [],
+          "impls": [],
+          "fields": [
+            "fn empty() -> Self",
+            "fn combine(Self, Self) -> Self"
+          ],
+          "doc": ""
+        },
+        {
+          "name": "Reducer",
+          "kind": "struct",
+          "params": "Acc, T",
+          "members": [
+            {
+              "name": "from_monoid",
+              "sig": "fn<M : Monoid> from_monoid() -> Self[M, M]",
+              "kind": "method",
+              "doc": "Builds a `Reducer` from any `Monoid`.",
+              "derived": false
+            },
+            {
+              "name": "new",
+              "sig": "fn<Acc, T> new(init~ : () -> Acc, step~ : (Acc, T) -> StepResult[Acc], finish? : (Acc) -> Acc) -> Self[Acc, T]",
+              "kind": "method",
+              "doc": "Constructs a `Reducer` from `init`, `step`, and an optional `finish`\n transform (defaulting to identity).",
+              "derived": false
+            }
+          ],
+          "impls": [],
+          "fields": [
+            "init : () -> Acc",
+            "step : (Acc, T) -> StepResult[Acc]",
+            "finish : (Acc) -> Acc"
+          ],
+          "doc": "Reusable reduction recipe with an explicit accumulator initializer,\n early-exit step function, and finalizer."
+        },
         {
           "name": "Refused",
           "kind": "error",
@@ -60,10 +100,202 @@
             "Incompatible",
             "Overlap"
           ],
-          "doc": "The only error this module raises. Input that cannot be used — a capacity\n that cannot hold the data, a rate outside its range, an arity that is not a\n tree — is refused here; a lookup that simply finds nothing returns `None`\n instead, and an out-of-range index aborts as `Array` does."
+          "doc": ""
+        },
+        {
+          "name": "StepFold",
+          "kind": "struct",
+          "params": "T",
+          "members": [
+            {
+              "name": "from_array",
+              "sig": "fn<T> from_array(Array[T]) -> Self[T]",
+              "kind": "method",
+              "doc": "Adapts an `Array[T]` to `StepFold[T]`.",
+              "derived": false
+            },
+            {
+              "name": "from_iter",
+              "sig": "fn<T> from_iter(Iter[T]) -> Self[T]",
+              "kind": "method",
+              "doc": "Adapts an `Iter[T]` to `StepFold[T]`.",
+              "derived": false
+            },
+            {
+              "name": "from_view",
+              "sig": "fn<T> from_view(ArrayView[T]) -> Self[T]",
+              "kind": "method",
+              "doc": "Adapts an `ArrayView[T]` to `StepFold[T]`.",
+              "derived": false
+            },
+            {
+              "name": "make",
+              "sig": "fn<T> make(((T) -> Bool) -> Unit) -> Self[T]",
+              "kind": "method",
+              "doc": "Constructs a `StepFold[T]` from a push-traversal function.",
+              "derived": false
+            },
+            {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Drives `self` with `visit`, halting as soon as `visit` returns `false`.",
+              "derived": false
+            }
+          ],
+          "impls": [],
+          "fields": [],
+          "doc": "Horizontal push-traversal protocol shared across containers, lazy sequences,\n and transducers. Returning `false` from the visitor callback halts the\n traversal immediately."
+        },
+        {
+          "name": "StepResult",
+          "kind": "enum",
+          "params": "S",
+          "members": [
+            {
+              "name": "equal",
+              "sig": "fn<S : Eq> equal(Self[S], Self[S]) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values compare equal.",
+              "derived": true
+            },
+            {
+              "name": "is_stopped",
+              "sig": "fn<S> is_stopped(Self[S]) -> Bool",
+              "kind": "method",
+              "doc": "Whether the step requested early termination.",
+              "derived": false
+            },
+            {
+              "name": "not_equal",
+              "sig": "fn<S : Eq> not_equal(Self[S], Self[S]) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values differ.",
+              "derived": true
+            },
+            {
+              "name": "to_repr",
+              "sig": "fn<S : @debug.Debug> to_repr(Self[S]) -> @debug.Repr",
+              "kind": "method",
+              "doc": "From `Debug`: the representation behind `inspect`.",
+              "derived": true
+            },
+            {
+              "name": "value",
+              "sig": "fn<S> value(Self[S]) -> S",
+              "kind": "method",
+              "doc": "Extracts the state carried by `Continue` or `Stop`.",
+              "derived": false
+            }
+          ],
+          "impls": [],
+          "variants": [
+            "Continue(S)",
+            "Stop(S)"
+          ],
+          "doc": ""
+        },
+        {
+          "name": "Transducer",
+          "kind": "struct",
+          "params": "A, B",
+          "members": [
+            {
+              "name": "and_then",
+              "sig": "fn<A, M, B> and_then(Self[A, M], Self[M, B]) -> Self[A, B]",
+              "kind": "method",
+              "doc": "Composes `self` followed by `next` in data-flow order (`self |> next`).",
+              "derived": false
+            },
+            {
+              "name": "dedup_by",
+              "sig": "fn<T> dedup_by((T, T) -> Bool) -> Self[T, T]",
+              "kind": "method",
+              "doc": "Drops consecutive elements for which `eq(prev, cur)` is `true`.",
+              "derived": false
+            },
+            {
+              "name": "drop_while",
+              "sig": "fn<T> drop_while((T) -> Bool) -> Self[T, T]",
+              "kind": "method",
+              "doc": "Skips elements while `pred` holds, then forwards all remaining elements.",
+              "derived": false
+            },
+            {
+              "name": "dropping",
+              "sig": "fn<T> dropping(Int32) -> Self[T, T]",
+              "kind": "method",
+              "doc": "Skips the first `n` elements and forwards the rest.",
+              "derived": false
+            },
+            {
+              "name": "filter_map",
+              "sig": "fn<A, B> filter_map((A) -> B?) -> Self[A, B]",
+              "kind": "method",
+              "doc": "Maps and filters in one pass, forwarding `Some(b)` and skipping `None`.",
+              "derived": false
+            },
+            {
+              "name": "filtering",
+              "sig": "fn<T> filtering((T) -> Bool) -> Self[T, T]",
+              "kind": "method",
+              "doc": "Keeps only elements satisfying `pred`.",
+              "derived": false
+            },
+            {
+              "name": "flat_mapping",
+              "sig": "fn<A, B> flat_mapping((A) -> StepFold[B]) -> Self[A, B]",
+              "kind": "method",
+              "doc": "Maps each element to a `StepFold` source and flattens its elements\n downstream, propagating early termination.",
+              "derived": false
+            },
+            {
+              "name": "identity",
+              "sig": "fn<T> identity() -> Self[T, T]",
+              "kind": "method",
+              "doc": "Passes elements through unchanged.",
+              "derived": false
+            },
+            {
+              "name": "inspect",
+              "sig": "fn<T> inspect((T) -> Unit) -> Self[T, T]",
+              "kind": "method",
+              "doc": "Observes each element with `f` without modifying it.",
+              "derived": false
+            },
+            {
+              "name": "mapping",
+              "sig": "fn<A, B> mapping((A) -> B) -> Self[A, B]",
+              "kind": "method",
+              "doc": "Transforms each element with `f`.",
+              "derived": false
+            },
+            {
+              "name": "take_while",
+              "sig": "fn<T> take_while((T) -> Bool) -> Self[T, T]",
+              "kind": "method",
+              "doc": "Forwards elements while `pred` holds, then stops upstream traversal.",
+              "derived": false
+            },
+            {
+              "name": "taking",
+              "sig": "fn<T> taking(Int32) -> Self[T, T]",
+              "kind": "method",
+              "doc": "Forwards at most `n` elements, then stops upstream traversal.",
+              "derived": false
+            }
+          ],
+          "impls": [],
+          "fields": [],
+          "doc": "Single-pass, zero-intermediate-allocation composable stream transformation.\n Stateful stages allocate fresh state per `transduce` execution, so a single\n `Transducer` value can be reused safely across multiple runs."
         }
       ],
       "free_fns": [
+        {
+          "name": "fold_steps",
+          "sig": "fn<T, S> fold_steps(StepFold[T], init~ : S, (S, T) -> StepResult[S]) -> S",
+          "doc": "Folds `src` from `init` using `f`, stopping as soon as `f` returns\n `StepResult::Stop`."
+        },
         {
           "name": "hash_seed",
           "sig": "fn hash_seed() -> Int32",
@@ -78,6 +310,31 @@
           "name": "hash_seed_is_random",
           "sig": "fn hash_seed_is_random() -> Bool",
           "doc": "Whether `hash_seed` drew entropy from the host environment. Always `false`,\n keeping container hashes deterministic and Sans-I/O across all targets.\n\n ```mbt check\n test {\n   let _ = @spec.hash_seed()\n   @test.assert_eq(@spec.hash_seed_is_random(), false)\n }\n ```"
+        },
+        {
+          "name": "reduce_with",
+          "sig": "fn<M : Monoid> reduce_with(StepFold[M]) -> M",
+          "doc": "Reduces `src` using a `Monoid`."
+        },
+        {
+          "name": "transduce",
+          "sig": "fn<A, B, Acc> transduce(StepFold[A], Transducer[A, B], Reducer[Acc, B]) -> Acc",
+          "doc": "Applies `xf` to `src` and folds the surviving outputs with `reducer`."
+        },
+        {
+          "name": "transduce_array",
+          "sig": "fn<A, B> transduce_array(StepFold[A], Transducer[A, B]) -> Array[B]",
+          "doc": "Collects the result of applying `xf` to `src` into an `Array[B]`."
+        },
+        {
+          "name": "transduce_iter",
+          "sig": "fn<A, B, Acc> transduce_iter(Iter[A], Transducer[A, B], Reducer[Acc, B]) -> Acc",
+          "doc": "Applies `xf` to an `Iter[A]` and folds the surviving outputs with `reducer`."
+        },
+        {
+          "name": "transduce_iter_array",
+          "sig": "fn<A, B> transduce_iter_array(Iter[A], Transducer[A, B]) -> Array[B]",
+          "doc": "Collects the result of applying `xf` to `src : Iter[A]` into an `Array[B]`."
         }
       ],
       "lets": []
@@ -253,6 +510,20 @@
               "derived": false
             },
             {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `Arena`.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[T]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[T]` view of `Arena`.",
+              "derived": false
+            },
+            {
               "name": "to_array",
               "sig": "fn<T> to_array(Self[T]) -> Array[T]",
               "kind": "method",
@@ -410,7 +681,7 @@
           "fields": [
             "index : Int32"
           ],
-          "doc": "A typed index handle into an [`Arena`]. The phantom type parameter `T` keeps\n handles from one element type separate from handles of another without runtime\n overhead."
+          "doc": ""
         },
         {
           "name": "BitSet",
@@ -562,6 +833,20 @@
               "sig": "fn select(Self, Int32) -> Int32?",
               "kind": "method",
               "doc": "The element at position `n` in increasing order, or `None` when the set holds\n no such position.",
+              "derived": false
+            },
+            {
+              "name": "step_fold",
+              "sig": "fn step_fold(Self, (Int32) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `BitSet`.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn steps(Self) -> @spec.StepFold[Int32]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[Int32]` view of `BitSet`.",
               "derived": false
             },
             {
@@ -734,6 +1019,20 @@
               "derived": false
             },
             {
+              "name": "step_fold",
+              "sig": "fn step_fold(Self, (Bool) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `BitVec`.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn steps(Self) -> @spec.StepFold[Bool]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[Bool]` view of `BitVec`.",
+              "derived": false
+            },
+            {
               "name": "to_string",
               "sig": "fn to_string(Self) -> String",
               "kind": "method",
@@ -862,6 +1161,20 @@
               "derived": false
             },
             {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `DenseSlotMap`.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[T]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[T]` view of `DenseSlotMap`.",
+              "derived": false
+            },
+            {
               "name": "to_array",
               "sig": "fn<T> to_array(Self[T]) -> Array[T]",
               "kind": "method",
@@ -974,6 +1287,20 @@
               "sig": "fn<T> set(Self[T], Int32, T) -> Bool",
               "kind": "method",
               "doc": "Replaces the element at `index`, or appends when the index is the end of the buffer.",
+              "derived": false
+            },
+            {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `GapBuffer`.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[T]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[T]` view of `GapBuffer`.",
               "derived": false
             },
             {
@@ -1123,6 +1450,20 @@
               "derived": false
             },
             {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `LinkedList`.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[T]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[T]` view of `LinkedList`.",
+              "derived": false
+            },
+            {
               "name": "to_array",
               "sig": "fn<T> to_array(Self[T]) -> Array[T]",
               "kind": "method",
@@ -1199,7 +1540,7 @@
             "Overwrite",
             "Refuse"
           ],
-          "doc": "What a full `RingBuffer` does with the element it cannot keep. `Overwrite`\n drops the element at the opposite end, which is how a fixed-size buffer of\n recent samples is usually written; `Refuse` leaves the buffer untouched and\n hands the new element back, so a caller that must not lose data sees the\n refusal in the return value instead of an exception."
+          "doc": ""
         },
         {
           "name": "RingBuffer",
@@ -1407,6 +1748,20 @@
               "sig": "fn<T> set(Self[T], Int32, T) -> Unit",
               "kind": "method",
               "doc": "Replaces the element at `index`; aborts when out of range.",
+              "derived": false
+            },
+            {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `RingBuffer`.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[T]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[T]` view of `RingBuffer`.",
               "derived": false
             },
             {
@@ -1645,6 +2000,20 @@
               "kind": "method",
               "doc": "Replaces the value at `index` and reports whether the slot held one; a free slot is left alone.",
               "derived": false
+            },
+            {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `Slab`.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[T]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[T]` view of `Slab`.",
+              "derived": false
             }
           ],
           "impls": [],
@@ -1733,7 +2102,7 @@
             "index : Int32",
             "generation : UInt32"
           ],
-          "doc": "A handle to a slot of a `SlotMap` or a `DenseSlotMap`. The index says which\n slot, the generation says which occupant of that slot: a slot that is freed\n and reused raises its generation, so a key handed out earlier can never reach\n the new occupant. The type parameter exists only to stop a key of one map\n from being passed to another; it carries no value."
+          "doc": ""
         },
         {
           "name": "SlotMap",
@@ -1851,6 +2220,20 @@
               "kind": "method",
               "doc": "Replaces the value `key` names and reports whether the key still named one.",
               "derived": false
+            },
+            {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `SlotMap`.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[T]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[T]` view of `SlotMap`.",
+              "derived": false
             }
           ],
           "impls": [],
@@ -1935,6 +2318,20 @@
               "sig": "fn<T : Hash + Eq> remove(Self[T], T) -> Bool",
               "kind": "method",
               "doc": "Removes `value` by filling its place with the last one, and reports whether it was there.",
+              "derived": false
+            },
+            {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `SparseSet`.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[T]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[T]` view of `SparseSet`.",
               "derived": false
             },
             {
@@ -2089,6 +2486,20 @@
               "sig": "fn<K : Hash + Eq, V : Hash + Eq> set_new(Self[K, V], K, V) -> Unit raise @spec.Refused",
               "kind": "method",
               "doc": "Stores the pair only when neither side is taken, and refuses otherwise.",
+              "derived": false
+            },
+            {
+              "name": "step_fold",
+              "sig": "fn<K, V> step_fold(Self[K, V], ((K, V)) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `BiMap`.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<K, V> steps(Self[K, V]) -> @spec.StepFold[(K, V)]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[(K, V)]` view of `BiMap`.",
               "derived": false
             },
             {
@@ -2348,6 +2759,20 @@
               "sig": "fn<K : Hash + Eq> retain(Self[K], (K, Int32) -> Bool) -> Unit",
               "kind": "method",
               "doc": "Keeps the keys `f` accepts with their counts and drops the rest.",
+              "derived": false
+            },
+            {
+              "name": "step_fold",
+              "sig": "fn<K> step_fold(Self[K], ((K, Int32)) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `Counter`.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<K> steps(Self[K]) -> @spec.StepFold[(K, Int32)]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[(K, Int32)]` view of `Counter`.",
               "derived": false
             },
             {
@@ -2702,6 +3127,20 @@
               "sig": "fn<K, V> shrink_to_fit(Self[K, V]) -> Unit",
               "kind": "method",
               "doc": "Releases the room past the last entry.",
+              "derived": false
+            },
+            {
+              "name": "step_fold",
+              "sig": "fn<K, V> step_fold(Self[K, V], ((K, V)) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `FlatMap`.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<K, V> steps(Self[K, V]) -> @spec.StepFold[(K, V)]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[(K, V)]` view of `FlatMap`.",
               "derived": false
             },
             {
@@ -3081,6 +3520,20 @@
               "derived": false
             },
             {
+              "name": "step_fold",
+              "sig": "fn<K> step_fold(Self[K], (K) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `FlatSet`.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<K> steps(Self[K]) -> @spec.StepFold[K]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[K]` view of `FlatSet`.",
+              "derived": false
+            },
+            {
               "name": "to_array",
               "sig": "fn<K> to_array(Self[K]) -> Array[K]",
               "kind": "method",
@@ -3373,6 +3826,20 @@
               "sig": "fn<K : Hash + Eq, V> split_off(Self[K, V], Int32) -> Self[K, V]",
               "kind": "method",
               "doc": "The entries from `at` on, as a new map; this map keeps the ones before it.",
+              "derived": false
+            },
+            {
+              "name": "step_fold",
+              "sig": "fn<K, V> step_fold(Self[K, V], ((K, V)) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `IndexMap`.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<K, V> steps(Self[K, V]) -> @spec.StepFold[(K, V)]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[(K, V)]` view of `IndexMap`.",
               "derived": false
             },
             {
@@ -3687,6 +4154,20 @@
               "derived": false
             },
             {
+              "name": "step_fold",
+              "sig": "fn<K> step_fold(Self[K], (K) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `IndexSet`.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<K> steps(Self[K]) -> @spec.StepFold[K]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[K]` view of `IndexSet`.",
+              "derived": false
+            },
+            {
               "name": "swap_indices",
               "sig": "fn<K> swap_indices(Self[K], Int32, Int32) -> Unit",
               "kind": "method",
@@ -3953,7 +4434,7 @@
             "Refuse",
             "KeepFirst"
           ],
-          "doc": "What an insert does when the new range meets one that is already there."
+          "doc": ""
         },
         {
           "name": "RadixTree",
@@ -4828,6 +5309,20 @@
               "derived": false
             },
             {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `DaryHeap`.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[T]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[T]` view of `DaryHeap`.",
+              "derived": false
+            },
+            {
               "name": "to_array",
               "sig": "fn<T> to_array(Self[T]) -> Array[T]",
               "kind": "method",
@@ -5070,7 +5565,7 @@
             "index : Int32",
             "generation : UInt32"
           ],
-          "doc": "A stable handle to one entry of an addressable heap.\n\n `index` names the entry's slot and `generation` the state that slot was in\n when the handle was issued. A slot is reused after its entry is removed and\n the generation is then bumped, so a handle kept past a removal names nothing\n and every method taking one reports a miss instead of reaching the element\n that took the slot. The type parameter names the element type the handle came\n from, which keeps a handle from one heap type from being passed to another;\n it holds no data."
+          "doc": ""
         },
         {
           "name": "IndexHeap",
@@ -5278,6 +5773,20 @@
               "derived": false
             },
             {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `MinMaxHeap`.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[T]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[T]` view of `MinMaxHeap`.",
+              "derived": false
+            },
+            {
               "name": "to_array",
               "sig": "fn<T> to_array(Self[T]) -> Array[T]",
               "kind": "method",
@@ -5340,7 +5849,7 @@
             "Min",
             "Max"
           ],
-          "doc": "Which end of the order a heap pops from.\n\n `Min` pops the element that compares smallest and is what Python's `heapq`\n and Java's `PriorityQueue` do; `Max` pops the largest and is what C++ and\n core's `PriorityQueue` do. The two are one comparator apart, so the\n direction is a value rather than a second type."
+          "doc": ""
         },
         {
           "name": "PairingHeap",
@@ -5724,6 +6233,20 @@
               "kind": "method",
               "doc": "Reorders the children of `id` by their own values, keeping the links intact.",
               "derived": false
+            },
+            {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `ArenaTree` live node values.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[T]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[T]` view of `ArenaTree` live node values.",
+              "derived": false
             }
           ],
           "impls": [],
@@ -6067,7 +6590,7 @@
             "index : Int32",
             "generation : UInt32"
           ],
-          "doc": "A handle to one interval of an `IntervalTree`. Like a slot key, it carries\n the generation of the slot it was handed out for, so a handle to a removed\n interval reads as absent instead of reaching a later one."
+          "doc": ""
         },
         {
           "name": "IntervalTree",
@@ -6479,6 +7002,20 @@
               "derived": false
             },
             {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `OrderStatisticTree`.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[T]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[T]` view of `OrderStatisticTree`.",
+              "derived": false
+            },
+            {
               "name": "to_array",
               "sig": "fn<T> to_array(Self[T]) -> Array[T]",
               "kind": "method",
@@ -6658,6 +7195,18 @@
             "mut sets : Int32"
           ],
           "doc": "Union-find with union-by-size (no path compression) supporting O(1) snapshots and rollbacks."
+        },
+        {
+          "name": "Rollbackable",
+          "kind": "trait",
+          "params": "",
+          "members": [],
+          "impls": [],
+          "fields": [
+            "fn snapshot(Self) -> Int32",
+            "fn rollback(Self, Int32) -> Unit"
+          ],
+          "doc": ""
         },
         {
           "name": "SegmentTree",
@@ -6848,6 +7397,20 @@
               "derived": false
             },
             {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `SkipList`.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[T]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[T]` view of `SkipList`.",
+              "derived": false
+            },
+            {
               "name": "to_array",
               "sig": "fn<T> to_array(Self[T]) -> Array[T]",
               "kind": "method",
@@ -6900,7 +7463,7 @@
             "max_level : Int32",
             "seed : Int32"
           ],
-          "doc": "The shape of a skip list: how often a node is promoted to the next level, the\n highest level it may reach, and the seed its coin flips come from. The\n probability of 0.25 is what Redis uses, which keeps the level count low while\n keeping the paths short."
+          "doc": ""
         },
         {
           "name": "SparseTable",
@@ -7097,6 +7660,20 @@
               "derived": false
             },
             {
+              "name": "step_fold",
+              "sig": "fn<K, V> step_fold(Self[K, V], ((K, V)) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `Treap`.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<K, V> steps(Self[K, V]) -> @spec.StepFold[(K, V)]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[(K, V)]` view of `Treap`.",
+              "derived": false
+            },
+            {
               "name": "to_array",
               "sig": "fn<K, V> to_array(Self[K, V]) -> Array[(K, V)]",
               "kind": "method",
@@ -7164,7 +7741,7 @@
             "index : Int32",
             "generation : UInt32"
           ],
-          "doc": "A handle to one node of an `ArenaTree`: the slot the node occupies and the\n generation of that slot when the handle was handed out, so a handle to a\n removed node reads as absent rather than reaching whoever took the slot."
+          "doc": ""
         },
         {
           "name": "WeightedDisjointSet",
@@ -7388,7 +7965,7 @@
           "fields": [
             "value : Int32"
           ],
-          "doc": "An equivalence class identifier inside an [`EGraph`] or [`RecExpr`]."
+          "doc": ""
         },
         {
           "name": "EGraph",
@@ -7581,7 +8158,7 @@
             "op : Op",
             "children : Array[EClassId]"
           ],
-          "doc": "An e-node pairing an operator symbol `op` with its child e-class ids."
+          "doc": ""
         },
         {
           "name": "Pat",
@@ -7631,7 +8208,7 @@
             "PVar(Int32)",
             "PApp(Op, Array[Pat[Op]])"
           ],
-          "doc": "A pattern for e-matching and equality-saturation rewrites: either a pattern\n variable `PVar(id)` or an operator application `PApp(op, args)`."
+          "doc": ""
         },
         {
           "name": "RecExpr",
@@ -7773,7 +8350,7 @@
             "lhs : Pat[Op]",
             "rhs : Pat[Op]"
           ],
-          "doc": "A named conditional-free rewrite rule `lhs => rhs`."
+          "doc": ""
         }
       ],
       "free_fns": [],
@@ -7992,7 +8569,7 @@
             "false_positive_rate : Double",
             "growth : Growth"
           ],
-          "doc": "The two knobs of a Bloom filter. A record rather than two parameters,\n because callers change one of them far more often than both."
+          "doc": ""
         },
         {
           "name": "CountMinSketch",
@@ -8235,7 +8812,7 @@
             "fingerprint_bits : Int32",
             "bucket_size : Int32"
           ],
-          "doc": "The shape of a Cuckoo filter. A fingerprint of `fingerprint_bits` is short\n enough that the whole table fits in cache and long enough that a false\n positive stays rare; four slots per bucket is the number the paper measured."
+          "doc": ""
         },
         {
           "name": "Growth",
@@ -8269,7 +8846,7 @@
             "Fixed",
             "Scalable"
           ],
-          "doc": "How a Bloom filter behaves once it holds more items than it was sized for."
+          "doc": ""
         },
         {
           "name": "HyperLogLog",
@@ -8753,7 +9330,7 @@
             "b_start : Int32",
             "size : Int32"
           ],
-          "doc": "One block the two runs share: where it starts in each and how long it is."
+          "doc": ""
         },
         {
           "name": "Opcode",
@@ -8824,7 +9401,7 @@
             "Delete(a1~ : Int32, a2~ : Int32, b1~ : Int32, b2~ : Int32)",
             "Insert(a1~ : Int32, a2~ : Int32, b1~ : Int32, b2~ : Int32)"
           ],
-          "doc": "One step of a diff: what happened to `a[i1..i2]` and `b[j1..j2]`."
+          "doc": ""
         },
         {
           "name": "Rope",
@@ -9172,7 +9749,7 @@
             "autojunk : Bool",
             "junk : (T) -> Bool"
           ],
-          "doc": "What counts as junk, and whether the popular-element heuristic runs.\n\n `autojunk` is difflib's defence against a diff of a run with hundreds of\n identical lines: an element of a run of two hundred or more that appears in\n more than one percent of it is treated as junk, because matching on it would\n produce a diff no reader can use."
+          "doc": ""
         },
         {
           "name": "SuffixArray",
@@ -9402,7 +9979,7 @@
             "Quick",
             "Minimal"
           ],
-          "doc": "The trade `PhfBuilder` makes between build time, table size and stored index.\n\n `Search` is the `phf` crate's default: a displacement table over a table of\n about `10/9` slots per key, found by searching each bucket's displacement.\n `Quick` follows `quickphf`: the table holds about two slots per key, so almost\n every bucket is placed at displacement zero and the search disappears.\n `Minimal` follows `entropy-map`: the entries are kept dense and the slot is\n turned into an entry index by a rank structure over the occupied slots."
+          "doc": ""
         },
         {
           "name": "PhfBuilder",
@@ -9488,6 +10065,17 @@
           "doc": "How a slot becomes an entry index. `Direct` is a slot-to-index array with `-1`\n for a free slot; `Ranked` is the `Minimal` representation."
         },
         {
+          "name": "PhfKey",
+          "kind": "trait",
+          "params": "",
+          "members": [],
+          "impls": [],
+          "fields": [
+            "fn to_bytes(Self) -> Bytes"
+          ],
+          "doc": ""
+        },
+        {
           "name": "PhfLayout",
           "kind": "struct",
           "params": "",
@@ -9523,7 +10111,7 @@
             "length : Int32",
             "disps : Array[Int32]"
           ],
-          "doc": "A perfect hash layout: everything a lookup needs that does not depend on the\n key or the value type.\n\n A key in bucket `b` with hash `h` sits in slot\n `((h & 0xFFFFFFFF) + disps[b]) % table_len`. With `build` set to `Minimal`\n that slot is an intermediate value only: the map keeps a rank structure over\n the occupied slots and stores the entries densely.\n\n The fields are public because a generated module embeds one of these as a\n plain struct literal instead of running the builder at start-up. Nothing\n trusts such a literal: `PhfMap::from_layout` re-derives the slots from the\n keys it is given and refuses a layout that does not fit them."
+          "doc": ""
         },
         {
           "name": "PhfMap",
@@ -9663,7 +10251,7 @@
             "build : PhfBuild",
             "seed : Int32"
           ],
-          "doc": "How a table is laid out. `seed` is fixed rather than drawn from the process\n entropy on purpose: the generated source is checked in and compared byte for\n byte, so the search has to start from the same place on every machine."
+          "doc": ""
         },
         {
           "name": "PhfOrderedMap",
@@ -9887,115 +10475,8 @@
     },
     {
       "package": "algo",
-      "blurb": "Array algorithms & combinatorics",
+      "blurb": "Eager slice & optimization algorithms",
       "types": [
-        {
-          "name": "Combinations",
-          "kind": "struct",
-          "params": "T",
-          "members": [
-            {
-              "name": "iter",
-              "sig": "fn<T> iter(Self[T]) -> Iter[Array[T]]",
-              "kind": "method",
-              "doc": "The combinations as a lazy iterator.",
-              "derived": false
-            },
-            {
-              "name": "new",
-              "sig": "fn<T> new(ArrayView[T], k~ : Int32) -> Self[T]",
-              "kind": "method",
-              "doc": "A generator of the `k`-element combinations of `pool`, in the order Python's `itertools.combinations` produces them.",
-              "derived": false
-            },
-            {
-              "name": "next",
-              "sig": "fn<T> next(Self[T]) -> Array[T]?",
-              "kind": "method",
-              "doc": "The next combination, or `None` once every one has been produced.",
-              "derived": false
-            }
-          ],
-          "impls": [],
-          "fields": [
-            "pool : Array[T]",
-            "indices : Array[Int32]",
-            "mut started : Bool",
-            "mut done : Bool"
-          ],
-          "doc": "The k-element subsets, in lexicographic order of positions.\n\n ```mbt check\n test {\n   let combinations : @algo.Combinations[Int32] = @algo.Combinations::new(\n     [1, 2, 3, 4],\n     k=2,\n   )\n   @test.assert_eq(combinations.iter().to_array(), [\n     [1, 2],\n     [1, 3],\n     [1, 4],\n     [2, 3],\n     [2, 4],\n     [3, 4],\n   ])\n }\n ```"
-        },
-        {
-          "name": "CombinationsWithReplacement",
-          "kind": "struct",
-          "params": "T",
-          "members": [
-            {
-              "name": "iter",
-              "sig": "fn<T> iter(Self[T]) -> Iter[Array[T]]",
-              "kind": "method",
-              "doc": "The combinations as a lazy iterator.",
-              "derived": false
-            },
-            {
-              "name": "new",
-              "sig": "fn<T> new(ArrayView[T], k~ : Int32) -> Self[T]",
-              "kind": "method",
-              "doc": "A generator of the `k`-element combinations of `pool` taken with repetition, in the order Python's `itertools.combinations_with_replacement` produces them.",
-              "derived": false
-            },
-            {
-              "name": "next",
-              "sig": "fn<T> next(Self[T]) -> Array[T]?",
-              "kind": "method",
-              "doc": "The next combination, or `None` once every one has been produced.",
-              "derived": false
-            }
-          ],
-          "impls": [],
-          "fields": [
-            "pool : Array[T]",
-            "indices : Array[Int32]",
-            "mut started : Bool",
-            "mut done : Bool"
-          ],
-          "doc": "The k-element selections that may repeat an element, in lexicographic order\n of positions.\n\n ```mbt check\n test {\n   let with_repeats : @algo.CombinationsWithReplacement[Int32] = @algo.CombinationsWithReplacement::new(\n     [1, 2],\n     k=2,\n   )\n   @test.assert_eq(with_repeats.iter().to_array(), [[1, 1], [1, 2], [2, 2]])\n }\n ```"
-        },
-        {
-          "name": "GrayCode",
-          "kind": "struct",
-          "params": "",
-          "members": [
-            {
-              "name": "iter",
-              "sig": "fn iter(Self) -> Iter[Array[Bool]]",
-              "kind": "method",
-              "doc": "The code words as a lazy iterator.",
-              "derived": false
-            },
-            {
-              "name": "new",
-              "sig": "fn new(Int32) -> Self",
-              "kind": "method",
-              "doc": "A generator of the `bits`-wide Gray code, starting at all zeros.",
-              "derived": false
-            },
-            {
-              "name": "next",
-              "sig": "fn next(Self) -> Array[Bool]?",
-              "kind": "method",
-              "doc": "The next code word, or `None` once all `2^bits` words have been produced; each step flips one bit.",
-              "derived": false
-            }
-          ],
-          "impls": [],
-          "fields": [
-            "bits : Int32",
-            "mut step : Int32",
-            "mut done : Bool"
-          ],
-          "doc": "The reflected binary code over `bits` positions: consecutive words differ in\n exactly one bit, and the first is all zeroes.\n\n ```mbt check\n test {\n   let code : @algo.GrayCode = @algo.GrayCode::new(2)\n   @test.assert_eq(code.iter().take(4).to_array(), [\n     [false, false],\n     [false, true],\n     [true, true],\n     [true, false],\n   ])\n }\n ```"
-        },
         {
           "name": "JoinEntry",
           "kind": "enum",
@@ -10029,152 +10510,7 @@
             "Right(B)",
             "Both(A, B)"
           ],
-          "doc": "The result of stepping two ordered runs side by side: an element of the\n first run only, of the second only, or a pair of equal elements."
-        },
-        {
-          "name": "Permutations",
-          "kind": "struct",
-          "params": "T",
-          "members": [
-            {
-              "name": "iter",
-              "sig": "fn<T> iter(Self[T]) -> Iter[Array[T]]",
-              "kind": "method",
-              "doc": "The permutations as a lazy iterator, in the order Python's `itertools.permutations` produces them.",
-              "derived": false
-            },
-            {
-              "name": "new",
-              "sig": "fn<T> new(ArrayView[T], length? : Int32) -> Self[T]",
-              "kind": "method",
-              "doc": "`length` shorter than the pool gives k-permutations; leaving it out gives\n every arrangement of the whole pool.",
-              "derived": false
-            },
-            {
-              "name": "next",
-              "sig": "fn<T> next(Self[T]) -> Array[T]?",
-              "kind": "method",
-              "doc": "The next arrangement, or `None` when they are exhausted.",
-              "derived": false
-            }
-          ],
-          "impls": [],
-          "fields": [
-            "pool : Array[T]",
-            "indices : Array[Int32]",
-            "cycles : Array[Int32]",
-            "size : Int32",
-            "mut started : Bool",
-            "mut done : Bool"
-          ],
-          "doc": "The k-permutations of a run, in the order Python's `itertools.permutations`\n produces them: the positions advance like an odometer, so the first element\n changes slowest.\n\n ```mbt check\n test {\n   let permutations : @algo.Permutations[Int32] = @algo.Permutations::new(\n     [1, 2, 3],\n     length=2,\n   )\n   @test.assert_eq(permutations.iter().to_array(), [\n     [1, 2],\n     [1, 3],\n     [2, 1],\n     [2, 3],\n     [3, 1],\n     [3, 2],\n   ])\n }\n ```"
-        },
-        {
-          "name": "Position",
-          "kind": "enum",
-          "params": "",
-          "members": [
-            {
-              "name": "equal",
-              "sig": "fn equal(Self, Self) -> Bool",
-              "kind": "method",
-              "doc": "From `Eq`: whether the two values compare equal.",
-              "derived": true
-            },
-            {
-              "name": "not_equal",
-              "sig": "fn not_equal(Self, Self) -> Bool",
-              "kind": "method",
-              "doc": "From `Eq`: whether the two values differ.",
-              "derived": true
-            },
-            {
-              "name": "to_repr",
-              "sig": "fn to_repr(Self) -> @debug.Repr",
-              "kind": "method",
-              "doc": "From `Debug`: the representation behind `inspect`.",
-              "derived": true
-            }
-          ],
-          "impls": [],
-          "variants": [
-            "Only",
-            "First",
-            "Middle",
-            "Last"
-          ],
-          "doc": "Where an element sits in a sequence that is being consumed."
-        },
-        {
-          "name": "Powerset",
-          "kind": "struct",
-          "params": "T",
-          "members": [
-            {
-              "name": "iter",
-              "sig": "fn<T> iter(Self[T]) -> Iter[Array[T]]",
-              "kind": "method",
-              "doc": "The subsets as a lazy iterator.",
-              "derived": false
-            },
-            {
-              "name": "new",
-              "sig": "fn<T> new(ArrayView[T]) -> Self[T]",
-              "kind": "method",
-              "doc": "A generator of every subset of `pool`, ordered by size and then by position, as Python's `itertools.combinations` walks one size at a time.",
-              "derived": false
-            },
-            {
-              "name": "next",
-              "sig": "fn<T> next(Self[T]) -> Array[T]?",
-              "kind": "method",
-              "doc": "The next subset, or `None` once every subset has been produced.",
-              "derived": false
-            }
-          ],
-          "impls": [],
-          "fields": [
-            "mut inner : Combinations[T]",
-            "pool : Array[T]",
-            "mut size : Int32"
-          ],
-          "doc": "Every subset, shortest first: the order\n `chain.from_iterable(combinations(s, r) for r in range(len(s) + 1))` gives.\n\n ```mbt check\n test {\n   let powerset : @algo.Powerset[Int32] = @algo.Powerset::new([1, 2])\n   @test.assert_eq(powerset.iter().to_array(), [[], [1], [2], [1, 2]])\n }\n ```"
-        },
-        {
-          "name": "Product",
-          "kind": "struct",
-          "params": "T",
-          "members": [
-            {
-              "name": "iter",
-              "sig": "fn<T> iter(Self[T]) -> Iter[Array[T]]",
-              "kind": "method",
-              "doc": "The product as a lazy iterator.",
-              "derived": false
-            },
-            {
-              "name": "new",
-              "sig": "fn<T> new(ArrayView[ArrayView[T]]) -> Self[T]",
-              "kind": "method",
-              "doc": "A generator of the Cartesian product of the pools, the last pool varying fastest, as Python's `itertools.product` produces it.",
-              "derived": false
-            },
-            {
-              "name": "next",
-              "sig": "fn<T> next(Self[T]) -> Array[T]?",
-              "kind": "method",
-              "doc": "The next tuple of the product, or `None` once every tuple has been produced.",
-              "derived": false
-            }
-          ],
-          "impls": [],
-          "fields": [
-            "pools : Array[Array[T]]",
-            "digits : Array[Int32]",
-            "mut started : Bool",
-            "mut done : Bool"
-          ],
-          "doc": "The cartesian product of several runs, rightmost pool varying fastest, the\n order `itertools.product` uses.\n\n ```mbt check\n test {\n   let pools : Array[ArrayView[Int32]] = [[1, 2][:], [3, 4][:]]\n   let product : @algo.Product[Int32] = @algo.Product::new(pools)\n   @test.assert_eq(product.iter().to_array(), [[1, 3], [1, 4], [2, 3], [2, 4]])\n }\n ```"
+          "doc": ""
         }
       ],
       "free_fns": [
@@ -10224,16 +10560,6 @@
           "doc": "`bisect_right` with an explicit comparator, for an ordering the `Compare`\n trait cannot express."
         },
         {
-          "name": "chunk_by",
-          "sig": "fn<T> chunk_by(Iter[T], (T, T) -> Bool) -> Iter[Array[T]]",
-          "doc": "Splits a sequence into runs in which each adjacent pair satisfies `same`."
-        },
-        {
-          "name": "chunks",
-          "sig": "fn<T> chunks(Iter[T], Int32) -> Iter[Array[T]]",
-          "doc": "Splits a sequence into consecutive arrays of at most `size` elements; the\n last one may be shorter. A non-positive size yields nothing."
-        },
-        {
           "name": "clamp",
           "sig": "fn<T : Compare> clamp(T, min~ : T, max~ : T) -> T",
           "doc": "Restricts `value` to the closed interval `[min, max]`.\n\n Core's numeric `clamp` covers the built-in number types only; this one\n works for any ordered value, such as a date or a version. `min` must not\n be greater than `max`."
@@ -10242,16 +10568,6 @@
           "name": "coin_change",
           "sig": "fn coin_change(ArrayView[Int32], Int32) -> Int32?",
           "doc": "Minimum coins needed to make `amount` (or `None` if impossible)."
-        },
-        {
-          "name": "count",
-          "sig": "fn count(Int32) -> Iter[Int32]",
-          "doc": "The unbounded sequence `n, n+1, n+2, ...`."
-        },
-        {
-          "name": "cycle",
-          "sig": "fn<T> cycle(Iter[T]) -> Iter[T]",
-          "doc": "Repeats a sequence forever. The elements are buffered on the first pass, so\n the source must be finite; an empty source yields an empty iterator."
         },
         {
           "name": "duplicates",
@@ -10274,16 +10590,6 @@
           "doc": "The first index at which `needle` occurs as a contiguous run inside\n `haystack`, or `None`. An empty needle occurs at index 0."
         },
         {
-          "name": "fold_first",
-          "sig": "fn<T> fold_first(Iter[T], (T, T) -> T) -> T?",
-          "doc": "Folds the elements pairwise with `f`, or `None` when the sequence is empty."
-        },
-        {
-          "name": "fold_while",
-          "sig": "fn<A, B> fold_while(Iter[A], init~ : B, (B, A) -> Result[B, B]) -> B",
-          "doc": "Folds while `f` returns `Ok`, and returns the value carried by the first\n `Err`, or the final accumulator when the source ends."
-        },
-        {
           "name": "fractional_knapsack",
           "sig": "fn fractional_knapsack(ArrayView[(Double, Double)], Double) -> (Double, Array[(Int32, Double)])",
           "doc": "Solves fractional knapsack for `(weight, value)` items under `capacity`, returning `(total_value, [(index, fraction)])`."
@@ -10292,11 +10598,6 @@
           "name": "gather_in_place",
           "sig": "fn<T> gather_in_place(Array[T], mid~ : Int32, (T) -> Bool) -> Int32",
           "doc": "Gathers every element satisfying `pred` into one contiguous block that\n starts as close to `mid` as the run allows, preserving the relative order\n of the gathered elements (and, here, of the rest too).\n\n Returns the index just past the gathered block. A `mid` that would push\n the block past the end is moved left so the block still fits."
-        },
-        {
-          "name": "group_by",
-          "sig": "fn<T, K : Eq> group_by(Iter[T], key~ : (T) -> K) -> Iter[(K, Array[T])]",
-          "doc": "Groups consecutive elements that share a key, yielding each key with its\n run. Equal keys that are not adjacent form separate groups, as in\n `itertools.groupby`."
         },
         {
           "name": "huffman_codes",
@@ -10312,16 +10613,6 @@
           "name": "insort_right_in_place",
           "sig": "fn<T : Compare> insort_right_in_place(Array[T], T) -> Unit",
           "doc": "Inserts `value` after any element equal to it, keeping `a` ascending."
-        },
-        {
-          "name": "interleave",
-          "sig": "fn<T> interleave(Iter[T], Iter[T]) -> Iter[T]",
-          "doc": "Alternates elements of the two sequences, starting with the first, and\n drains the longer one once the shorter ends."
-        },
-        {
-          "name": "interleave_shortest",
-          "sig": "fn<T> interleave_shortest(Iter[T], Iter[T]) -> Iter[T]",
-          "doc": "Alternates elements of the two sequences and stops as soon as either one is\n exhausted, so the result has twice the shorter length."
         },
         {
           "name": "interval_schedule",
@@ -10444,11 +10735,6 @@
           "doc": "Arranges the run so that the element at position `k` is the one that would\n be there if the whole run were sorted, with smaller elements before it and\n larger ones after. Expected linear time.\n\n An out-of-range `k` leaves the run unchanged."
         },
         {
-          "name": "pad_using",
-          "sig": "fn<T> pad_using(Iter[T], Int32, (Int32) -> T) -> Iter[T]",
-          "doc": "Yields the source elements, then pads with `f(i)` where `i` is the position\n in the output, until the output has at least `n` elements."
-        },
-        {
           "name": "partial_sort_in_place",
           "sig": "fn<T : Compare> partial_sort_in_place(Array[T], Int32) -> Unit",
           "doc": "Partially orders the run so that the first `k` elements are the `k`\n smallest, in ascending order. The rest stays in the run in no particular\n order. `k` is clamped to the run length."
@@ -10472,11 +10758,6 @@
           "name": "partition_point",
           "sig": "fn<T> partition_point(ArrayView[T], (T) -> Bool) -> Int32",
           "doc": "The first index for which `pred` is false, assuming every true element\n precedes every false one. The result is in `0..=a.length()`."
-        },
-        {
-          "name": "peek_nth",
-          "sig": "fn<T> peek_nth(Iter[T], Int32) -> Iter[T]",
-          "doc": "An iterator over the same elements that keeps up to `n` elements of\n lookahead buffered, so that a source with side effects is read ahead. The\n yielded sequence is unchanged."
         },
         {
           "name": "position_max",
@@ -10524,11 +10805,6 @@
           "doc": "Rotates the run left by `mid`: the element at `mid` becomes the first and\n the elements before it move to the end. `mid` is clamped to the run."
         },
         {
-          "name": "scan",
-          "sig": "fn<A, B> scan(Iter[A], init~ : B, (B, A) -> B) -> Iter[B]",
-          "doc": "Running combination: yields `acc` after folding each source element into it,\n starting from `init`. Unlike core's `accumulate`, no initial value is\n yielded, so an empty source yields nothing."
-        },
-        {
           "name": "scan_in_place",
           "sig": "fn<T> scan_in_place(Array[T], op~ : (T, T) -> T) -> Unit",
           "doc": "Replaces every element but the first with the running combination up to it,\n in place."
@@ -10564,6 +10840,724 @@
           "doc": "Like `partition_in_place`, but keeps the relative order within both groups.\n The partition is done by recursively partitioning halves and rotating the\n two middle blocks into place, which is O(n log n) time and O(log n) stack."
         },
         {
+          "name": "unique",
+          "sig": "fn<T : Hash + Eq> unique(ArrayView[T]) -> Array[T]",
+          "doc": "The distinct elements of the run in order of first appearance."
+        }
+      ],
+      "lets": []
+    },
+    {
+      "package": "iter",
+      "blurb": "Lazy sequences, generators & combinatorics",
+      "types": [
+        {
+          "name": "Combinations",
+          "kind": "struct",
+          "params": "T",
+          "members": [
+            {
+              "name": "iter",
+              "sig": "fn<T> iter(Self[T]) -> Iter[Array[T]]",
+              "kind": "method",
+              "doc": "The combinations as a lazy iterator.",
+              "derived": false
+            },
+            {
+              "name": "new",
+              "sig": "fn<T> new(ArrayView[T], k~ : Int32) -> Self[T]",
+              "kind": "method",
+              "doc": "A generator of the `k`-element combinations of `pool`, in the order Python's `itertools.combinations` produces them.",
+              "derived": false
+            },
+            {
+              "name": "next",
+              "sig": "fn<T> next(Self[T]) -> Array[T]?",
+              "kind": "method",
+              "doc": "The next combination, or `None` once every one has been produced.",
+              "derived": false
+            },
+            {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (Array[T]) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[Array[T]]",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "fields": [
+            "pool : Array[T]",
+            "indices : Array[Int32]",
+            "mut started : Bool",
+            "mut done : Bool"
+          ],
+          "doc": "The k-element subsets, in lexicographic order of positions.\n\n ```mbt check\n test {\n   let combinations : @iter.Combinations[Int32] = @iter.Combinations::new(\n     [1, 2, 3, 4],\n     k=2,\n   )\n   @test.assert_eq(combinations.iter().to_array(), [\n     [1, 2],\n     [1, 3],\n     [1, 4],\n     [2, 3],\n     [2, 4],\n     [3, 4],\n   ])\n }\n ```"
+        },
+        {
+          "name": "CombinationsWithReplacement",
+          "kind": "struct",
+          "params": "T",
+          "members": [
+            {
+              "name": "iter",
+              "sig": "fn<T> iter(Self[T]) -> Iter[Array[T]]",
+              "kind": "method",
+              "doc": "The combinations as a lazy iterator.",
+              "derived": false
+            },
+            {
+              "name": "new",
+              "sig": "fn<T> new(ArrayView[T], k~ : Int32) -> Self[T]",
+              "kind": "method",
+              "doc": "A generator of the `k`-element combinations of `pool` taken with repetition, in the order Python's `itertools.combinations_with_replacement` produces them.",
+              "derived": false
+            },
+            {
+              "name": "next",
+              "sig": "fn<T> next(Self[T]) -> Array[T]?",
+              "kind": "method",
+              "doc": "The next combination, or `None` once every one has been produced.",
+              "derived": false
+            },
+            {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (Array[T]) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[Array[T]]",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "fields": [
+            "pool : Array[T]",
+            "indices : Array[Int32]",
+            "mut started : Bool",
+            "mut done : Bool"
+          ],
+          "doc": "The k-element selections that may repeat an element, in lexicographic order\n of positions.\n\n ```mbt check\n test {\n   let with_repeats : @iter.CombinationsWithReplacement[Int32] = @iter.CombinationsWithReplacement::new(\n     [1, 2],\n     k=2,\n   )\n   @test.assert_eq(with_repeats.iter().to_array(), [[1, 1], [1, 2], [2, 2]])\n }\n ```"
+        },
+        {
+          "name": "Gen",
+          "kind": "struct",
+          "params": "T",
+          "members": [
+            {
+              "name": "is_done",
+              "sig": "fn<T> is_done(Self[T]) -> Bool",
+              "kind": "method",
+              "doc": "Returns whether the generator has finished.",
+              "derived": false
+            },
+            {
+              "name": "iter",
+              "sig": "fn<T> iter(Self[T]) -> Iter[T]",
+              "kind": "method",
+              "doc": "Views this generator as a lazy `Iter[T]`.",
+              "derived": false
+            },
+            {
+              "name": "make",
+              "sig": "fn<T> make(async (Yielder[T]) -> Unit) -> Iter[T]",
+              "kind": "method",
+              "doc": "Convenience constructor returning a lazy `Iter[T]` directly from a\n `yield_`-driven generator body.\n\n ```mbt check\n test {\n   let fib = @iter.Gen::make(async fn(y) {\n     let mut a : Int32 = 0\n     let mut b : Int32 = 1\n     while true {\n       y.yield_(a)\n       let next = a + b\n       a = b\n       b = next\n     }\n   })\n   @test.assert_eq(fib.take(6).to_array(), [0, 1, 1, 2, 3, 5])\n }\n ```",
+              "derived": false
+            },
+            {
+              "name": "new",
+              "sig": "fn<T> new(async (Yielder[T]) -> Unit) -> Self[T]",
+              "kind": "method",
+              "doc": "Creates a `Gen[T]` driven by `body`. Execution is lazy: nothing runs until\n the first `next()` pull.",
+              "derived": false
+            },
+            {
+              "name": "next",
+              "sig": "fn<T> next(Self[T]) -> T?",
+              "kind": "method",
+              "doc": "Pulls the next yielded element, or `None` once the generator finishes.",
+              "derived": false
+            }
+          ],
+          "impls": [],
+          "fields": [],
+          "doc": "Zero-thread, 4-target synchronous generator backed by MoonBit's\n `%async.suspend` / `%async.run` compiler intrinsics."
+        },
+        {
+          "name": "Gen2",
+          "kind": "struct",
+          "params": "In, Yield, Ret",
+          "members": [
+            {
+              "name": "is_done",
+              "sig": "fn<In, Yield, Ret> is_done(Self[In, Yield, Ret]) -> Bool",
+              "kind": "method",
+              "doc": "Whether the bidirectional generator has completed.",
+              "derived": false
+            },
+            {
+              "name": "make",
+              "sig": "fn<In, Yield, Ret> make(async (Gen2Ctx[In, Yield], In) -> Ret noraise) -> Self[In, Yield, Ret]",
+              "kind": "method",
+              "doc": "Creates a bidirectional generator `Gen2[In, Yield, Ret]`.\n The first `send(first_in)` passes `first_in` as the second argument to\n `body`; subsequent `send(next_in)` calls return `next_in` from `yield_`.",
+              "derived": false
+            },
+            {
+              "name": "send",
+              "sig": "fn<In, Yield, Ret> send(Self[In, Yield, Ret], In) -> GenStep[Yield, Ret]",
+              "kind": "method",
+              "doc": "Advances the generator with `input`, returning `Yielded(y)` or `Done(ret)`.\n Once `Done(ret)` is reached, further `send` calls return `Done(ret)`.",
+              "derived": false
+            }
+          ],
+          "impls": [],
+          "fields": [],
+          "doc": "Bidirectional synchronous coroutine generator (`In` sent in on resume,\n `Yield` emitted at each `yield_`, `Ret` returned on completion)."
+        },
+        {
+          "name": "Gen2Ctx",
+          "kind": "struct",
+          "params": "In, Yield",
+          "members": [],
+          "impls": [],
+          "fields": [],
+          "doc": "Bidirectional yield handle for `Gen2`: `yield_(v)` emits `v` and suspends\n until the caller resumes with `send(input)`, returning `input`."
+        },
+        {
+          "name": "GenStep",
+          "kind": "enum",
+          "params": "Yield, Ret",
+          "members": [
+            {
+              "name": "equal",
+              "sig": "fn<Yield : Eq, Ret : Eq> equal(Self[Yield, Ret], Self[Yield, Ret]) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values compare equal.",
+              "derived": true
+            },
+            {
+              "name": "not_equal",
+              "sig": "fn<Yield : Eq, Ret : Eq> not_equal(Self[Yield, Ret], Self[Yield, Ret]) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values differ.",
+              "derived": true
+            },
+            {
+              "name": "to_repr",
+              "sig": "fn<Yield : @debug.Debug, Ret : @debug.Debug> to_repr(Self[Yield, Ret]) -> @debug.Repr",
+              "kind": "method",
+              "doc": "From `Debug`: the representation behind `inspect`.",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "variants": [
+            "Yielded(Yield)",
+            "Done(Ret)"
+          ],
+          "doc": ""
+        },
+        {
+          "name": "GrayCode",
+          "kind": "struct",
+          "params": "",
+          "members": [
+            {
+              "name": "iter",
+              "sig": "fn iter(Self) -> Iter[Array[Bool]]",
+              "kind": "method",
+              "doc": "The code words as a lazy iterator.",
+              "derived": false
+            },
+            {
+              "name": "new",
+              "sig": "fn new(Int32) -> Self",
+              "kind": "method",
+              "doc": "A generator of the `bits`-wide Gray code, starting at all zeros.",
+              "derived": false
+            },
+            {
+              "name": "next",
+              "sig": "fn next(Self) -> Array[Bool]?",
+              "kind": "method",
+              "doc": "The next code word, or `None` once all `2^bits` words have been produced; each step flips one bit.",
+              "derived": false
+            },
+            {
+              "name": "step_fold",
+              "sig": "fn step_fold(Self, (Array[Bool]) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "steps",
+              "sig": "fn steps(Self) -> @spec.StepFold[Array[Bool]]",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "fields": [
+            "bits : Int32",
+            "mut step : Int32",
+            "mut done : Bool"
+          ],
+          "doc": "The reflected binary code over `bits` positions: consecutive words differ in\n exactly one bit, and the first is all zeroes.\n\n ```mbt check\n test {\n   let code : @iter.GrayCode = @iter.GrayCode::new(2)\n   @test.assert_eq(code.iter().take(4).to_array(), [\n     [false, false],\n     [false, true],\n     [true, true],\n     [true, false],\n   ])\n }\n ```"
+        },
+        {
+          "name": "MultiPeek",
+          "kind": "struct",
+          "params": "T",
+          "members": [
+            {
+              "name": "iter",
+              "sig": "fn<T> iter(Self[T]) -> Iter[T]",
+              "kind": "method",
+              "doc": "Views this `MultiPeek[T]` as an `Iter[T]`.",
+              "derived": false
+            },
+            {
+              "name": "new",
+              "sig": "fn<T> new(Iter[T]) -> Self[T]",
+              "kind": "method",
+              "doc": "Wraps `it` in a `MultiPeek[T]` cursor.",
+              "derived": false
+            },
+            {
+              "name": "next",
+              "sig": "fn<T> next(Self[T]) -> T?",
+              "kind": "method",
+              "doc": "Consumes and returns the next element, resetting the lookahead cursor.",
+              "derived": false
+            },
+            {
+              "name": "peek",
+              "sig": "fn<T> peek(Self[T]) -> T?",
+              "kind": "method",
+              "doc": "Peeks the next unpeeked element and advances the lookahead cursor by one.",
+              "derived": false
+            },
+            {
+              "name": "reset_peek",
+              "sig": "fn<T> reset_peek(Self[T]) -> Unit",
+              "kind": "method",
+              "doc": "Resets the lookahead cursor back to the next unconsumed element.",
+              "derived": false
+            },
+            {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[T]",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "fields": [],
+          "doc": "Arbitrary-depth lookahead cursor around an `Iter[T]`.\n `peek()` advances an internal lookahead cursor; `reset_peek()` rewinds it;\n `next()` consumes the head element and resets the lookahead cursor."
+        },
+        {
+          "name": "Peekable",
+          "kind": "struct",
+          "params": "T",
+          "members": [
+            {
+              "name": "iter",
+              "sig": "fn<T> iter(Self[T]) -> Iter[T]",
+              "kind": "method",
+              "doc": "Views this `Peekable[T]` as an `Iter[T]`.",
+              "derived": false
+            },
+            {
+              "name": "new",
+              "sig": "fn<T> new(Iter[T]) -> Self[T]",
+              "kind": "method",
+              "doc": "Wraps `it` in a `Peekable[T]` cursor.",
+              "derived": false
+            },
+            {
+              "name": "next",
+              "sig": "fn<T> next(Self[T]) -> T?",
+              "kind": "method",
+              "doc": "Consumes and returns the next element.",
+              "derived": false
+            },
+            {
+              "name": "next_if",
+              "sig": "fn<T> next_if(Self[T], (T) -> Bool) -> T?",
+              "kind": "method",
+              "doc": "Consumes and returns the next element only if `pred` holds on it.",
+              "derived": false
+            },
+            {
+              "name": "next_if_eq",
+              "sig": "fn<T : Eq> next_if_eq(Self[T], T) -> T?",
+              "kind": "method",
+              "doc": "Consumes and returns the next element only if it equals `expected`.",
+              "derived": false
+            },
+            {
+              "name": "peek",
+              "sig": "fn<T> peek(Self[T]) -> T?",
+              "kind": "method",
+              "doc": "Returns the next element without advancing the iterator.",
+              "derived": false
+            },
+            {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[T]",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "fields": [],
+          "doc": "Single-element O(1) lookahead wrapper around an `Iter[T]`."
+        },
+        {
+          "name": "Permutations",
+          "kind": "struct",
+          "params": "T",
+          "members": [
+            {
+              "name": "iter",
+              "sig": "fn<T> iter(Self[T]) -> Iter[Array[T]]",
+              "kind": "method",
+              "doc": "The permutations as a lazy iterator, in the order Python's `itertools.permutations` produces them.",
+              "derived": false
+            },
+            {
+              "name": "new",
+              "sig": "fn<T> new(ArrayView[T], length? : Int32) -> Self[T]",
+              "kind": "method",
+              "doc": "`length` shorter than the pool gives k-permutations; leaving it out gives\n every arrangement of the whole pool.",
+              "derived": false
+            },
+            {
+              "name": "next",
+              "sig": "fn<T> next(Self[T]) -> Array[T]?",
+              "kind": "method",
+              "doc": "The next arrangement, or `None` when they are exhausted.",
+              "derived": false
+            },
+            {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (Array[T]) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[Array[T]]",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "fields": [
+            "pool : Array[T]",
+            "indices : Array[Int32]",
+            "cycles : Array[Int32]",
+            "size : Int32",
+            "mut started : Bool",
+            "mut done : Bool"
+          ],
+          "doc": "The k-permutations of a run, in the order Python's `itertools.permutations`\n produces them: the positions advance like an odometer, so the first element\n changes slowest.\n\n ```mbt check\n test {\n   let permutations : @iter.Permutations[Int32] = @iter.Permutations::new(\n     [1, 2, 3],\n     length=2,\n   )\n   @test.assert_eq(permutations.iter().to_array(), [\n     [1, 2],\n     [1, 3],\n     [2, 1],\n     [2, 3],\n     [3, 1],\n     [3, 2],\n   ])\n }\n ```"
+        },
+        {
+          "name": "Position",
+          "kind": "enum",
+          "params": "",
+          "members": [
+            {
+              "name": "equal",
+              "sig": "fn equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values compare equal.",
+              "derived": true
+            },
+            {
+              "name": "not_equal",
+              "sig": "fn not_equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values differ.",
+              "derived": true
+            },
+            {
+              "name": "to_repr",
+              "sig": "fn to_repr(Self) -> @debug.Repr",
+              "kind": "method",
+              "doc": "From `Debug`: the representation behind `inspect`.",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "variants": [
+            "Only",
+            "First",
+            "Middle",
+            "Last"
+          ],
+          "doc": ""
+        },
+        {
+          "name": "Powerset",
+          "kind": "struct",
+          "params": "T",
+          "members": [
+            {
+              "name": "iter",
+              "sig": "fn<T> iter(Self[T]) -> Iter[Array[T]]",
+              "kind": "method",
+              "doc": "The subsets as a lazy iterator.",
+              "derived": false
+            },
+            {
+              "name": "new",
+              "sig": "fn<T> new(ArrayView[T]) -> Self[T]",
+              "kind": "method",
+              "doc": "A generator of every subset of `pool`, ordered by size and then by position, as Python's `itertools.combinations` walks one size at a time.",
+              "derived": false
+            },
+            {
+              "name": "next",
+              "sig": "fn<T> next(Self[T]) -> Array[T]?",
+              "kind": "method",
+              "doc": "The next subset, or `None` once every subset has been produced.",
+              "derived": false
+            },
+            {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (Array[T]) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[Array[T]]",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "fields": [
+            "mut inner : Combinations[T]",
+            "pool : Array[T]",
+            "mut size : Int32"
+          ],
+          "doc": "Every subset, shortest first: the order\n `chain.from_iterable(combinations(s, r) for r in range(len(s) + 1))` gives.\n\n ```mbt check\n test {\n   let powerset : @iter.Powerset[Int32] = @iter.Powerset::new([1, 2])\n   @test.assert_eq(powerset.iter().to_array(), [[], [1], [2], [1, 2]])\n }\n ```"
+        },
+        {
+          "name": "Product",
+          "kind": "struct",
+          "params": "T",
+          "members": [
+            {
+              "name": "iter",
+              "sig": "fn<T> iter(Self[T]) -> Iter[Array[T]]",
+              "kind": "method",
+              "doc": "The product as a lazy iterator.",
+              "derived": false
+            },
+            {
+              "name": "new",
+              "sig": "fn<T> new(ArrayView[ArrayView[T]]) -> Self[T]",
+              "kind": "method",
+              "doc": "A generator of the Cartesian product of the pools, the last pool varying fastest, as Python's `itertools.product` produces it.",
+              "derived": false
+            },
+            {
+              "name": "next",
+              "sig": "fn<T> next(Self[T]) -> Array[T]?",
+              "kind": "method",
+              "doc": "The next tuple of the product, or `None` once every tuple has been produced.",
+              "derived": false
+            },
+            {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (Array[T]) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[Array[T]]",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "fields": [
+            "pools : Array[Array[T]]",
+            "digits : Array[Int32]",
+            "mut started : Bool",
+            "mut done : Bool"
+          ],
+          "doc": "The cartesian product of several runs, rightmost pool varying fastest, the\n order `itertools.product` uses.\n\n ```mbt check\n test {\n   let pools : Array[ArrayView[Int32]] = [[1, 2][:], [3, 4][:]]\n   let product : @iter.Product[Int32] = @iter.Product::new(pools)\n   @test.assert_eq(product.iter().to_array(), [[1, 3], [1, 4], [2, 3], [2, 4]])\n }\n ```"
+        },
+        {
+          "name": "Yielder",
+          "kind": "struct",
+          "params": "T",
+          "members": [],
+          "impls": [],
+          "fields": [],
+          "doc": "Yield handle passed into `Gen::new` / `Gen::make` synchronous generators."
+        }
+      ],
+      "free_fns": [
+        {
+          "name": "batched",
+          "sig": "fn<T> batched(Iter[T], Int32) -> Iter[Array[T]]",
+          "doc": "Alias of `chunks`, mirroring Python 3.12+ `itertools.batched`."
+        },
+        {
+          "name": "cartesian_product",
+          "sig": "fn<T> cartesian_product(ArrayView[ArrayView[T]]) -> Iter[Array[T]]",
+          "doc": "Convenience wrapper around `Product::new(pools).iter()`."
+        },
+        {
+          "name": "chunk_by",
+          "sig": "fn<T> chunk_by(Iter[T], (T, T) -> Bool) -> Iter[Array[T]]",
+          "doc": "Splits a sequence into runs in which each adjacent pair satisfies `same`."
+        },
+        {
+          "name": "chunks",
+          "sig": "fn<T> chunks(Iter[T], Int32) -> Iter[Array[T]]",
+          "doc": "Splits a sequence into consecutive arrays of at most `size` elements; the\n last one may be shorter. A non-positive size yields nothing."
+        },
+        {
+          "name": "compress",
+          "sig": "fn<T> compress(Iter[T], Iter[Bool]) -> Iter[T]",
+          "doc": "Keeps elements from `data` whose corresponding entry in `selectors` is `true`,\n stopping when either iterator is exhausted (Python `itertools.compress`)."
+        },
+        {
+          "name": "count",
+          "sig": "fn count(Int32) -> Iter[Int32]",
+          "doc": "The unbounded sequence `n, n+1, n+2, ...`."
+        },
+        {
+          "name": "cycle",
+          "sig": "fn<T> cycle(Iter[T]) -> Iter[T]",
+          "doc": "Repeats a sequence forever. The elements are buffered on the first pass, so\n the source must be finite; an empty source yields an empty iterator."
+        },
+        {
+          "name": "dedup_with_count",
+          "sig": "fn<T : Eq> dedup_with_count(Iter[T]) -> Iter[(Int32, T)]",
+          "doc": "Run-length encoding of consecutive equal elements: `(count, value)`.\n Mirrors Rust `itertools::dedup_with_count`."
+        },
+        {
+          "name": "filter_ok",
+          "sig": "fn<T, E> filter_ok(Iter[Result[T, E]]) -> Iter[T]",
+          "doc": "Keeps only `Ok(v)` values from an iterator of `Result[T, E]`."
+        },
+        {
+          "name": "flatten_ok",
+          "sig": "fn<T, E> flatten_ok(Iter[Result[Iter[T], E]]) -> Iter[Result[T, E]]",
+          "doc": "Flattens `Ok(inner)` sequences while short-circuiting on the first `Err(e)`."
+        },
+        {
+          "name": "fold_first",
+          "sig": "fn<T> fold_first(Iter[T], (T, T) -> T) -> T?",
+          "doc": "Folds the elements pairwise with `f`, or `None` when the sequence is empty."
+        },
+        {
+          "name": "fold_while",
+          "sig": "fn<A, B> fold_while(Iter[A], init~ : B, (B, A) -> Result[B, B]) -> B",
+          "doc": "Folds while `f` returns `Ok`, and returns the value carried by the first\n `Err`, or the final accumulator when the source ends."
+        },
+        {
+          "name": "group_by",
+          "sig": "fn<T, K : Eq> group_by(Iter[T], key~ : (T) -> K) -> Iter[(K, Array[T])]",
+          "doc": "Groups consecutive elements that share a key, yielding each key with its\n run. Equal keys that are not adjacent form separate groups, as in\n `itertools.groupby`."
+        },
+        {
+          "name": "interleave",
+          "sig": "fn<T> interleave(Iter[T], Iter[T]) -> Iter[T]",
+          "doc": "Alternates elements of the two sequences, starting with the first, and\n drains the longer one once the shorter ends."
+        },
+        {
+          "name": "interleave_shortest",
+          "sig": "fn<T> interleave_shortest(Iter[T], Iter[T]) -> Iter[T]",
+          "doc": "Alternates elements of the two sequences and stops as soon as either one is\n exhausted, so the result has twice the shorter length."
+        },
+        {
+          "name": "islice",
+          "sig": "fn<T> islice(Iter[T], start? : Int32, stop? : Int32?, step? : Int32) -> Iter[T]",
+          "doc": "Slice an iterator lazily, like Python `itertools.islice(it, start, stop, step)`.\n `stop = None` runs until exhaustion."
+        },
+        {
+          "name": "kmerge",
+          "sig": "fn<T : Compare> kmerge(ArrayView[Iter[T]]) -> Iter[T]",
+          "doc": "Lazily merges sorted `Iter[T]` sequences in ascending `Compare` order."
+        },
+        {
+          "name": "kmerge_by",
+          "sig": "fn<T> kmerge_by(ArrayView[Iter[T]], cmp~ : (T, T) -> Int32) -> Iter[T]",
+          "doc": "Lazily merges `iters` (each assumed sorted according to `cmp`) into one\n sorted sequence using a binary min-heap over the stream heads."
+        },
+        {
+          "name": "pad_using",
+          "sig": "fn<T> pad_using(Iter[T], Int32, (Int32) -> T) -> Iter[T]",
+          "doc": "Yields the source elements, then pads with `f(i)` where `i` is the position\n in the output, until the output has at least `n` elements."
+        },
+        {
+          "name": "pairwise",
+          "sig": "fn<T> pairwise(Iter[T]) -> Iter[(T, T)]",
+          "doc": "Zero-array-allocation overlapping pairs: `(x0, x1), (x1, x2), ...`.\n Mirrors Python `itertools.pairwise` / Rust `itertools::tuple_windows`."
+        },
+        {
+          "name": "peek_nth",
+          "sig": "fn<T> peek_nth(Iter[T], Int32) -> Iter[T]",
+          "doc": "An iterator over the same elements that keeps up to `n` elements of\n lookahead buffered, so that a source with side effects is read ahead. The\n yielded sequence is unchanged."
+        },
+        {
+          "name": "scan",
+          "sig": "fn<A, B> scan(Iter[A], init~ : B, (B, A) -> B) -> Iter[B]",
+          "doc": "Running combination: yields `acc` after folding each source element into it,\n starting from `init`. Unlike core's `accumulate`, no initial value is\n yielded, so an empty source yields nothing."
+        },
+        {
+          "name": "step_by",
+          "sig": "fn<T> step_by(Iter[T], Int32) -> Iter[T]",
+          "doc": "Yields every `step`-th element starting at index 0.\n A non-positive `step` yields nothing."
+        },
+        {
           "name": "take_while_inclusive",
           "sig": "fn<T> take_while_inclusive(Iter[T], (T) -> Bool) -> Iter[T]",
           "doc": "Yields elements while `pred` holds, and also yields the first element for\n which it fails, then stops."
@@ -10579,14 +11573,24 @@
           "doc": "Combines adjacent pairs level by level, keeping the shape of a balanced\n reduction tree, and returns the final value. The empty sequence yields\n `None`."
         },
         {
-          "name": "unique",
-          "sig": "fn<T : Hash + Eq> unique(ArrayView[T]) -> Array[T]",
-          "doc": "The distinct elements of the run in order of first appearance."
+          "name": "try_fold",
+          "sig": "fn<A, B, E> try_fold(Iter[A], init~ : B, (B, A) -> Result[B, E]) -> Result[B, E]",
+          "doc": "Short-circuiting fallible fold over an `Iter[A]`."
+        },
+        {
+          "name": "tuple_windows_3",
+          "sig": "fn<T> tuple_windows_3(Iter[T]) -> Iter[(T, T, T)]",
+          "doc": "Zero-array-allocation overlapping 3-tuples: `(x0, x1, x2), (x1, x2, x3), ...`."
+        },
+        {
+          "name": "unfold",
+          "sig": "fn<S, T> unfold(S, (S) -> (T, S)?) -> Iter[T]",
+          "doc": "Stateful generator from an initial seed: `step(state)` returns\n `Some((value, next_state))` or `None` to terminate."
         },
         {
           "name": "windows",
           "sig": "fn<T> windows(ArrayView[T], Int32) -> Iter[Array[T]]",
-          "doc": "Every contiguous window of `size` elements, left to right: `n - size + 1`\n windows for a run of `n`, each overlapping the one before it by all but one\n element. A size that is not positive, or longer than the run, yields\n nothing.\n\n ```mbt check\n test {\n   let run : Array[Int32] = [1, 2, 3, 4, 5]\n   assert_eq(@algo.windows(run[:], 3).to_array(), [\n     [1, 2, 3],\n     [2, 3, 4],\n     [3, 4, 5],\n   ])\n   assert_eq(@algo.windows(run[:], 5).to_array().length(), 1)\n   assert_eq(@algo.windows(run[:], 6).to_array().length(), 0)\n }\n ```"
+          "doc": "Every contiguous window of `size` elements, left to right: `n - size + 1`\n windows for a run of `n`, each overlapping the one before it by all but one\n element. A size that is not positive, or longer than the run, yields\n nothing.\n\n ```mbt check\n test {\n   let run : Array[Int32] = [1, 2, 3, 4, 5]\n   assert_eq(@iter.windows(run[:], 3).to_array(), [\n     [1, 2, 3],\n     [2, 3, 4],\n     [3, 4, 5],\n   ])\n   assert_eq(@iter.windows(run[:], 5).to_array().length(), 1)\n   assert_eq(@iter.windows(run[:], 6).to_array().length(), 0)\n }\n ```"
         },
         {
           "name": "windows_circular",
@@ -10607,6 +11611,296 @@
           "name": "zip_longest",
           "sig": "fn<A, B> zip_longest(Iter[A], Iter[B], fill~ : A, fill_b~ : B) -> Iter[(A, B)]",
           "doc": "Pairs elements while both sequences have them, then pairs the leftovers of\n the longer one with the corresponding fill value."
+        }
+      ],
+      "lets": []
+    },
+    {
+      "package": "fn",
+      "blurb": "Higher-order combinators, memoization & transducers",
+      "types": [
+        {
+          "name": "MemoStats",
+          "kind": "struct",
+          "params": "",
+          "members": [
+            {
+              "name": "equal",
+              "sig": "fn equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values compare equal.",
+              "derived": true
+            },
+            {
+              "name": "not_equal",
+              "sig": "fn not_equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values differ.",
+              "derived": true
+            },
+            {
+              "name": "to_repr",
+              "sig": "fn to_repr(Self) -> @debug.Repr",
+              "kind": "method",
+              "doc": "From `Debug`: the representation behind `inspect`.",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "fields": [
+            "hits : Int32",
+            "misses : Int32",
+            "capacity : Int32",
+            "len : Int32"
+          ],
+          "doc": ""
+        },
+        {
+          "name": "Memoized",
+          "kind": "struct",
+          "params": "K, V",
+          "members": [
+            {
+              "name": "call",
+              "sig": "fn<K : Hash + Eq, V> call(Self[K, V], K) -> V",
+              "kind": "method",
+              "doc": "Calls the memoized function for `key`, returning a cached value on hit or\n computing, storing, and evicting the least-recently-used entry if full.",
+              "derived": false
+            },
+            {
+              "name": "clear",
+              "sig": "fn<K, V> clear(Self[K, V]) -> Unit",
+              "kind": "method",
+              "doc": "Clears all cached entries and resets hit/miss counters.",
+              "derived": false
+            },
+            {
+              "name": "len",
+              "sig": "fn<K, V> len(Self[K, V]) -> Int32",
+              "kind": "method",
+              "doc": "Number of currently cached entries.",
+              "derived": false
+            },
+            {
+              "name": "new",
+              "sig": "fn<K : Hash + Eq, V> new((K) -> V) -> Self[K, V]",
+              "kind": "method",
+              "doc": "Creates an unbounded memoized function.",
+              "derived": false
+            },
+            {
+              "name": "new_lru",
+              "sig": "fn<K : Hash + Eq, V> new_lru(capacity~ : Int32, (K) -> V) -> Self[K, V] raise @spec.Refused",
+              "kind": "method",
+              "doc": "Creates an O(1) LRU-bounded memoized function, raising\n `@spec.Refused::Capacity` if `capacity <= 0`.",
+              "derived": false
+            },
+            {
+              "name": "stats",
+              "sig": "fn<K, V> stats(Self[K, V]) -> MemoStats",
+              "kind": "method",
+              "doc": "Returns hit/miss/size statistics.",
+              "derived": false
+            }
+          ],
+          "impls": [],
+          "fields": [],
+          "doc": "Bounded or unbounded memoizing wrapper with O(1) LRU eviction."
+        },
+        {
+          "name": "Trampoline",
+          "kind": "enum",
+          "params": "T",
+          "members": [
+            {
+              "name": "and_then",
+              "sig": "fn<A, B> and_then(Self[A], (A) -> Self[B]) -> Self[B]",
+              "kind": "method",
+              "doc": "Sequences a continuation onto `self` without growing the call stack.",
+              "derived": false
+            },
+            {
+              "name": "defer_",
+              "sig": "fn<T> defer_(() -> Self[T]) -> Self[T]",
+              "kind": "method",
+              "doc": "Defers a recursive step without growing the call stack.",
+              "derived": false
+            },
+            {
+              "name": "done",
+              "sig": "fn<T> done(T) -> Self[T]",
+              "kind": "method",
+              "doc": "Lifts a finished value into `Trampoline[T]`.",
+              "derived": false
+            },
+            {
+              "name": "map",
+              "sig": "fn<A, B> map(Self[A], (A) -> B) -> Self[B]",
+              "kind": "method",
+              "doc": "Transforms the final value of a `Trampoline[T]`.",
+              "derived": false
+            },
+            {
+              "name": "run",
+              "sig": "fn<T> run(Self[T]) -> T",
+              "kind": "method",
+              "doc": "Executes the trampoline iteratively in O(1) call stack until `Done(v)`.",
+              "derived": false
+            }
+          ],
+          "impls": [],
+          "variants": [
+            "Done(T)",
+            "More(() -> Trampoline[T])"
+          ],
+          "doc": "Stack-safe tail-recursive / mutually-recursive computation trampoline.\n Runs arbitrarily deep recursion in O(1) call stack across all targets\n (`wasm`, `wasm-gc`, `js`, `native`)."
+        }
+      ],
+      "free_fns": [
+        {
+          "name": "compose",
+          "sig": "fn<A, B, C> compose((B) -> C, (A) -> B) -> (A) -> C",
+          "doc": "Mathematical function composition `(f ∘ g)(x) = f(g(x))`."
+        },
+        {
+          "name": "compose_xf",
+          "sig": "fn<A, M, B> compose_xf(@spec.Transducer[A, M], @spec.Transducer[M, B]) -> @spec.Transducer[A, B]",
+          "doc": "Composes two transducers in data-flow order (`first |> second`)."
+        },
+        {
+          "name": "constant",
+          "sig": "fn<A, B> constant(A) -> (B) -> A",
+          "doc": "Returns a closure that ignores its argument and always returns `x`."
+        },
+        {
+          "name": "curry",
+          "sig": "fn<A, B, C> curry((A, B) -> C) -> (A) -> (B) -> C",
+          "doc": "Curries a tuple-taking function `(A, B) -> C` into `(A) -> (B) -> C`."
+        },
+        {
+          "name": "dedup_by",
+          "sig": "fn<T> dedup_by((T, T) -> Bool) -> @spec.Transducer[T, T]",
+          "doc": "Ergonomic alias for `@spec.Transducer::dedup_by`."
+        },
+        {
+          "name": "drop_while",
+          "sig": "fn<T> drop_while((T) -> Bool) -> @spec.Transducer[T, T]",
+          "doc": "Ergonomic alias for `@spec.Transducer::drop_while`."
+        },
+        {
+          "name": "dropping",
+          "sig": "fn<T> dropping(Int32) -> @spec.Transducer[T, T]",
+          "doc": "Ergonomic alias for `@spec.Transducer::dropping`."
+        },
+        {
+          "name": "filter_map",
+          "sig": "fn<A, B> filter_map((A) -> B?) -> @spec.Transducer[A, B]",
+          "doc": "Ergonomic alias for `@spec.Transducer::filter_map`."
+        },
+        {
+          "name": "filtering",
+          "sig": "fn<T> filtering((T) -> Bool) -> @spec.Transducer[T, T]",
+          "doc": "Ergonomic alias for `@spec.Transducer::filtering`."
+        },
+        {
+          "name": "flat_mapping",
+          "sig": "fn<A, B> flat_mapping((A) -> @spec.StepFold[B]) -> @spec.Transducer[A, B]",
+          "doc": "Ergonomic alias for `@spec.Transducer::flat_mapping`."
+        },
+        {
+          "name": "flip",
+          "sig": "fn<A, B, C> flip((A, B) -> C) -> (B, A) -> C",
+          "doc": "Swaps the two arguments of a binary function."
+        },
+        {
+          "name": "fold_steps",
+          "sig": "fn<T, S> fold_steps(@spec.StepFold[T], init~ : S, (S, T) -> @spec.StepResult[S]) -> S",
+          "doc": ""
+        },
+        {
+          "name": "identity",
+          "sig": "fn<T> identity(T) -> T",
+          "doc": "Identity function returning its argument unchanged."
+        },
+        {
+          "name": "mapping",
+          "sig": "fn<A, B> mapping((A) -> B) -> @spec.Transducer[A, B]",
+          "doc": "Ergonomic alias for `@spec.Transducer::mapping`."
+        },
+        {
+          "name": "memoize",
+          "sig": "fn<K : Hash + Eq, V> memoize((K) -> V) -> (K) -> V",
+          "doc": "Returns an unbounded memoized closure `(K) -> V`."
+        },
+        {
+          "name": "memoize_lru",
+          "sig": "fn<K : Hash + Eq, V> memoize_lru(capacity~ : Int32, (K) -> V) -> ((K) -> V) raise @spec.Refused",
+          "doc": "Returns an O(1) LRU-bounded memoized closure `(K) -> V`, raising\n `@spec.Refused::Capacity` if `capacity <= 0`."
+        },
+        {
+          "name": "once_fn",
+          "sig": "fn<T> once_fn(() -> T) -> () -> T",
+          "doc": "Wraps `f` so it runs at most once; subsequent calls return the cached result."
+        },
+        {
+          "name": "partial1",
+          "sig": "fn<A, B, C> partial1((A, B) -> C, A) -> (B) -> C",
+          "doc": "Fixes the first argument of a binary function."
+        },
+        {
+          "name": "partial2",
+          "sig": "fn<A, B, C, D> partial2((A, B, C) -> D, A, B) -> (C) -> D",
+          "doc": "Fixes the first two arguments of a ternary function."
+        },
+        {
+          "name": "pipe2",
+          "sig": "fn<A, B, C> pipe2((A) -> B, (B) -> C) -> (A) -> C",
+          "doc": "Left-to-right 2-stage pipeline `g(f(x))`."
+        },
+        {
+          "name": "pipe3",
+          "sig": "fn<A, B, C, D> pipe3((A) -> B, (B) -> C, (C) -> D) -> (A) -> D",
+          "doc": "Left-to-right 3-stage pipeline `h(g(f(x)))`."
+        },
+        {
+          "name": "reduce_with",
+          "sig": "fn<M : @spec.Monoid> reduce_with(@spec.StepFold[M]) -> M",
+          "doc": ""
+        },
+        {
+          "name": "take_while",
+          "sig": "fn<T> take_while((T) -> Bool) -> @spec.Transducer[T, T]",
+          "doc": "Ergonomic alias for `@spec.Transducer::take_while`."
+        },
+        {
+          "name": "taking",
+          "sig": "fn<T> taking(Int32) -> @spec.Transducer[T, T]",
+          "doc": "Ergonomic alias for `@spec.Transducer::taking`."
+        },
+        {
+          "name": "transduce",
+          "sig": "fn<A, B, Acc> transduce(@spec.StepFold[A], @spec.Transducer[A, B], @spec.Reducer[Acc, B]) -> Acc",
+          "doc": ""
+        },
+        {
+          "name": "transduce_array",
+          "sig": "fn<A, B> transduce_array(@spec.StepFold[A], @spec.Transducer[A, B]) -> Array[B]",
+          "doc": ""
+        },
+        {
+          "name": "transduce_iter",
+          "sig": "fn<A, B, Acc> transduce_iter(Iter[A], @spec.Transducer[A, B], @spec.Reducer[Acc, B]) -> Acc",
+          "doc": ""
+        },
+        {
+          "name": "transduce_iter_array",
+          "sig": "fn<A, B> transduce_iter_array(Iter[A], @spec.Transducer[A, B]) -> Array[B]",
+          "doc": ""
+        },
+        {
+          "name": "uncurry",
+          "sig": "fn<A, B, C> uncurry((A) -> (B) -> C) -> (A, B) -> C",
+          "doc": "Uncurries `(A) -> (B) -> C` into `(A, B) -> C`."
         }
       ],
       "lets": []
