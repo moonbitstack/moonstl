@@ -22,7 +22,7 @@ VERSION = re.compile(r'^version\s*=\s*"([^"]+)"', re.M)
 
 # Human-facing package order and one-line descriptions for the page.
 PKG_META = {
-    "spec":   "Shared vocabulary",
+    "spec":   "Shared vocabulary & horizontal protocols",
     "seq":    "Sequences & buffers",
     "map":    "Associative containers",
     "heap":   "Priority queues",
@@ -31,12 +31,15 @@ PKG_META = {
     "sketch": "Probabilistic sketches",
     "text":   "String algorithms",
     "phf":    "Perfect hash maps",
-    "algo":   "Array algorithms & combinatorics",
+    "algo":   "Eager slice & optimization algorithms",
+    "iter":   "Lazy sequences, generators & combinatorics",
+    "fn":     "Higher-order combinators, memoization & transducers",
 }
-PKG_ORDER = ["spec", "seq", "map", "heap", "tree", "egraph", "sketch", "text", "phf", "algo"]
+PKG_ORDER = ["spec", "seq", "map", "heap", "tree", "egraph", "sketch", "text", "phf", "algo", "iter", "fn"]
 
 STRUCT = re.compile(r"^pub(?:\(all\))? struct\s+([A-Za-z0-9_]+)(\[([^\]]*)\])?\s*\{")
 ENUM = re.compile(r"^pub(?:\(all\))? enum\s+([A-Za-z0-9_]+)(\[([^\]]*)\])?\s*\{")
+TRAIT = re.compile(r"^pub(?:\(open\))? trait\s+([A-Za-z0-9_]+)(\[([^\]]*)\])?\s*\{")
 ERROR = re.compile(r"^pub(?:\(all\))? (?:suberror|error)\s+([A-Za-z0-9_]+)(\[([^\]]*)\])?\s*\{")
 TYPEALIAS = re.compile(r"^pub type(?:alias)?\s+([A-Za-z0-9_]+)(\[([^\]]*)\])?\s*=\s*(.+)$")
 LET = re.compile(r"^pub let\s+([A-Za-z0-9_]+)\s*:\s*(.+)$")
@@ -51,7 +54,7 @@ DOC_SRC_FN = re.compile(
     r"^pub(?:\(all\))? fn(?:\[[^\]]*\])?\s+([A-Za-z0-9_]+)(?:::([A-Za-z0-9_]+))?"
 )
 DOC_SRC_TYPE = re.compile(
-    r"^pub(?:\(all\))? (struct|enum|suberror|type|let|const)\s+([A-Za-z0-9_]+)"
+    r"^pub(?:\(all|open\))? (struct|enum|suberror|trait|type|let|const)\s+([A-Za-z0-9_]+)"
 )
 
 # Methods a trait implementation contributes have no `///` of their own; the
@@ -211,6 +214,26 @@ def parse_pkg(pkg: str):
                     variants.append(stripped.rstrip(","))
                 i += 1
             t["variants"] = variants
+            i += 1
+            continue
+        m = TRAIT.match(line)
+        if m:
+            name, params = m.group(1), (m.group(3) or "").strip()
+            declared.add(name)
+            t = ensure(name, "trait", params)
+            i += 1
+            depth = 1
+            methods = []
+            while i < n and depth > 0:
+                ln = lines[i]
+                depth += ln.count("{") - ln.count("}")
+                if depth <= 0:
+                    break
+                stripped = ln.strip()
+                if stripped and not stripped.startswith("//"):
+                    methods.append(stripped)
+                i += 1
+            t["fields"] = methods
             i += 1
             continue
         m = ERROR.match(line)

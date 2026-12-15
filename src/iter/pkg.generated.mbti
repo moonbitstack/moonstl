@@ -1,0 +1,224 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonstl/iter"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitstack/moonstl/spec",
+}
+
+// Values
+pub fn[T] batched(Iter[T], Int32) -> Iter[Array[T]]
+
+pub fn[T] cartesian_product(ArrayView[ArrayView[T]]) -> Iter[Array[T]]
+
+pub fn[T] chunk_by(Iter[T], (T, T) -> Bool) -> Iter[Array[T]]
+
+pub fn[T] chunks(Iter[T], Int32) -> Iter[Array[T]]
+
+pub fn[T] compress(Iter[T], Iter[Bool]) -> Iter[T]
+
+pub fn count(Int32) -> Iter[Int32]
+
+pub fn[T] cycle(Iter[T]) -> Iter[T]
+
+pub fn[T : Eq] dedup_with_count(Iter[T]) -> Iter[(Int32, T)]
+
+pub fn[T, E] filter_ok(Iter[Result[T, E]]) -> Iter[T]
+
+pub fn[T, E] flatten_ok(Iter[Result[Iter[T], E]]) -> Iter[Result[T, E]]
+
+pub fn[T] fold_first(Iter[T], (T, T) -> T) -> T?
+
+pub fn[A, B] fold_while(Iter[A], init~ : B, (B, A) -> Result[B, B]) -> B
+
+pub fn[T, K : Eq] group_by(Iter[T], key~ : (T) -> K) -> Iter[(K, Array[T])]
+
+pub fn[T] interleave(Iter[T], Iter[T]) -> Iter[T]
+
+pub fn[T] interleave_shortest(Iter[T], Iter[T]) -> Iter[T]
+
+pub fn[T] islice(Iter[T], start? : Int32, stop? : Int32?, step? : Int32) -> Iter[T]
+
+pub fn[T : Compare] kmerge(ArrayView[Iter[T]]) -> Iter[T]
+
+pub fn[T] kmerge_by(ArrayView[Iter[T]], cmp~ : (T, T) -> Int32) -> Iter[T]
+
+pub fn[T] pad_using(Iter[T], Int32, (Int32) -> T) -> Iter[T]
+
+pub fn[T] pairwise(Iter[T]) -> Iter[(T, T)]
+
+pub fn[T] peek_nth(Iter[T], Int32) -> Iter[T]
+
+pub fn[A, B] scan(Iter[A], init~ : B, (B, A) -> B) -> Iter[B]
+
+pub fn[T] step_by(Iter[T], Int32) -> Iter[T]
+
+pub fn[T] take_while_inclusive(Iter[T], (T) -> Bool) -> Iter[T]
+
+pub fn[T] tee(Iter[T]) -> (Iter[T], Iter[T])
+
+pub fn[T] tree_reduce(Iter[T], (T, T) -> T) -> T?
+
+pub fn[A, B, E] try_fold(Iter[A], init~ : B, (B, A) -> Result[B, E]) -> Result[B, E]
+
+pub fn[T] tuple_windows_3(Iter[T]) -> Iter[(T, T, T)]
+
+pub fn[S, T] unfold(S, (S) -> (T, S)?) -> Iter[T]
+
+pub fn[T] windows(ArrayView[T], Int32) -> Iter[Array[T]]
+
+pub fn[T] windows_circular(ArrayView[T], Int32) -> Iter[Array[T]]
+
+pub fn[T] with_position(Iter[T]) -> Iter[(Position, T)]
+
+pub fn[A, B] zip_eq(Iter[A], Iter[B]) -> Iter[(A, B)] raise @spec.Refused
+
+pub fn[A, B] zip_longest(Iter[A], Iter[B], fill~ : A, fill_b~ : B) -> Iter[(A, B)]
+
+// Errors
+
+// Types and methods
+pub struct Combinations[T] {
+  pool : Array[T]
+  indices : Array[Int32]
+  mut started : Bool
+  mut done : Bool
+}
+pub fn[T] Combinations::iter(Self[T]) -> Iter[Array[T]]
+pub fn[T] Combinations::new(ArrayView[T], k~ : Int32) -> Self[T]
+pub fn[T] Combinations::next(Self[T]) -> Array[T]?
+pub fn[T] Combinations::step_fold(Self[T], (Array[T]) -> Bool) -> Unit
+pub fn[T] Combinations::steps(Self[T]) -> @spec.StepFold[Array[T]]
+
+pub struct CombinationsWithReplacement[T] {
+  pool : Array[T]
+  indices : Array[Int32]
+  mut started : Bool
+  mut done : Bool
+}
+pub fn[T] CombinationsWithReplacement::iter(Self[T]) -> Iter[Array[T]]
+pub fn[T] CombinationsWithReplacement::new(ArrayView[T], k~ : Int32) -> Self[T]
+pub fn[T] CombinationsWithReplacement::next(Self[T]) -> Array[T]?
+pub fn[T] CombinationsWithReplacement::step_fold(Self[T], (Array[T]) -> Bool) -> Unit
+pub fn[T] CombinationsWithReplacement::steps(Self[T]) -> @spec.StepFold[Array[T]]
+
+pub struct Gen[T] {
+  // private fields
+}
+pub fn[T] Gen::is_done(Self[T]) -> Bool
+pub fn[T] Gen::iter(Self[T]) -> Iter[T]
+pub fn[T] Gen::make(async (Yielder[T]) -> Unit) -> Iter[T]
+pub fn[T] Gen::new(async (Yielder[T]) -> Unit) -> Self[T]
+pub fn[T] Gen::next(Self[T]) -> T?
+
+pub struct Gen2[In, Yield, Ret] {
+  // private fields
+}
+pub fn[In, Yield, Ret] Gen2::is_done(Self[In, Yield, Ret]) -> Bool
+pub fn[In, Yield, Ret] Gen2::make(async (Gen2Ctx[In, Yield], In) -> Ret noraise) -> Self[In, Yield, Ret]
+pub fn[In, Yield, Ret] Gen2::send(Self[In, Yield, Ret], In) -> GenStep[Yield, Ret]
+
+pub struct Gen2Ctx[In, Yield] {
+  // private fields
+}
+pub async fn[In, Yield] Gen2Ctx::yield_(Self[In, Yield], Yield) -> In noraise + nocancel
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GenStep[Yield, Ret] {
+  Yielded(Yield)
+  Done(Ret)
+}
+pub fn[Yield : Eq, Ret : Eq] GenStep::equal(Self[Yield, Ret], Self[Yield, Ret]) -> Bool
+pub fn[Yield : Eq, Ret : Eq] GenStep::not_equal(Self[Yield, Ret], Self[Yield, Ret]) -> Bool
+pub fn[Yield : @debug.Debug, Ret : @debug.Debug] GenStep::to_repr(Self[Yield, Ret]) -> @debug.Repr
+
+pub struct GrayCode {
+  bits : Int32
+  mut step : Int32
+  mut done : Bool
+}
+pub fn GrayCode::iter(Self) -> Iter[Array[Bool]]
+pub fn GrayCode::new(Int32) -> Self
+pub fn GrayCode::next(Self) -> Array[Bool]?
+pub fn GrayCode::step_fold(Self, (Array[Bool]) -> Bool) -> Unit
+pub fn GrayCode::steps(Self) -> @spec.StepFold[Array[Bool]]
+
+pub struct MultiPeek[T] {
+  // private fields
+}
+pub fn[T] MultiPeek::iter(Self[T]) -> Iter[T]
+pub fn[T] MultiPeek::new(Iter[T]) -> Self[T]
+pub fn[T] MultiPeek::next(Self[T]) -> T?
+pub fn[T] MultiPeek::peek(Self[T]) -> T?
+pub fn[T] MultiPeek::reset_peek(Self[T]) -> Unit
+pub fn[T] MultiPeek::step_fold(Self[T], (T) -> Bool) -> Unit
+pub fn[T] MultiPeek::steps(Self[T]) -> @spec.StepFold[T]
+
+pub struct Peekable[T] {
+  // private fields
+}
+pub fn[T] Peekable::iter(Self[T]) -> Iter[T]
+pub fn[T] Peekable::new(Iter[T]) -> Self[T]
+pub fn[T] Peekable::next(Self[T]) -> T?
+pub fn[T] Peekable::next_if(Self[T], (T) -> Bool) -> T?
+pub fn[T : Eq] Peekable::next_if_eq(Self[T], T) -> T?
+pub fn[T] Peekable::peek(Self[T]) -> T?
+pub fn[T] Peekable::step_fold(Self[T], (T) -> Bool) -> Unit
+pub fn[T] Peekable::steps(Self[T]) -> @spec.StepFold[T]
+
+pub struct Permutations[T] {
+  pool : Array[T]
+  indices : Array[Int32]
+  cycles : Array[Int32]
+  size : Int32
+  mut started : Bool
+  mut done : Bool
+}
+pub fn[T] Permutations::iter(Self[T]) -> Iter[Array[T]]
+pub fn[T] Permutations::new(ArrayView[T], length? : Int32) -> Self[T]
+pub fn[T] Permutations::next(Self[T]) -> Array[T]?
+pub fn[T] Permutations::step_fold(Self[T], (Array[T]) -> Bool) -> Unit
+pub fn[T] Permutations::steps(Self[T]) -> @spec.StepFold[Array[T]]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Position {
+  Only
+  First
+  Middle
+  Last
+}
+pub fn Position::equal(Self, Self) -> Bool
+pub fn Position::not_equal(Self, Self) -> Bool
+pub fn Position::to_repr(Self) -> @debug.Repr
+
+pub struct Powerset[T] {
+  mut inner : Combinations[T]
+  pool : Array[T]
+  mut size : Int32
+}
+pub fn[T] Powerset::iter(Self[T]) -> Iter[Array[T]]
+pub fn[T] Powerset::new(ArrayView[T]) -> Self[T]
+pub fn[T] Powerset::next(Self[T]) -> Array[T]?
+pub fn[T] Powerset::step_fold(Self[T], (Array[T]) -> Bool) -> Unit
+pub fn[T] Powerset::steps(Self[T]) -> @spec.StepFold[Array[T]]
+
+pub struct Product[T] {
+  pools : Array[Array[T]]
+  digits : Array[Int32]
+  mut started : Bool
+  mut done : Bool
+}
+pub fn[T] Product::iter(Self[T]) -> Iter[Array[T]]
+pub fn[T] Product::new(ArrayView[ArrayView[T]]) -> Self[T]
+pub fn[T] Product::next(Self[T]) -> Array[T]?
+pub fn[T] Product::step_fold(Self[T], (Array[T]) -> Bool) -> Unit
+pub fn[T] Product::steps(Self[T]) -> @spec.StepFold[Array[T]]
+
+pub struct Yielder[T] {
+  // private fields
+}
+pub async fn[T] Yielder::yield_(Self[T], T) -> Unit noraise + nocancel
+
+// Type aliases
+
+// Traits

@@ -5,7 +5,7 @@
 ///
 /// ```mbt check
 /// test {
-///   let permutations : @algo.Permutations[Int32] = @algo.Permutations::new(
+///   let permutations : @iter.Permutations[Int32] = @iter.Permutations::new(
 ///     [1, 2, 3],
 ///     length=2,
 ///   )
@@ -112,7 +112,7 @@ pub fn[T] Permutations::iter(self : Permutations[T]) -> Iter[Array[T]] {
 ///
 /// ```mbt check
 /// test {
-///   let combinations : @algo.Combinations[Int32] = @algo.Combinations::new(
+///   let combinations : @iter.Combinations[Int32] = @iter.Combinations::new(
 ///     [1, 2, 3, 4],
 ///     k=2,
 ///   )
@@ -195,7 +195,7 @@ pub fn[T] Combinations::iter(self : Combinations[T]) -> Iter[Array[T]] {
 ///
 /// ```mbt check
 /// test {
-///   let with_repeats : @algo.CombinationsWithReplacement[Int32] = @algo.CombinationsWithReplacement::new(
+///   let with_repeats : @iter.CombinationsWithReplacement[Int32] = @iter.CombinationsWithReplacement::new(
 ///     [1, 2],
 ///     k=2,
 ///   )
@@ -278,7 +278,7 @@ pub fn[T] CombinationsWithReplacement::iter(
 /// ```mbt check
 /// test {
 ///   let pools : Array[ArrayView[Int32]] = [[1, 2][:], [3, 4][:]]
-///   let product : @algo.Product[Int32] = @algo.Product::new(pools)
+///   let product : @iter.Product[Int32] = @iter.Product::new(pools)
 ///   @test.assert_eq(product.iter().to_array(), [[1, 3], [1, 4], [2, 3], [2, 4]])
 /// }
 /// ```
@@ -349,7 +349,7 @@ pub fn[T] Product::iter(self : Product[T]) -> Iter[Array[T]] {
 ///
 /// ```mbt check
 /// test {
-///   let powerset : @algo.Powerset[Int32] = @algo.Powerset::new([1, 2])
+///   let powerset : @iter.Powerset[Int32] = @iter.Powerset::new([1, 2])
 ///   @test.assert_eq(powerset.iter().to_array(), [[], [1], [2], [1, 2]])
 /// }
 /// ```
@@ -396,7 +396,7 @@ pub fn[T] Powerset::iter(self : Powerset[T]) -> Iter[Array[T]] {
 ///
 /// ```mbt check
 /// test {
-///   let code : @algo.GrayCode = @algo.GrayCode::new(2)
+///   let code : @iter.GrayCode = @iter.GrayCode::new(2)
 ///   @test.assert_eq(code.iter().take(4).to_array(), [
 ///     [false, false],
 ///     [false, true],

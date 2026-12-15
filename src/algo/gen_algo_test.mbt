@@ -26,96 +26,6 @@ let algo_bisect_right : Array[Int32] = [
 ]
 
 ///|
-/// The permutation pool.
-let algo_perm_pool : Array[Int32] = [1, 2, 3]
-
-///|
-/// The combination pool.
-let algo_combo_pool : Array[Int32] = [1, 2, 3, 4]
-
-///|
-/// The three Cartesian pools.
-let algo_cart_pools : Array[ArrayView[Int32]] = [[1, 2][:], [3, 4][:], [5][:]]
-
-///|
-/// Every permutation of the pool, in itertools order.
-let algo_perms : Array[Array[Int32]] = [
-  [1, 2, 3],
-  [1, 3, 2],
-  [2, 1, 3],
-  [2, 3, 1],
-  [3, 1, 2],
-  [3, 2, 1],
-]
-
-///|
-/// Length-2 permutations.
-let algo_perms2 : Array[Array[Int32]] = [
-  [1, 2],
-  [1, 3],
-  [2, 1],
-  [2, 3],
-  [3, 1],
-  [3, 2],
-]
-
-///|
-/// 3-combinations.
-let algo_combos : Array[Array[Int32]] = [
-  [1, 2, 3],
-  [1, 2, 4],
-  [1, 3, 4],
-  [2, 3, 4],
-]
-
-///|
-/// 3-combinations with replacement.
-let algo_combor : Array[Array[Int32]] = [
-  [1, 1, 1],
-  [1, 1, 2],
-  [1, 1, 3],
-  [1, 1, 4],
-  [1, 2, 2],
-  [1, 2, 3],
-  [1, 2, 4],
-  [1, 3, 3],
-  [1, 3, 4],
-  [1, 4, 4],
-  [2, 2, 2],
-  [2, 2, 3],
-  [2, 2, 4],
-  [2, 3, 3],
-  [2, 3, 4],
-  [2, 4, 4],
-  [3, 3, 3],
-  [3, 3, 4],
-  [3, 4, 4],
-  [4, 4, 4],
-]
-
-///|
-/// Cartesian product.
-let algo_cart : Array[Array[Int32]] = [
-  [1, 3, 5],
-  [1, 4, 5],
-  [2, 3, 5],
-  [2, 4, 5],
-]
-
-///|
-/// Every subset, ordered by size then position.
-let algo_powerset : Array[Array[Int32]] = [
-  [],
-  [1],
-  [2],
-  [3],
-  [1, 2],
-  [1, 3],
-  [2, 3],
-  [1, 2, 3],
-]
-
-///|
 /// The shared sequence run.
 let algo_seq : Array[Int32] = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]
 
@@ -152,20 +62,6 @@ let algo_unique : Array[Int32] = [1, 2, 3, 4]
 let algo_dupes : Array[Int32] = [1, 3]
 
 ///|
-/// Every length-3 window of the run, left to right.
-let algo_seq_windows : Array[Array[Int32]] = [
-  [3, 1, 4],
-  [1, 4, 1],
-  [4, 1, 5],
-  [1, 5, 9],
-  [5, 9, 2],
-  [9, 2, 6],
-  [2, 6, 5],
-  [6, 5, 3],
-  [5, 3, 5],
-]
-
-///|
 /// reservoir_sample(k=3, seed=1) over the run.
 let algo_sample_1 : Array[Int32] = [2, 6, 4]
 
@@ -187,36 +83,6 @@ test "differential: bisect matches the reference" {
       (algo_bisect_left[p], algo_bisect_right[p]),
     )
   }
-}
-
-///|
-test "differential: generators match itertools" {
-  @test.assert_eq(
-    @algo.Permutations::new(algo_perm_pool[:]).iter().to_array(),
-    algo_perms,
-  )
-  @test.assert_eq(
-    @algo.Permutations::new(algo_perm_pool[:], length=2).iter().to_array(),
-    algo_perms2,
-  )
-  @test.assert_eq(
-    @algo.Combinations::new(algo_combo_pool[:], k=3).iter().to_array(),
-    algo_combos,
-  )
-  @test.assert_eq(
-    @algo.CombinationsWithReplacement::new(algo_combo_pool[:], k=3)
-    .iter()
-    .to_array(),
-    algo_combor,
-  )
-  @test.assert_eq(
-    @algo.Product::new(algo_cart_pools).iter().to_array(),
-    algo_cart,
-  )
-  @test.assert_eq(
-    @algo.Powerset::new([1, 2, 3][:]).iter().to_array(),
-    algo_powerset,
-  )
 }
 
 ///|
@@ -255,13 +121,6 @@ test "differential: dedup and run queries" {
   @test.assert_eq(@algo.mismatch([1, 2, 3][:], [1, 2, 4][:]), Some((2, 2)))
   @test.assert_eq(@algo.find_run([1, 4, 7, 1, 4, 9][:], [1, 4][:]), Some(0))
   @test.assert_eq(@algo.clamp(12, min=0, max=10), 10)
-}
-
-///|
-test "differential: windows match the reference slices" {
-  @test.assert_eq(@algo.windows(algo_seq[:], 3).to_array(), algo_seq_windows)
-  @test.assert_eq(@algo.windows(algo_seq[:], 11).to_array().length(), 1)
-  @test.assert_eq(@algo.windows(algo_seq[:], 12).to_array().length(), 0)
 }
 
 ///|

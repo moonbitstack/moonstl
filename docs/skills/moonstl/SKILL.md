@@ -134,9 +134,15 @@ fn merge_pairs(count : Int32) -> (Int32, Int32) {
   `SegmentTree`, `LazySegmentTree`, `PersistentSegmentTree`, `TimeSegmentTree` +
   `offline_connectivity`, `SparseTable`, `LiChaoTree`, `Fenwick`, `IntervalTree`,
   `OrderStatisticTree`, `SkipList`, `Treap`, `ArenaTree`.
-- `algo`: `bisect_*`, `Permutations`, `Combinations`, `interval_schedule`,
+- `algo`: `bisect_*`, `nth_element_in_place`, `interval_schedule`,
   `fractional_knapsack`, `max_subarray`, `lis`, `lcs`, `knapsack_01`,
   `knapsack_unbounded`, `coin_change`, `mo_order` / `mo_solve`.
+- `iter`: `Gen::make` / `Gen2` synchronous generators, `Peekable` / `MultiPeek`,
+  `Permutations`, `Combinations`, `Powerset`, `GrayCode`, `pairwise`,
+  `tuple_windows_3`, `step_by`, `islice`, `kmerge_by`, `dedup_with_count`,
+  `unfold`, `try_fold`, `filter_ok`, `flatten_ok`.
+- `fn`: `memoize` / `memoize_lru`, `once_fn`, `compose` / `pipe2` / `pipe3`,
+  `curry` / `flip`, `Trampoline`, `Transducer` over `@spec.StepFold`.
 - `sketch`: `BloomFilter`, `CuckooFilter`, `CountMinSketch`, `HyperLogLog`,
   `ThetaSketch`, `TDigest`, each with `encode`/`decode`.
 - `text`: `Kmp`, `BoyerMoore`, `AhoCorasick`, `SuffixArray`, `SuffixAutomaton`,

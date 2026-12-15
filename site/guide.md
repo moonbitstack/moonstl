@@ -443,8 +443,8 @@ test {
   @test.assert_eq(@algo.bisect_left(@algo.sorted(run[:]), 4), 2)
   @algo.nth_element_in_place(run, 1)
   @test.assert_eq(run[1], 2)
-  @test.assert_eq(@algo.chunks(run.iter(), 2).to_array().length(), 2)
-  let pairs : @algo.Permutations[Int32] = @algo.Permutations::new(
+  @test.assert_eq(@iter.chunks(run.iter(), 2).to_array().length(), 2)
+  let pairs : @iter.Permutations[Int32] = @iter.Permutations::new(
     [1, 2, 3], length=2,
   )
   @test.assert_eq(pairs.iter().to_array(), [
@@ -468,7 +468,7 @@ with every element equally likely — pass a `seed` when the draw has to repeat.
 ```mbt check
 test {
   let run : Array[Int32] = [1, 2, 3, 4, 5]
-  @test.assert_eq(@algo.windows(run[:], 3).to_array(), [
+  @test.assert_eq(@iter.windows(run[:], 3).to_array(), [
     [1, 2, 3], [2, 3, 4], [3, 4, 5],
   ])
   let drawn = @algo.reservoir_sample(run[:].iter(), k=2, seed=7UL)

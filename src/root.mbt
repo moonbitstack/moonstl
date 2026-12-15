@@ -1,6 +1,13 @@
 ///|
 /// The one error type, so a caller can catch it without naming the package.
-pub using @spec {type Refused}
+pub using @spec {
+  type Refused,
+  type StepResult,
+  type StepFold,
+  trait Monoid,
+  type Reducer,
+  type Transducer,
+}
 
 ///|
 pub using @seq {
@@ -124,7 +131,7 @@ pub using @egraph {
 }
 
 ///|
-pub using @algo {
+pub using @iter {
   type Permutations,
   type Combinations,
   type CombinationsWithReplacement,
@@ -132,5 +139,17 @@ pub using @algo {
   type Powerset,
   type GrayCode,
   type Position,
-  type JoinEntry,
+  type Yielder,
+  type Gen,
+  type GenStep,
+  type Gen2Ctx,
+  type Gen2,
+  type Peekable,
+  type MultiPeek,
 }
+
+///|
+pub using @fn {type MemoStats, type Memoized, type Trampoline}
+
+///|
+pub using @algo {type JoinEntry}

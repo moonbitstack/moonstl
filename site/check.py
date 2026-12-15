@@ -201,7 +201,7 @@ def main():
             'version = "0.1.0"\n'
             'source = "src"\n'
             'import {\n'
-            '  "moonbitstack/moonstl@0.3.0",\n'
+            '  "moonbitstack/moonstl@0.4.0",\n'
             '  "moonbitstack/moonjson@0.5.2",\n'
             '}\n',
             encoding="utf-8",

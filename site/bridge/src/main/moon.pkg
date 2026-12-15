@@ -30,6 +30,7 @@ import {
   "moonbitstack/moonstl/phf",
   "moonbitstack/moonstl/seq",
   "moonbitstack/moonstl/algo",
+  "moonbitstack/moonstl/iter",
   "moonbitstack/moonjson" @json,
   "moonbitlang/core/json" @cjson,
 }

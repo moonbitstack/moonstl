@@ -4,7 +4,9 @@ package "moonbitstack/moonstl"
 import {
   "moonbitstack/moonstl/algo",
   "moonbitstack/moonstl/egraph",
+  "moonbitstack/moonstl/fn",
   "moonbitstack/moonstl/heap",
+  "moonbitstack/moonstl/iter",
   "moonbitstack/moonstl/map",
   "moonbitstack/moonstl/phf",
   "moonbitstack/moonstl/seq",
@@ -43,9 +45,9 @@ pub using @text {type BoyerMoore}
 
 pub using @map {type ChainMap}
 
-pub using @algo {type Combinations}
+pub using @iter {type Combinations}
 
-pub using @algo {type CombinationsWithReplacement}
+pub using @iter {type CombinationsWithReplacement}
 
 pub using @sketch {type CountMinSketch}
 
@@ -85,7 +87,15 @@ pub using @map {type FlatSet}
 
 pub using @seq {type GapBuffer}
 
-pub using @algo {type GrayCode}
+pub using @iter {type Gen}
+
+pub using @iter {type Gen2}
+
+pub using @iter {type Gen2Ctx}
+
+pub using @iter {type GenStep}
+
+pub using @iter {type GrayCode}
 
 pub using @sketch {type Growth}
 
@@ -113,9 +123,15 @@ pub using @seq {type LinkedList}
 
 pub using @text {type Match}
 
+pub using @fn {type MemoStats}
+
+pub using @fn {type Memoized}
+
 pub using @heap {type MinMaxHeap}
 
 pub using @map {type MultiMap}
+
+pub using @iter {type MultiPeek}
 
 pub type MultiSet[K] = @map.MultiMap[K, Unit]
 
@@ -133,7 +149,9 @@ pub using @heap {type PairingHeap}
 
 pub using @egraph {type Pat}
 
-pub using @algo {type Permutations}
+pub using @iter {type Peekable}
+
+pub using @iter {type Permutations}
 
 pub using @phf {type PhfBuild}
 
@@ -151,11 +169,11 @@ pub using @phf {type PhfOrderedSet}
 
 pub using @phf {type PhfSet}
 
-pub using @algo {type Position}
+pub using @iter {type Position}
 
-pub using @algo {type Powerset}
+pub using @iter {type Powerset}
 
-pub using @algo {type Product}
+pub using @iter {type Product}
 
 pub using @heap {type RadixHeap}
 
@@ -166,6 +184,8 @@ pub using @map {type RangeMap}
 pub using @map {type RangeSet}
 
 pub using @egraph {type RecExpr}
+
+pub using @spec {type Reducer}
 
 pub using @spec {type Refused}
 
@@ -203,6 +223,10 @@ pub type SortedMultiSet[K] = @map.SortedMultiMap[K, Unit]
 
 pub using @seq {type SparseSet}
 
+pub using @spec {type StepFold}
+
+pub using @spec {type StepResult}
+
 pub using @text {type SuffixArray}
 
 pub using @text {type SuffixAutomaton}
@@ -211,10 +235,18 @@ pub using @sketch {type TDigest}
 
 pub using @sketch {type ThetaSketch}
 
+pub using @fn {type Trampoline}
+
+pub using @spec {type Transducer}
+
 pub using @tree {type Treap}
 
 pub using @tree {type TreeId}
 
 pub using @map {type Trie}
+
+pub using @iter {type Yielder}
+
+pub using @spec {trait Monoid}
 
 // Traits

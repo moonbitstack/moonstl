@@ -52,6 +52,8 @@ pub fn[T] ArenaTree::remove(Self[T], TreeId) -> T?
 pub fn[T] ArenaTree::set(Self[T], TreeId, T) -> Bool
 pub fn[T] ArenaTree::siblings(Self[T], TreeId) -> Array[TreeId]
 pub fn[T] ArenaTree::sort_children(Self[T], TreeId, (T, T) -> Int32) -> Unit
+pub fn[T] ArenaTree::step_fold(Self[T], (T) -> Bool) -> Unit
+pub fn[T] ArenaTree::steps(Self[T]) -> @spec.StepFold[T]
 
 pub struct DisjointSet {
   parents : Array[Int32]
@@ -213,6 +215,8 @@ pub fn[T] OrderStatisticTree::range(Self[T], T, T) -> Iter[T]
 pub fn[T] OrderStatisticTree::rank(Self[T], T) -> Int32
 pub fn[T] OrderStatisticTree::remove(Self[T], T) -> Bool
 pub fn[T] OrderStatisticTree::select(Self[T], Int32) -> T?
+pub fn[T] OrderStatisticTree::step_fold(Self[T], (T) -> Bool) -> Unit
+pub fn[T] OrderStatisticTree::steps(Self[T]) -> @spec.StepFold[T]
 pub fn[T] OrderStatisticTree::to_array(Self[T]) -> Array[T]
 
 pub struct PersistentSegmentTree {
@@ -291,6 +295,8 @@ pub fn[T] SkipList::range(Self[T], T, T) -> Iter[T]
 pub fn[T] SkipList::rank(Self[T], T) -> Int32
 pub fn[T] SkipList::remove(Self[T], T) -> Bool
 pub fn[T] SkipList::select(Self[T], Int32) -> T?
+pub fn[T] SkipList::step_fold(Self[T], (T) -> Bool) -> Unit
+pub fn[T] SkipList::steps(Self[T]) -> @spec.StepFold[T]
 pub fn[T] SkipList::to_array(Self[T]) -> Array[T]
 
 #derive(Eq, @debug.Debug)
@@ -349,6 +355,8 @@ pub fn[K, V] Treap::range(Self[K, V], K, K) -> Iter[(K, V)]
 pub fn[K, V] Treap::remove(Self[K, V], K) -> V?
 pub fn[K, V] Treap::set(Self[K, V], K, V) -> V?
 pub fn[K, V] Treap::split(Self[K, V], K) -> (Self[K, V], Self[K, V])
+pub fn[K, V] Treap::step_fold(Self[K, V], ((K, V)) -> Bool) -> Unit
+pub fn[K, V] Treap::steps(Self[K, V]) -> @spec.StepFold[(K, V)]
 pub fn[K, V] Treap::to_array(Self[K, V]) -> Array[(K, V)]
 
 #derive(Eq, Hash, @debug.Debug)

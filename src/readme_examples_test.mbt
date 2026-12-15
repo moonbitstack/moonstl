@@ -51,12 +51,12 @@ test "readme: algorithms" {
   @test.assert_eq(@algo.bisect_left(@algo.sorted(run[:]), 4), 2)
   @algo.nth_element_in_place(run, 1)
   @test.assert_eq(run[1], 2)
-  @test.assert_eq(@algo.chunks(run.iter(), 2).to_array().length(), 2)
+  @test.assert_eq(@iter.chunks(run.iter(), 2).to_array().length(), 2)
 }
 
 ///|
 test "readme: combinatorics" {
-  let pairs : @algo.Permutations[Int32] = @algo.Permutations::new(
+  let pairs : @iter.Permutations[Int32] = @iter.Permutations::new(
     [1, 2, 3],
     length=2,
   )
@@ -126,4 +126,19 @@ test "readme: hyperloglog" {
 test "readme: suffix automaton" {
   let automaton : @text.SuffixAutomaton = @text.SuffixAutomaton::new("banana")
   @test.assert_eq(automaton.count_occurrences("ana"), 2)
+}
+
+///|
+test "readme: iter generators and fn transducers" {
+  let evens = @iter.Gen::make(async fn(y) {
+    let mut i : Int32 = 0
+    while i < 6 {
+      if i % 2 == 0 {
+        y.yield_(i)
+      }
+      i = i + 1
+    }
+  })
+  let xf = @fn.mapping(fn(x : Int32) { x * 10 }).and_then(@fn.taking(2))
+  @test.assert_eq(@fn.transduce_iter_array(evens, xf), [0, 20])
 }

@@ -112,50 +112,6 @@ test "permutations of a run: next follows lexicographic order" {
 }
 
 ///|
-test "permutation generators: count and order" {
-  let permutations : @algo.Permutations[Int32] = @algo.Permutations::new([
-    1, 2, 3,
-  ])
-  @test.assert_eq(permutations.iter().to_array().length(), 6)
-  let pairs : @algo.Permutations[Int32] = @algo.Permutations::new(
-    [1, 2, 3],
-    length=2,
-  )
-  @test.assert_eq(pairs.iter().to_array(), [
-    [1, 2],
-    [1, 3],
-    [2, 1],
-    [2, 3],
-    [3, 1],
-    [3, 2],
-  ])
-  let combinations : @algo.Combinations[Int32] = @algo.Combinations::new(
-    [1, 2, 3, 4],
-    k=3,
-  )
-  @test.assert_eq(combinations.iter().to_array(), [
-    [1, 2, 3],
-    [1, 2, 4],
-    [1, 3, 4],
-    [2, 3, 4],
-  ])
-  let power : @algo.Powerset[Int32] = @algo.Powerset::new([1, 2, 3])
-  @test.assert_eq(power.iter().to_array().length(), 8)
-  let code : @algo.GrayCode = @algo.GrayCode::new(3)
-  let words = code.iter().to_array()
-  @test.assert_eq(words.length(), 8)
-  for i in 1..<words.length() {
-    let mut flips = 0
-    for j in 0..<3 {
-      if words[i][j] != words[i - 1][j] {
-        flips = flips + 1
-      }
-    }
-    @test.assert_eq(flips, 1)
-  }
-}
-
-///|
 test "partition and rotation: shapes survive" {
   let values : Array[Int32] = [1, 2, 3, 4, 5, 6, 7, 8]
   let probe = values.copy()
@@ -227,58 +183,6 @@ test "prefix sums and differences" {
 }
 
 ///|
-test "lazy adaptors: chunks, windows and interleave" {
-  let numbers : Array[Int32] = [1, 2, 3, 4, 5]
-  @test.assert_eq(@algo.chunks(numbers.iter(), 2).to_array(), [
-    [1, 2],
-    [3, 4],
-    [5],
-  ])
-  @test.assert_eq(@algo.windows_circular(numbers[:], 3).to_array().length(), 5)
-  @test.assert_eq(
-    @algo.interleave([1, 3][:].iter(), [2, 4][:].iter()).to_array(),
-    [1, 2, 3, 4],
-  )
-  @test.assert_eq(
-    @algo.interleave_shortest([1, 3, 5][:].iter(), [2][:].iter()).to_array(),
-    [1, 2],
-  )
-  @test.assert_eq(
-    @algo.zip_longest([1][:].iter(), [2, 3][:].iter(), fill=0, fill_b=0).to_array(),
-    [(1, 2), (0, 3)],
-  )
-  @test.assert_eq(@algo.count(1).take(3).to_array(), [1, 2, 3])
-  @test.assert_eq(
-    @algo.chunk_by([1, 1, 2, 3, 3][:].iter(), (a, b) => a == b).to_array(),
-    [[1, 1], [2], [3, 3]],
-  )
-}
-
-///|
-test "lazy adaptors: folds" {
-  @test.assert_eq(
-    @algo.fold_first([1, 2, 3][:].iter(), (a, b) => a + b),
-    Some(6),
-  )
-  let empty : Array[Int32] = []
-  @test.assert_eq(@algo.fold_first(empty[:].iter(), (a, b) => a + b), None)
-  @test.assert_eq(
-    @algo.tree_reduce([1, 2, 3, 4][:].iter(), (a, b) => a + b),
-    Some(10),
-  )
-  @test.assert_eq(
-    @algo.fold_while([1, 2, 3, 4][:].iter(), init=0, (sum, x) => {
-      if x > 2 {
-        Err(sum)
-      } else {
-        Ok(sum + x)
-      }
-    }),
-    3,
-  )
-}
-
-///|
 test "randomised: nth element agrees with sorting" {
   let rng = AlgoRng::new(0xdeadbeefcafebabe)
   for round in 0..<20 {
@@ -295,41 +199,6 @@ test "randomised: nth element agrees with sorting" {
     @test.assert_eq(merged.length(), values.length() + ordered.length())
     ignore(round)
   }
-}
-
-///|
-test "windows: every contiguous run of the size, in order" {
-  let run : Array[Int32] = [1, 2, 3, 4, 5]
-  @test.assert_eq(@algo.windows(run[:], 1).to_array(), [[1], [2], [3], [4], [5]])
-  @test.assert_eq(@algo.windows(run[:], 2).to_array(), [
-    [1, 2],
-    [2, 3],
-    [3, 4],
-    [4, 5],
-  ])
-  @test.assert_eq(@algo.windows(run[:], 3).to_array(), [
-    [1, 2, 3],
-    [2, 3, 4],
-    [3, 4, 5],
-  ])
-  @test.assert_eq(@algo.windows(run[:], 5).to_array(), [[1, 2, 3, 4, 5]])
-  @test.assert_eq(@algo.windows(run[:], 6).to_array().length(), 0)
-  @test.assert_eq(@algo.windows(run[:], 0).to_array().length(), 0)
-  @test.assert_eq(@algo.windows(run[:], -2).to_array().length(), 0)
-  let empty : Array[Int32] = []
-  @test.assert_eq(@algo.windows(empty[:], 1).to_array().length(), 0)
-}
-
-///|
-test "windows: the run is read as it is, and stays as it was" {
-  let run : Array[Int32] = [7, 8, 9]
-  let windows = @algo.windows(run[:], 2).to_array()
-  @test.assert_eq(windows, [[7, 8], [8, 9]])
-  @test.assert_eq(run, [7, 8, 9])
-  // a window is a copy: changing one leaves the run and the other windows alone
-  windows[0][0] = 0
-  @test.assert_eq(run, [7, 8, 9])
-  @test.assert_eq(windows[1], [8, 9])
 }
 
 ///|

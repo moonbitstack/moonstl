@@ -34,6 +34,8 @@ pub fn[K : Hash + Eq, V : Hash + Eq] BiMap::remove_key(Self[K, V], K) -> (K, V)?
 pub fn[K : Hash + Eq, V : Hash + Eq] BiMap::remove_value(Self[K, V], V) -> (K, V)?
 pub fn[K : Hash + Eq, V : Hash + Eq] BiMap::set(Self[K, V], K, V) -> (K, V)?
 pub fn[K : Hash + Eq, V : Hash + Eq] BiMap::set_new(Self[K, V], K, V) -> Unit raise @spec.Refused
+pub fn[K, V] BiMap::step_fold(Self[K, V], ((K, V)) -> Bool) -> Unit
+pub fn[K, V] BiMap::steps(Self[K, V]) -> @spec.StepFold[(K, V)]
 pub fn[K : Show, V : Show] BiMap::to_string(Self[K, V]) -> String
 pub fn[K, V] BiMap::values(Self[K, V]) -> Iter[V]
 pub impl[K : Eq, V : Eq] Eq for BiMap[K, V]
@@ -78,6 +80,8 @@ pub fn[K] Counter::new(capacity? : Int32, hash_seed? : Int32) -> Self[K]
 pub fn[K : Eq] Counter::not_equal(Self[K], Self[K]) -> Bool
 pub fn[K : Show] Counter::output(Self[K], &Logger) -> Unit
 pub fn[K : Hash + Eq] Counter::retain(Self[K], (K, Int32) -> Bool) -> Unit
+pub fn[K] Counter::step_fold(Self[K], ((K, Int32)) -> Bool) -> Unit
+pub fn[K] Counter::steps(Self[K]) -> @spec.StepFold[(K, Int32)]
 pub fn[K : Hash + Eq] Counter::subtract_in_place(Self[K], Self[K]) -> Unit
 pub fn[K] Counter::to_array(Self[K]) -> Array[(K, Int32)]
 pub fn[K : Show] Counter::to_string(Self[K]) -> String
@@ -138,6 +142,8 @@ pub fn[K : Compare, V] FlatMap::remove(Self[K, V], K) -> V?
 pub fn[K, V] FlatMap::reserve_capacity(Self[K, V], capacity~ : Int32) -> Unit
 pub fn[K : Compare, V] FlatMap::set(Self[K, V], K, V) -> V?
 pub fn[K, V] FlatMap::shrink_to_fit(Self[K, V]) -> Unit
+pub fn[K, V] FlatMap::step_fold(Self[K, V], ((K, V)) -> Bool) -> Unit
+pub fn[K, V] FlatMap::steps(Self[K, V]) -> @spec.StepFold[(K, V)]
 pub fn[K : Show, V : Show] FlatMap::to_string(Self[K, V]) -> String
 pub fn[K, V] FlatMap::values(Self[K, V]) -> Iter[V]
 pub impl[K : Eq, V : Eq] Eq for FlatMap[K, V]
@@ -198,6 +204,8 @@ pub fn[K : Compare] FlatSet::range(Self[K], start~ : K, end~ : K) -> Iter[K]
 pub fn[K : Compare] FlatSet::remove(Self[K], K) -> Bool
 pub fn[K] FlatSet::reserve_capacity(Self[K], capacity~ : Int32) -> Unit
 pub fn[K] FlatSet::shrink_to_fit(Self[K]) -> Unit
+pub fn[K] FlatSet::step_fold(Self[K], (K) -> Bool) -> Unit
+pub fn[K] FlatSet::steps(Self[K]) -> @spec.StepFold[K]
 pub fn[K] FlatSet::to_array(Self[K]) -> Array[K]
 pub fn[K : Show] FlatSet::to_string(Self[K]) -> String
 pub impl[K : Eq] Eq for FlatSet[K]
@@ -250,6 +258,8 @@ pub fn[K, V] IndexMap::sort_by(Self[K, V], ((K, V), (K, V)) -> Int32) -> Unit
 pub fn[K, V, R : Compare] IndexMap::sort_by_key(Self[K, V], project~ : (K) -> R) -> Unit
 pub fn[K : Compare, V] IndexMap::sort_keys(Self[K, V]) -> Unit
 pub fn[K : Hash + Eq, V] IndexMap::split_off(Self[K, V], Int32) -> Self[K, V]
+pub fn[K, V] IndexMap::step_fold(Self[K, V], ((K, V)) -> Bool) -> Unit
+pub fn[K, V] IndexMap::steps(Self[K, V]) -> @spec.StepFold[(K, V)]
 pub fn[K, V] IndexMap::swap_indices(Self[K, V], Int32, Int32) -> Unit
 pub fn[K : Hash + Eq, V] IndexMap::swap_remove(Self[K, V], K) -> V?
 pub fn[K, V] IndexMap::swap_remove_index(Self[K, V], Int32) -> (K, V)?
@@ -300,6 +310,8 @@ pub fn[K] IndexSet::retain(Self[K], (K) -> Bool) -> Unit
 pub fn[K : Hash + Eq] IndexSet::shift_remove(Self[K], K) -> Bool
 pub fn[K] IndexSet::sort_by(Self[K], (K, K) -> Int32) -> Unit
 pub fn[K : Compare] IndexSet::sort_keys(Self[K]) -> Unit
+pub fn[K] IndexSet::step_fold(Self[K], (K) -> Bool) -> Unit
+pub fn[K] IndexSet::steps(Self[K]) -> @spec.StepFold[K]
 pub fn[K] IndexSet::swap_indices(Self[K], Int32, Int32) -> Unit
 pub fn[K : Hash + Eq] IndexSet::swap_remove(Self[K], K) -> Bool
 pub fn[K : Hash + Eq] IndexSet::symmetric_difference(Self[K], Self[K]) -> Self[K]

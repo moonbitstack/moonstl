@@ -41,5 +41,13 @@ import {
 }
 
 import {
+  "moonbitstack/moonstl/iter",
+}
+
+import {
+  "moonbitstack/moonstl/fn",
+}
+
+import {
   "moonbitlang/core/test",
 } for "test"

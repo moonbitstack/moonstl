@@ -110,12 +110,12 @@ def gen_algo(src_root, vec_root):
     d.append(data("algo_powerset", "Array[Array[Int32]]", arr_of_arr(powers), powers,
                   "Every subset, ordered by size then position."))
     t.append(test("differential: generators match itertools", [
-        "@test.assert_eq(@algo.Permutations::new(algo_perm_pool[:]).iter().to_array(), algo_perms)",
-        "@test.assert_eq(@algo.Permutations::new(algo_perm_pool[:], length=2).iter().to_array(), algo_perms2)",
-        "@test.assert_eq(@algo.Combinations::new(algo_combo_pool[:], k=3).iter().to_array(), algo_combos)",
-        "@test.assert_eq(@algo.CombinationsWithReplacement::new(algo_combo_pool[:], k=3).iter().to_array(), algo_combor)",
-        "@test.assert_eq(@algo.Product::new(algo_cart_pools).iter().to_array(), algo_cart)",
-        "@test.assert_eq(@algo.Powerset::new([1, 2, 3][:]).iter().to_array(), algo_powerset)",
+        "@test.assert_eq(@iter.Permutations::new(algo_perm_pool[:]).iter().to_array(), algo_perms)",
+        "@test.assert_eq(@iter.Permutations::new(algo_perm_pool[:], length=2).iter().to_array(), algo_perms2)",
+        "@test.assert_eq(@iter.Combinations::new(algo_combo_pool[:], k=3).iter().to_array(), algo_combos)",
+        "@test.assert_eq(@iter.CombinationsWithReplacement::new(algo_combo_pool[:], k=3).iter().to_array(), algo_combor)",
+        "@test.assert_eq(@iter.Product::new(algo_cart_pools).iter().to_array(), algo_cart)",
+        "@test.assert_eq(@iter.Powerset::new([1, 2, 3][:]).iter().to_array(), algo_powerset)",
     ]))
 
     ordered = sorted(SEQ_VALUES)
@@ -169,9 +169,9 @@ def gen_algo(src_root, vec_root):
     d.append(data("algo_seq_windows", "Array[Array[Int32]]", arr_of_arr(windows3), windows3,
                   "Every length-3 window of the run, left to right."))
     t.append(test("differential: windows match the reference slices", [
-        "@test.assert_eq(@algo.windows(algo_seq[:], 3).to_array(), algo_seq_windows)",
-        "@test.assert_eq(@algo.windows(algo_seq[:], 11).to_array().length(), 1)",
-        "@test.assert_eq(@algo.windows(algo_seq[:], 12).to_array().length(), 0)",
+        "@test.assert_eq(@iter.windows(algo_seq[:], 3).to_array(), algo_seq_windows)",
+        "@test.assert_eq(@iter.windows(algo_seq[:], 11).to_array().length(), 1)",
+        "@test.assert_eq(@iter.windows(algo_seq[:], 12).to_array().length(), 0)",
     ]))
 
     for seed in (1, 7, 0x2545F4914F6CDD1D):

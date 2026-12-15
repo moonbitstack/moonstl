@@ -84,13 +84,13 @@ pub fn[T] chunk_by(it : Iter[T], same : (T, T) -> Bool) -> Iter[Array[T]] {
 /// ```mbt check
 /// test {
 ///   let run : Array[Int32] = [1, 2, 3, 4, 5]
-///   assert_eq(@algo.windows(run[:], 3).to_array(), [
+///   assert_eq(@iter.windows(run[:], 3).to_array(), [
 ///     [1, 2, 3],
 ///     [2, 3, 4],
 ///     [3, 4, 5],
 ///   ])
-///   assert_eq(@algo.windows(run[:], 5).to_array().length(), 1)
-///   assert_eq(@algo.windows(run[:], 6).to_array().length(), 0)
+///   assert_eq(@iter.windows(run[:], 5).to_array().length(), 1)
+///   assert_eq(@iter.windows(run[:], 6).to_array().length(), 0)
 /// }
 /// ```
 pub fn[T] windows(a : ArrayView[T], size : Int32) -> Iter[Array[T]] {

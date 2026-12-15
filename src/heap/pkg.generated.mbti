@@ -41,6 +41,8 @@ pub fn[T] DaryHeap::pop(Self[T]) -> T?
 pub fn[T] DaryHeap::push(Self[T], T) -> Unit
 pub fn[T] DaryHeap::push_pop(Self[T], T) -> T?
 pub fn[T] DaryHeap::replace(Self[T], T) -> T?
+pub fn[T] DaryHeap::step_fold(Self[T], (T) -> Bool) -> Unit
+pub fn[T] DaryHeap::steps(Self[T]) -> @spec.StepFold[T]
 pub fn[T] DaryHeap::to_array(Self[T]) -> Array[T]
 pub fn[T : @debug.Debug] DaryHeap::to_repr(Self[T]) -> @debug.Repr
 pub fn[T : Show] DaryHeap::to_string(Self[T]) -> String
@@ -138,6 +140,8 @@ pub fn[T] MinMaxHeap::peek_min(Self[T]) -> T?
 pub fn[T] MinMaxHeap::pop_max(Self[T]) -> T?
 pub fn[T] MinMaxHeap::pop_min(Self[T]) -> T?
 pub fn[T] MinMaxHeap::push(Self[T], T) -> Unit
+pub fn[T] MinMaxHeap::step_fold(Self[T], (T) -> Bool) -> Unit
+pub fn[T] MinMaxHeap::steps(Self[T]) -> @spec.StepFold[T]
 pub fn[T] MinMaxHeap::to_array(Self[T]) -> Array[T]
 
 #derive(Eq, @debug.Debug)

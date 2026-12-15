@@ -116,7 +116,7 @@ test {
   @test.assert_eq(@algo.bisect_left(@algo.sorted(run[:]), 4), 2)
   @algo.nth_element_in_place(run, 1)
   @test.assert_eq(run[1], 2)
-  @test.assert_eq(@algo.chunks(run.iter(), 2).to_array().length(), 2)
+  @test.assert_eq(@iter.chunks(run.iter(), 2).to_array().length(), 2)
 }
 ```
 
@@ -131,7 +131,7 @@ Both are lazy, so a long run is read one window at a time.
 ///|
 test {
   let run : Array[Int32] = [1, 2, 3, 4]
-  @test.assert_eq(@algo.windows(run[:], 2).to_array(), [[1, 2], [2, 3], [3, 4]])
+  @test.assert_eq(@iter.windows(run[:], 2).to_array(), [[1, 2], [2, 3], [3, 4]])
 }
 ```
 
@@ -157,10 +157,34 @@ test {
 ```moonbit
 ///|
 test {
-  let pairs : @algo.Permutations[Int32] = @algo.Permutations::new([1, 2, 3], length=2)
+  let pairs : @iter.Permutations[Int32] = @iter.Permutations::new([1, 2, 3], length=2)
   @test.assert_eq(pairs.iter().to_array(), [
     [1, 2], [1, 3], [2, 1], [2, 3], [3, 1], [3, 2],
   ])
+}
+```
+
+## Generators, transducers and higher-order combinators
+
+`iter` provides zero-thread synchronous `Gen::make` / `Gen2` generators backed by
+MoonBit's `%async.suspend` intrinsics alongside `Peekable`, `pairwise`, and
+`kmerge_by`. `fn` provides `memoize_lru`, `Trampoline`, and zero-allocation
+single-pass `Transducer`s over `@spec.StepFold`.
+
+```moonbit
+///|
+test {
+  let evens = @iter.Gen::make(async fn(y) {
+    let mut i : Int32 = 0
+    while i < 6 {
+      if i % 2 == 0 {
+        y.yield_(i)
+      }
+      i = i + 1
+    }
+  })
+  let xf = @fn.mapping(fn(x : Int32) { x * 10 }).and_then(@fn.taking(2))
+  @test.assert_eq(@fn.transduce_iter_array(evens, xf), [0, 20])
 }
 ```
 

@@ -6,11 +6,23 @@ import {
 }
 
 // Values
+pub fn[T, S] fold_steps(StepFold[T], init~ : S, (S, T) -> StepResult[S]) -> S
+
 pub fn hash_seed() -> Int32
 
 pub fn hash_seed_from(BytesView) -> Int32
 
 pub fn hash_seed_is_random() -> Bool
+
+pub fn[M : Monoid] reduce_with(StepFold[M]) -> M
+
+pub fn[A, B, Acc] transduce(StepFold[A], Transducer[A, B], Reducer[Acc, B]) -> Acc
+
+pub fn[A, B] transduce_array(StepFold[A], Transducer[A, B]) -> Array[B]
+
+pub fn[A, B, Acc] transduce_iter(Iter[A], Transducer[A, B], Reducer[Acc, B]) -> Acc
+
+pub fn[A, B] transduce_iter_array(Iter[A], Transducer[A, B]) -> Array[B]
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -33,7 +45,59 @@ pub fn Refused::to_string(Self) -> String
 pub impl Show for Refused
 
 // Types and methods
+pub struct Reducer[Acc, T] {
+  init : () -> Acc
+  step : (Acc, T) -> StepResult[Acc]
+  finish : (Acc) -> Acc
+}
+pub fn[M : Monoid] Reducer::from_monoid() -> Self[M, M]
+pub fn[Acc, T] Reducer::new(init~ : () -> Acc, step~ : (Acc, T) -> StepResult[Acc], finish? : (Acc) -> Acc) -> Self[Acc, T]
+
+pub struct StepFold[T] {
+  // private fields
+}
+pub fn[T] StepFold::from_array(Array[T]) -> Self[T]
+pub fn[T] StepFold::from_iter(Iter[T]) -> Self[T]
+pub fn[T] StepFold::from_view(ArrayView[T]) -> Self[T]
+pub fn[T] StepFold::make(((T) -> Bool) -> Unit) -> Self[T]
+pub fn[T] StepFold::step_fold(Self[T], (T) -> Bool) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum StepResult[S] {
+  Continue(S)
+  Stop(S)
+}
+pub fn[S : Eq] StepResult::equal(Self[S], Self[S]) -> Bool
+pub fn[S] StepResult::is_stopped(Self[S]) -> Bool
+pub fn[S : Eq] StepResult::not_equal(Self[S], Self[S]) -> Bool
+pub fn[S : @debug.Debug] StepResult::to_repr(Self[S]) -> @debug.Repr
+pub fn[S] StepResult::value(Self[S]) -> S
+
+pub struct Transducer[A, B] {
+  // private fields
+}
+pub fn[A, M, B] Transducer::and_then(Self[A, M], Self[M, B]) -> Self[A, B]
+pub fn[T] Transducer::dedup_by((T, T) -> Bool) -> Self[T, T]
+pub fn[T] Transducer::drop_while((T) -> Bool) -> Self[T, T]
+pub fn[T] Transducer::dropping(Int32) -> Self[T, T]
+pub fn[A, B] Transducer::filter_map((A) -> B?) -> Self[A, B]
+pub fn[T] Transducer::filtering((T) -> Bool) -> Self[T, T]
+pub fn[A, B] Transducer::flat_mapping((A) -> StepFold[B]) -> Self[A, B]
+pub fn[T] Transducer::identity() -> Self[T, T]
+pub fn[T] Transducer::inspect((T) -> Unit) -> Self[T, T]
+pub fn[A, B] Transducer::mapping((A) -> B) -> Self[A, B]
+pub fn[T] Transducer::take_while((T) -> Bool) -> Self[T, T]
+pub fn[T] Transducer::taking(Int32) -> Self[T, T]
 
 // Type aliases
 
 // Traits
+pub(open) trait Monoid {
+  fn empty() -> Self
+  fn combine(Self, Self) -> Self
+}
+pub impl Monoid for Int32
+pub impl Monoid for Int64
+pub impl Monoid for Double
+pub impl Monoid for String
+pub impl[T] Monoid for Array[T]

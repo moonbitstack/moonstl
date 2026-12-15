@@ -1,0 +1,9 @@
+import {
+  "moonbitstack/moonstl/spec",
+}
+
+import {
+  "moonbitstack/moonstl/seq",
+  "moonbitstack/moonstl/map",
+  "moonbitlang/core/test",
+} for "test"

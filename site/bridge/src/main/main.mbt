@@ -670,11 +670,11 @@ fn perms(input : String) -> String raise {
   let out : Map[String, @cjson.Json] = Map([])
   let (kind, rows) = match r {
     0 => {
-      let p = @algo.Permutations::new(pool)
+      let p = @iter.Permutations::new(pool)
       ("permutations", p.iter().map(row => jints(row)).to_array())
     }
     _ => {
-      let c = @algo.Combinations::new(pool, k=r)
+      let c = @iter.Combinations::new(pool, k=r)
       ("combinations", c.iter().map(row => jints(row)).to_array())
     }
   }
