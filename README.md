@@ -404,7 +404,7 @@ moon test --target all
 
 ## Conformance
 
-`scripts/verify_formal.py` proves e-graph congruence closure and monotone cost relaxation via Z3 SMT, `scripts/diff_python.py` cross-checks `itertools`/`functools` (`pairwise`/`islice`/`compress`/`kmerge`/`lru_cache`), and `scripts/check_vector_agreement.sh` verifies Python/Rust reference vector parity in the `conformance` CI job.
+`scripts/verify_formal.py` proves e-graph congruence closure and monotone cost relaxation via Z3 SMT, and `scripts/diff_python.py` cross-checks `itertools`/`functools` (`pairwise`/`islice`/`compress`/`kmerge`/`lru_cache`) in the `conformance` CI job (`scripts/check_vector_agreement.sh` verifies Python/Rust vector parity locally).
 
 ## Licence
 

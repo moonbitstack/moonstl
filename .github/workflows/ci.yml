@@ -98,11 +98,16 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: formal invariants and Python/Rust differential tests
+      - name: install-unix
         run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> $GITHUB_PATH
+
+      - name: formal invariants and Python differential tests
+        run: |
+          moon update
           python3 -m venv .venv-z3
           .venv-z3/bin/pip install -q z3-solver
           .venv-z3/bin/python scripts/verify_formal.py
           rm -rf .venv-z3
           python3 scripts/diff_python.py
-          if command -v cargo >/dev/null 2>&1; then bash scripts/check_vector_agreement.sh; fi
