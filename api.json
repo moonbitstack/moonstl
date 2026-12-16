@@ -1,5 +1,5 @@
 {
-  "version": "0.5.0",
+  "version": "0.6.0",
   "packages": [
     {
       "package": "spec",
@@ -507,6 +507,13 @@
               "sig": "fn<T> set(Self[T], ArenaId[T], T) -> Bool",
               "kind": "method",
               "doc": "Overwrites the element at `id`, returning whether `id` exists in this arena.",
+              "derived": false
+            },
+            {
+              "name": "set_at",
+              "sig": "fn<T> set_at(Self[T], ArenaId[T], T) -> Unit",
+              "kind": "method",
+              "doc": "Overwrites the element at `id`; aborts when out of bounds.",
               "derived": false
             },
             {
@@ -1161,6 +1168,13 @@
               "derived": false
             },
             {
+              "name": "set_at",
+              "sig": "fn<T> set_at(Self[T], SlotKey[T], T) -> Unit",
+              "kind": "method",
+              "doc": "Replaces the value `key` names; aborts when the key is stale or the slot is empty.",
+              "derived": false
+            },
+            {
               "name": "step_fold",
               "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
               "kind": "method",
@@ -1290,6 +1304,13 @@
               "derived": false
             },
             {
+              "name": "set_at",
+              "sig": "fn<T> set_at(Self[T], Int32, T) -> Unit",
+              "kind": "method",
+              "doc": "Replaces the element at `index`; aborts when out of bounds.",
+              "derived": false
+            },
+            {
               "name": "step_fold",
               "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
               "kind": "method",
@@ -1308,6 +1329,13 @@
               "sig": "fn<T> to_array(Self[T]) -> Array[T]",
               "kind": "method",
               "doc": "The elements in order, as a new array.",
+              "derived": false
+            },
+            {
+              "name": "view",
+              "sig": "fn<T> view(Self[T], start? : Int32, end? : Int32) -> Array[T]",
+              "kind": "method",
+              "doc": "Returns a clamped slice copy `buf[start:end]` as an `Array[T]`.",
               "derived": false
             }
           ],
@@ -1784,6 +1812,13 @@
               "kind": "method",
               "doc": "From `Show`: the textual form.",
               "derived": true
+            },
+            {
+              "name": "view",
+              "sig": "fn<T> view(Self[T], start? : Int32, end? : Int32) -> Array[T]",
+              "kind": "method",
+              "doc": "Returns a clamped slice copy `buf[start:end]` as an `Array[T]`.",
+              "derived": false
             }
           ],
           "impls": [
@@ -1888,6 +1923,13 @@
               "sig": "fn<T> set(Self[T], SlotKey[T], T) -> Unit raise @spec.Refused",
               "kind": "method",
               "doc": "Stores `value` at the slot `key` names, refusing a slot past the size `resize` was given.",
+              "derived": false
+            },
+            {
+              "name": "set_at",
+              "sig": "fn<T> set_at(Self[T], SlotKey[T], T) -> Unit",
+              "kind": "method",
+              "doc": "Stores `value` at the slot `key` names; aborts if `key.index` is out of bounds.",
               "derived": false
             }
           ],
@@ -1999,6 +2041,13 @@
               "sig": "fn<T> set(Self[T], Int32, T) -> Bool",
               "kind": "method",
               "doc": "Replaces the value at `index` and reports whether the slot held one; a free slot is left alone.",
+              "derived": false
+            },
+            {
+              "name": "set_at",
+              "sig": "fn<T> set_at(Self[T], Int32, T) -> Unit",
+              "kind": "method",
+              "doc": "Replaces the value at `index`; aborts when the slot holds nothing.",
               "derived": false
             },
             {
@@ -2222,6 +2271,13 @@
               "derived": false
             },
             {
+              "name": "set_at",
+              "sig": "fn<T> set_at(Self[T], SlotKey[T], T) -> Unit",
+              "kind": "method",
+              "doc": "Replaces the value `key` names; aborts when the key is stale or the slot is empty.",
+              "derived": false
+            },
+            {
               "name": "step_fold",
               "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
               "kind": "method",
@@ -2363,6 +2419,13 @@
           "params": "K, V",
           "members": [
             {
+              "name": "at",
+              "sig": "fn<K : Hash + Eq, V> at(Self[K, V], K) -> V",
+              "kind": "method",
+              "doc": "The value `key` is mapped to; aborts when `key` is absent.",
+              "derived": false
+            },
+            {
               "name": "clear",
               "sig": "fn<K, V> clear(Self[K, V]) -> Unit",
               "kind": "method",
@@ -2482,6 +2545,13 @@
               "derived": false
             },
             {
+              "name": "set_at",
+              "sig": "fn<K : Hash + Eq, V : Hash + Eq> set_at(Self[K, V], K, V) -> Unit",
+              "kind": "method",
+              "doc": "Stores the `(key, value)` pair, displacing any conflicting entries.",
+              "derived": false
+            },
+            {
               "name": "set_new",
               "sig": "fn<K : Hash + Eq, V : Hash + Eq> set_new(Self[K, V], K, V) -> Unit raise @spec.Refused",
               "kind": "method",
@@ -2532,6 +2602,13 @@
           "kind": "struct",
           "params": "K, V",
           "members": [
+            {
+              "name": "at",
+              "sig": "fn<K : Hash + Eq, V> at(Self[K, V], K) -> V",
+              "kind": "method",
+              "doc": "The value of `key` from the first map in the chain that holds it; aborts when absent.",
+              "derived": false
+            },
             {
               "name": "contains",
               "sig": "fn<K : Hash + Eq, V> contains(Self[K, V], K) -> Bool",
@@ -2762,6 +2839,13 @@
               "derived": false
             },
             {
+              "name": "set_at",
+              "sig": "fn<K : Hash + Eq> set_at(Self[K], K, Int32) -> Unit",
+              "kind": "method",
+              "doc": "Sets the count of `key` directly (`counter[k] = n`).",
+              "derived": false
+            },
+            {
               "name": "step_fold",
               "sig": "fn<K> step_fold(Self[K], ((K, Int32)) -> Bool) -> Unit",
               "kind": "method",
@@ -2819,6 +2903,13 @@
           "kind": "struct",
           "params": "K, V",
           "members": [
+            {
+              "name": "at",
+              "sig": "fn<K : Hash + Eq, V> at(Self[K, V], K) -> V",
+              "kind": "method",
+              "doc": "The value under `key`, initializing via the factory on miss (`dmap[key]`).",
+              "derived": false
+            },
             {
               "name": "clear",
               "sig": "fn<K, V> clear(Self[K, V]) -> Unit",
@@ -2925,6 +3016,13 @@
               "derived": false
             },
             {
+              "name": "set_at",
+              "sig": "fn<K : Hash + Eq, V> set_at(Self[K, V], K, V) -> Unit",
+              "kind": "method",
+              "doc": "Stores `value` under `key` (`dmap[key] = value`).",
+              "derived": false
+            },
+            {
               "name": "to_string",
               "sig": "fn<K : Show, V : Show> to_string(Self[K, V]) -> String",
               "kind": "method",
@@ -2954,6 +3052,13 @@
           "kind": "struct",
           "params": "K, V",
           "members": [
+            {
+              "name": "at",
+              "sig": "fn<K : Compare, V> at(Self[K, V], K) -> V",
+              "kind": "method",
+              "doc": "The value under `key`; aborts when `key` is absent.",
+              "derived": false
+            },
             {
               "name": "capacity",
               "sig": "fn<K, V> capacity(Self[K, V]) -> Int32",
@@ -3120,6 +3225,13 @@
               "sig": "fn<K : Compare, V> set(Self[K, V], K, V) -> V?",
               "kind": "method",
               "doc": "Stores `value` under `key`, inserting the key in order, and returns the value it replaced.",
+              "derived": false
+            },
+            {
+              "name": "set_at",
+              "sig": "fn<K : Compare, V> set_at(Self[K, V], K, V) -> Unit",
+              "kind": "method",
+              "doc": "Stores `value` under `key`, inserting the key in order.",
               "derived": false
             },
             {
@@ -3563,6 +3675,13 @@
           "params": "K, V",
           "members": [
             {
+              "name": "at",
+              "sig": "fn<K : Hash + Eq, V> at(Self[K, V], K) -> V",
+              "kind": "method",
+              "doc": "The value under `key`; aborts when `key` is absent.",
+              "derived": false
+            },
+            {
               "name": "capacity",
               "sig": "fn<K, V> capacity(Self[K, V]) -> Int32",
               "kind": "method",
@@ -3770,6 +3889,13 @@
               "sig": "fn<K : Hash + Eq, V> set(Self[K, V], K, V) -> V?",
               "kind": "method",
               "doc": "Stores `value` under `key` and returns the value it replaced.",
+              "derived": false
+            },
+            {
+              "name": "set_at",
+              "sig": "fn<K : Hash + Eq, V> set_at(Self[K, V], K, V) -> Unit",
+              "kind": "method",
+              "doc": "Stores `value` under `key`.",
               "derived": false
             },
             {
@@ -11620,6 +11746,51 @@
       "blurb": "Higher-order combinators, memoization & transducers",
       "types": [
         {
+          "name": "Lens",
+          "kind": "struct",
+          "params": "S, A",
+          "members": [
+            {
+              "name": "compose",
+              "sig": "fn<S, A, B> compose(Self[S, A], Self[A, B]) -> Self[S, B]",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "get",
+              "sig": "fn<S, A> get(Self[S, A], S) -> A",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "modify",
+              "sig": "fn<S, A> modify(Self[S, A], S, (A) -> A) -> S",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "new",
+              "sig": "fn<S, A> new(get~ : (S) -> A, set~ : (S, A) -> S) -> Self[S, A]",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "set",
+              "sig": "fn<S, A> set(Self[S, A], S, A) -> S",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "fields": [],
+          "doc": "Composable typed property descriptor (`__get__` / `__set__` without runtime reflection)."
+        },
+        {
           "name": "MemoStats",
           "kind": "struct",
           "params": "",
@@ -11706,6 +11877,58 @@
           "impls": [],
           "fields": [],
           "doc": "Bounded or unbounded memoizing wrapper with O(1) LRU eviction."
+        },
+        {
+          "name": "OptionalLens",
+          "kind": "struct",
+          "params": "S, A",
+          "members": [
+            {
+              "name": "compose",
+              "sig": "fn<S, A, B> compose(Self[S, A], Self[A, B]) -> Self[S, B]",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "from_lens",
+              "sig": "fn<S, A> from_lens(Lens[S, A]) -> Self[S, A]",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "get",
+              "sig": "fn<S, A> get(Self[S, A], S) -> A?",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "modify",
+              "sig": "fn<S, A> modify(Self[S, A], S, (A) -> A) -> S",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "new",
+              "sig": "fn<S, A> new(get~ : (S) -> A?, set~ : (S, A) -> S) -> Self[S, A]",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            },
+            {
+              "name": "set",
+              "sig": "fn<S, A> set(Self[S, A], S, A) -> S",
+              "kind": "method",
+              "doc": "",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "fields": [],
+          "doc": "Composable partial property descriptor for optional fields (`__get__` / `__set__`)."
         },
         {
           "name": "Trampoline",
