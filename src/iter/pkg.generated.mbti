@@ -37,7 +37,7 @@ pub fn[T] interleave(Iter[T], Iter[T]) -> Iter[T]
 
 pub fn[T] interleave_shortest(Iter[T], Iter[T]) -> Iter[T]
 
-pub fn[T] islice(Iter[T], start? : Int32, stop? : Int32?, step? : Int32) -> Iter[T]
+pub fn[T] islice(Iter[T], start? : Int32, stop? : Int32, step? : Int32) -> Iter[T]
 
 pub fn[T : Compare] kmerge(ArrayView[Iter[T]]) -> Iter[T]
 

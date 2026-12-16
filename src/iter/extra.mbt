@@ -87,7 +87,7 @@ pub fn[T] step_by(it : Iter[T], step : Int32) -> Iter[T] {
 pub fn[T] islice(
   it : Iter[T],
   start~ : Int32 = 0,
-  stop~ : Int32? = None,
+  stop? : Int32,
   step~ : Int32 = 1,
 ) -> Iter[T] {
   let s = if start < 0 { 0 } else { start }

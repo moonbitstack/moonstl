@@ -31,7 +31,7 @@ def main():
 fn main {
   let seq : Array[Int32] = [3, 1, 4, 1, 5, 9, 2, 6]
   let pw = @iter.pairwise(seq[:].iter()).map(fn(p) { [p.0, p.1] }).to_array()
-  let sl = @iter.islice(seq[:].iter(), start=1, stop=Some(7), step=2).to_array()
+  let sl = @iter.islice(seq[:].iter(), start=1, stop=7, step=2).to_array()
   let comp = @iter.compress(
     seq[:].iter(),
     [true, false, true, false, true, true, false, true][:].iter(),
@@ -59,7 +59,7 @@ fn main {
             'version = "0.1.0"\n'
             'source = "src"\n'
             'import {\n'
-            '  "moonbitstack/moonstl@0.4.0",\n'
+            '  "moonbitstack/moonstl@0.5.0",\n'
             '}\n',
             encoding="utf-8",
         )

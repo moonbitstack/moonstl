@@ -216,7 +216,7 @@ test "pairwise, tuple_windows_3, step_by, islice, kmerge_by, dedup_with_count" {
     [0, 2, 4, 6],
   )
   @test.assert_eq(
-    @iter.islice([0, 1, 2, 3, 4, 5, 6][:].iter(), start=1, stop=Some(6), step=2).to_array(),
+    @iter.islice([0, 1, 2, 3, 4, 5, 6][:].iter(), start=1, stop=6, step=2).to_array(),
     [1, 3, 5],
   )
   let s1 : Iter[Int32] = [1, 4, 7][:].iter()
