@@ -149,7 +149,13 @@ pub using @iter {
 }
 
 ///|
-pub using @fn {type MemoStats, type Memoized, type Trampoline}
+pub using @fn {
+  type MemoStats,
+  type Memoized,
+  type Trampoline,
+  type Lens,
+  type OptionalLens,
+}
 
 ///|
 pub using @algo {type JoinEntry}

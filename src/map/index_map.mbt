@@ -233,6 +233,27 @@ pub fn[K : Hash + Eq, V] IndexMap::get(self : IndexMap[K, V], key : K) -> V? {
 }
 
 ///|
+/// The value under `key`; aborts when `key` is absent.
+#alias("_[_]")
+pub fn[K : Hash + Eq, V] IndexMap::at(self : IndexMap[K, V], key : K) -> V {
+  match self.get(key) {
+    Some(v) => v
+    None => abort("moonstl: IndexMap key not found")
+  }
+}
+
+///|
+/// Stores `value` under `key`.
+#alias("_[_]=_")
+pub fn[K : Hash + Eq, V] IndexMap::set_at(
+  self : IndexMap[K, V],
+  key : K,
+  value : V,
+) -> Unit {
+  ignore(self.set(key, value))
+}
+
+///|
 /// The key and the value of an entry, which unlike `get` hands back the key the
 /// map actually holds.
 pub fn[K : Hash + Eq, V] IndexMap::get_key_value(

@@ -64,7 +64,18 @@ pub fn[K : Hash + Eq, V] ChainMap::get(self : ChainMap[K, V], key : K) -> V? {
 }
 
 ///|
+/// The value of `key` from the first map in the chain that holds it; aborts when absent.
+#alias("_[_]")
+pub fn[K : Hash + Eq, V] ChainMap::at(self : ChainMap[K, V], key : K) -> V {
+  match self.get(key) {
+    Some(v) => v
+    None => abort("moonstl: ChainMap key not found")
+  }
+}
+
+///|
 /// Writes into the front map, which is the only map a chain ever changes.
+#alias("_[_]=_")
 pub fn[K : Hash + Eq, V] ChainMap::set(
   self : ChainMap[K, V],
   key : K,

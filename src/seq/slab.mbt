@@ -103,6 +103,7 @@ pub fn[T] Slab::get(self : Slab[T], index : Int32) -> T? {
 
 ///|
 /// The value at `index`; aborts when the slot holds nothing, as an array does past its end.
+#alias("_[_]")
 pub fn[T] Slab::at(self : Slab[T], index : Int32) -> T {
   match self.get(index) {
     Some(value) => value
@@ -119,6 +120,15 @@ pub fn[T] Slab::set(self : Slab[T], index : Int32, value : T) -> Bool {
       true
     }
     None => false
+  }
+}
+
+///|
+/// Replaces the value at `index`; aborts when the slot holds nothing.
+#alias("_[_]=_")
+pub fn[T] Slab::set_at(self : Slab[T], index : Int32, value : T) -> Unit {
+  if !self.set(index, value) {
+    abort("moonstl: a slab index that holds nothing")
   }
 }
 
@@ -265,6 +275,7 @@ pub fn[T] SlotMap::get(self : SlotMap[T], key : SlotKey[T]) -> T? {
 
 ///|
 /// The value `key` names; aborts when the key is stale or the slot is empty.
+#alias("_[_]")
 pub fn[T] SlotMap::at(self : SlotMap[T], key : SlotKey[T]) -> T {
   match self.get(key) {
     Some(value) => value
@@ -281,6 +292,19 @@ pub fn[T] SlotMap::set(self : SlotMap[T], key : SlotKey[T], value : T) -> Bool {
       true
     }
     None => false
+  }
+}
+
+///|
+/// Replaces the value `key` names; aborts when the key is stale or the slot is empty.
+#alias("_[_]=_")
+pub fn[T] SlotMap::set_at(
+  self : SlotMap[T],
+  key : SlotKey[T],
+  value : T,
+) -> Unit {
+  if !self.set(key, value) {
+    abort("moonstl: a slot key that holds nothing")
   }
 }
 
@@ -468,6 +492,7 @@ pub fn[T] DenseSlotMap::get(self : DenseSlotMap[T], key : SlotKey[T]) -> T? {
 
 ///|
 /// The value `key` names; aborts when the key is stale or the slot is empty.
+#alias("_[_]")
 pub fn[T] DenseSlotMap::at(self : DenseSlotMap[T], key : SlotKey[T]) -> T {
   match self.get(key) {
     Some(value) => value
@@ -488,6 +513,19 @@ pub fn[T] DenseSlotMap::set(
       true
     }
     None => false
+  }
+}
+
+///|
+/// Replaces the value `key` names; aborts when the key is stale or the slot is empty.
+#alias("_[_]=_")
+pub fn[T] DenseSlotMap::set_at(
+  self : DenseSlotMap[T],
+  key : SlotKey[T],
+  value : T,
+) -> Unit {
+  if !self.set(key, value) {
+    abort("moonstl: a slot key that holds nothing")
   }
 }
 
@@ -677,6 +715,7 @@ pub fn[T] SecondaryMap::get(self : SecondaryMap[T], key : SlotKey[T]) -> T? {
 
 ///|
 /// The value at the slot `key` names; aborts when the slot holds nothing.
+#alias("_[_]")
 pub fn[T] SecondaryMap::at(self : SecondaryMap[T], key : SlotKey[T]) -> T {
   match self.get(key) {
     Some(value) => value
@@ -693,6 +732,20 @@ pub fn[T] SecondaryMap::set(
 ) -> Unit raise @spec.Refused {
   if key.index < 0 || key.index >= self.slots {
     raise @spec.Refused::Capacity(got=key.index)
+  }
+  self.values[key.index] = Some(value)
+}
+
+///|
+/// Stores `value` at the slot `key` names; aborts if `key.index` is out of bounds.
+#alias("_[_]=_")
+pub fn[T] SecondaryMap::set_at(
+  self : SecondaryMap[T],
+  key : SlotKey[T],
+  value : T,
+) -> Unit {
+  if key.index < 0 || key.index >= self.slots {
+    abort("moonstl: a secondary map slot out of bounds")
   }
   self.values[key.index] = Some(value)
 }

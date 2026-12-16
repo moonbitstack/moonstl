@@ -154,6 +154,7 @@ pub fn[T] Arena::get(self : Arena[T], id : ArenaId[T]) -> T? {
 
 ///|
 /// The element stored at `id`; aborts when out of bounds.
+#alias("_[_]")
 pub fn[T] Arena::at(self : Arena[T], id : ArenaId[T]) -> T {
   match self.get(id) {
     Some(value) => value
@@ -169,6 +170,15 @@ pub fn[T] Arena::set(self : Arena[T], id : ArenaId[T], value : T) -> Bool {
   } else {
     self.values[id.index] = value
     true
+  }
+}
+
+///|
+/// Overwrites the element at `id`; aborts when out of bounds.
+#alias("_[_]=_")
+pub fn[T] Arena::set_at(self : Arena[T], id : ArenaId[T], value : T) -> Unit {
+  if !self.set(id, value) {
+    abort("moonstl: ArenaId out of bounds")
   }
 }
 

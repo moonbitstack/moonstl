@@ -113,6 +113,7 @@ pub fn[T] GapBuffer::get(self : GapBuffer[T], index : Int32) -> T? {
 
 ///|
 /// The element at `index`; aborts past the last one, as an array does.
+#alias("_[_]")
 pub fn[T] GapBuffer::at(self : GapBuffer[T], index : Int32) -> T {
   match self.get(index) {
     Some(value) => value
@@ -135,6 +136,41 @@ pub fn[T] GapBuffer::set(self : GapBuffer[T], index : Int32, value : T) -> Bool 
     }
     None => false
   }
+}
+
+///|
+/// Replaces the element at `index`; aborts when out of bounds.
+#alias("_[_]=_")
+pub fn[T] GapBuffer::set_at(
+  self : GapBuffer[T],
+  index : Int32,
+  value : T,
+) -> Unit {
+  if !self.set(index, value) {
+    abort("moonstl: a gap buffer index outside the buffer")
+  }
+}
+
+///|
+/// Returns a clamped slice copy `buf[start:end]` as an `Array[T]`.
+#alias("_[_:_]")
+pub fn[T] GapBuffer::view(
+  self : GapBuffer[T],
+  start~ : Int32 = 0,
+  end? : Int32,
+) -> Array[T] {
+  let len = self.length()
+  let lo = if start < 0 { 0 } else if start > len { len } else { start }
+  let hi_raw = match end {
+    Some(e) => e
+    None => len
+  }
+  let hi = if hi_raw < lo { lo } else if hi_raw > len { len } else { hi_raw }
+  let out : Array[T] = []
+  for i = lo; i < hi; i = i + 1 {
+    out.push(self.at(i))
+  }
+  out
 }
 
 ///|

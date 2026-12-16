@@ -90,6 +90,27 @@ pub fn[K : Hash + Eq, V] BiMap::get(self : BiMap[K, V], key : K) -> V? {
 }
 
 ///|
+/// The value `key` is mapped to; aborts when `key` is absent.
+#alias("_[_]")
+pub fn[K : Hash + Eq, V] BiMap::at(self : BiMap[K, V], key : K) -> V {
+  match self.get(key) {
+    Some(v) => v
+    None => abort("moonstl: BiMap key not found")
+  }
+}
+
+///|
+/// Stores the `(key, value)` pair, displacing any conflicting entries.
+#alias("_[_]=_")
+pub fn[K : Hash + Eq, V : Hash + Eq] BiMap::set_at(
+  self : BiMap[K, V],
+  key : K,
+  value : V,
+) -> Unit {
+  ignore(self.set(key, value))
+}
+
+///|
 /// The key a value belongs to, which is the reverse of `get`.
 pub fn[K, V : Hash + Eq] BiMap::get_key(self : BiMap[K, V], value : V) -> K? {
   self.backward.get(value)

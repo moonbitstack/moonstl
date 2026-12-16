@@ -71,10 +71,29 @@ pub fn[K : Hash + Eq] Counter::decr_by(
 
 ///|
 /// The count of `key`, zero when it has none.
+#alias("_[_]")
 pub fn[K : Hash + Eq] Counter::get(self : Counter[K], key : K) -> Int32 {
   match self.map.get(key) {
     Some(count) => count
     None => 0
+  }
+}
+
+///|
+/// Sets the count of `key` directly (`counter[k] = n`).
+#alias("_[_]=_")
+pub fn[K : Hash + Eq] Counter::set_at(
+  self : Counter[K],
+  key : K,
+  count : Int32,
+) -> Unit {
+  let prev = self.get(key)
+  if count <= 0 {
+    ignore(self.map.remove(key))
+    self.total_count = self.total_count - prev.to_int64()
+  } else {
+    ignore(self.map.set(key, count))
+    self.total_count = self.total_count + (count - prev).to_int64()
   }
 }
 

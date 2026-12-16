@@ -16,6 +16,8 @@ pub struct BiMap[K, V] {
   forward : IndexMap[K, V]
   backward : IndexMap[V, K]
 }
+#alias("_[_]")
+pub fn[K : Hash + Eq, V] BiMap::at(Self[K, V], K) -> V
 pub fn[K, V] BiMap::clear(Self[K, V]) -> Unit
 pub fn[K : Hash + Eq, V] BiMap::contains_key(Self[K, V], K) -> Bool
 pub fn[K, V : Hash + Eq] BiMap::contains_value(Self[K, V], V) -> Bool
@@ -33,6 +35,8 @@ pub fn[K : Show, V : Show] BiMap::output(Self[K, V], &Logger) -> Unit
 pub fn[K : Hash + Eq, V : Hash + Eq] BiMap::remove_key(Self[K, V], K) -> (K, V)?
 pub fn[K : Hash + Eq, V : Hash + Eq] BiMap::remove_value(Self[K, V], V) -> (K, V)?
 pub fn[K : Hash + Eq, V : Hash + Eq] BiMap::set(Self[K, V], K, V) -> (K, V)?
+#alias("_[_]=_")
+pub fn[K : Hash + Eq, V : Hash + Eq] BiMap::set_at(Self[K, V], K, V) -> Unit
 pub fn[K : Hash + Eq, V : Hash + Eq] BiMap::set_new(Self[K, V], K, V) -> Unit raise @spec.Refused
 pub fn[K, V] BiMap::step_fold(Self[K, V], ((K, V)) -> Bool) -> Unit
 pub fn[K, V] BiMap::steps(Self[K, V]) -> @spec.StepFold[(K, V)]
@@ -44,6 +48,8 @@ pub impl[K : Show, V : Show] Show for BiMap[K, V]
 pub struct ChainMap[K, V] {
   chain : Array[Map[K, V]]
 }
+#alias("_[_]")
+pub fn[K : Hash + Eq, V] ChainMap::at(Self[K, V], K) -> V
 pub fn[K : Hash + Eq, V] ChainMap::contains(Self[K, V], K) -> Bool
 pub fn[K, V] ChainMap::copy(Self[K, V]) -> Self[K, V]
 pub fn[K : Hash + Eq, V] ChainMap::flatten(Self[K, V]) -> Map[K, V]
@@ -55,6 +61,7 @@ pub fn[K, V] ChainMap::new(Array[Map[K, V]]) -> Self[K, V]
 pub fn[K : Hash + Eq, V] ChainMap::new_child(Self[K, V]) -> Self[K, V]
 pub fn[K, V] ChainMap::parent(Self[K, V]) -> Self[K, V]?
 pub fn[K : Hash + Eq, V] ChainMap::remove(Self[K, V], K) -> Unit
+#alias("_[_]=_")
 pub fn[K : Hash + Eq, V] ChainMap::set(Self[K, V], K, V) -> Unit
 
 pub struct Counter[K] {
@@ -68,6 +75,7 @@ pub fn[K : Hash + Eq] Counter::decr(Self[K], K) -> Int32
 pub fn[K : Hash + Eq] Counter::decr_by(Self[K], K, Int32) -> Int32
 pub fn[K] Counter::elements(Self[K]) -> Iter[K]
 pub fn[K : Eq] Counter::equal(Self[K], Self[K]) -> Bool
+#alias("_[_]")
 pub fn[K : Hash + Eq] Counter::get(Self[K], K) -> Int32
 pub fn[K : Hash + Eq] Counter::incr(Self[K], K) -> Int32
 pub fn[K : Hash + Eq] Counter::incr_by(Self[K], K, Int32) -> Int32
@@ -80,6 +88,8 @@ pub fn[K] Counter::new(capacity? : Int32, hash_seed? : Int32) -> Self[K]
 pub fn[K : Eq] Counter::not_equal(Self[K], Self[K]) -> Bool
 pub fn[K : Show] Counter::output(Self[K], &Logger) -> Unit
 pub fn[K : Hash + Eq] Counter::retain(Self[K], (K, Int32) -> Bool) -> Unit
+#alias("_[_]=_")
+pub fn[K : Hash + Eq] Counter::set_at(Self[K], K, Int32) -> Unit
 pub fn[K] Counter::step_fold(Self[K], ((K, Int32)) -> Bool) -> Unit
 pub fn[K] Counter::steps(Self[K]) -> @spec.StepFold[(K, Int32)]
 pub fn[K : Hash + Eq] Counter::subtract_in_place(Self[K], Self[K]) -> Unit
@@ -93,6 +103,8 @@ pub struct DefaultMap[K, V] {
   map : IndexMap[K, V]
   factory : (K) -> V
 }
+#alias("_[_]")
+pub fn[K : Hash + Eq, V] DefaultMap::at(Self[K, V], K) -> V
 pub fn[K, V] DefaultMap::clear(Self[K, V]) -> Unit
 pub fn[K : Hash + Eq, V] DefaultMap::contains(Self[K, V], K) -> Bool
 pub fn[K, V] DefaultMap::copy(Self[K, V]) -> Self[K, V]
@@ -108,6 +120,8 @@ pub fn[K : Eq, V : Eq] DefaultMap::not_equal(Self[K, V], Self[K, V]) -> Bool
 pub fn[K : Show, V : Show] DefaultMap::output(Self[K, V], &Logger) -> Unit
 pub fn[K : Hash + Eq, V] DefaultMap::remove(Self[K, V], K) -> V?
 pub fn[K : Hash + Eq, V] DefaultMap::set(Self[K, V], K, V) -> V?
+#alias("_[_]=_")
+pub fn[K : Hash + Eq, V] DefaultMap::set_at(Self[K, V], K, V) -> Unit
 pub fn[K : Show, V : Show] DefaultMap::to_string(Self[K, V]) -> String
 pub fn[K, V] DefaultMap::values(Self[K, V]) -> Iter[V]
 pub impl[K : Eq, V : Eq] Eq for DefaultMap[K, V]
@@ -117,6 +131,8 @@ pub struct FlatMap[K, V] {
   keys : Array[K]
   values : Array[V]
 }
+#alias("_[_]")
+pub fn[K : Compare, V] FlatMap::at(Self[K, V], K) -> V
 pub fn[K, V] FlatMap::capacity(Self[K, V]) -> Int32
 pub fn[K, V] FlatMap::clear(Self[K, V]) -> Unit
 pub fn[K : Compare, V] FlatMap::contains(Self[K, V], K) -> Bool
@@ -141,6 +157,8 @@ pub fn[K : Compare, V] FlatMap::range(Self[K, V], start~ : K, end~ : K) -> Iter[
 pub fn[K : Compare, V] FlatMap::remove(Self[K, V], K) -> V?
 pub fn[K, V] FlatMap::reserve_capacity(Self[K, V], capacity~ : Int32) -> Unit
 pub fn[K : Compare, V] FlatMap::set(Self[K, V], K, V) -> V?
+#alias("_[_]=_")
+pub fn[K : Compare, V] FlatMap::set_at(Self[K, V], K, V) -> Unit
 pub fn[K, V] FlatMap::shrink_to_fit(Self[K, V]) -> Unit
 pub fn[K, V] FlatMap::step_fold(Self[K, V], ((K, V)) -> Bool) -> Unit
 pub fn[K, V] FlatMap::steps(Self[K, V]) -> @spec.StepFold[(K, V)]
@@ -220,6 +238,8 @@ pub struct IndexMap[K, V] {
   mut graves : Int32
   seed : Int32
 }
+#alias("_[_]")
+pub fn[K : Hash + Eq, V] IndexMap::at(Self[K, V], K) -> V
 pub fn[K, V] IndexMap::capacity(Self[K, V]) -> Int32
 pub fn[K, V] IndexMap::clear(Self[K, V]) -> Unit
 pub fn[K : Hash + Eq, V] IndexMap::contains(Self[K, V], K) -> Bool
@@ -250,6 +270,8 @@ pub fn[K : Hash + Eq, V] IndexMap::remove(Self[K, V], K) -> V?
 pub fn[K, V] IndexMap::reserve_capacity(Self[K, V], capacity~ : Int32) -> Unit
 pub fn[K, V] IndexMap::retain(Self[K, V], (K, V) -> Bool) -> Unit
 pub fn[K : Hash + Eq, V] IndexMap::set(Self[K, V], K, V) -> V?
+#alias("_[_]=_")
+pub fn[K : Hash + Eq, V] IndexMap::set_at(Self[K, V], K, V) -> Unit
 pub fn[K : Hash + Eq, V] IndexMap::set_default(Self[K, V], K, V) -> V
 pub fn[K : Hash + Eq, V] IndexMap::shift_remove(Self[K, V], K) -> V?
 pub fn[K, V] IndexMap::shift_remove_index(Self[K, V], Int32) -> (K, V)?

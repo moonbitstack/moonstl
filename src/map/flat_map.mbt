@@ -94,6 +94,27 @@ pub fn[K : Compare, V] FlatMap::get(self : FlatMap[K, V], key : K) -> V? {
 }
 
 ///|
+/// The value under `key`; aborts when `key` is absent.
+#alias("_[_]")
+pub fn[K : Compare, V] FlatMap::at(self : FlatMap[K, V], key : K) -> V {
+  match self.get(key) {
+    Some(v) => v
+    None => abort("moonstl: FlatMap key not found")
+  }
+}
+
+///|
+/// Stores `value` under `key`, inserting the key in order.
+#alias("_[_]=_")
+pub fn[K : Compare, V] FlatMap::set_at(
+  self : FlatMap[K, V],
+  key : K,
+  value : V,
+) -> Unit {
+  ignore(self.set(key, value))
+}
+
+///|
 /// Whether `key` has an entry.
 pub fn[K : Compare, V] FlatMap::contains(self : FlatMap[K, V], key : K) -> Bool {
   self.index_of(key) is Ok(_)

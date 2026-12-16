@@ -54,6 +54,13 @@ pub fn[K : Hash + Eq, V] DefaultMap::get(
 }
 
 ///|
+/// The value under `key`, initializing via the factory on miss (`dmap[key]`).
+#alias("_[_]")
+pub fn[K : Hash + Eq, V] DefaultMap::at(self : DefaultMap[K, V], key : K) -> V {
+  self.get_or_init(key)
+}
+
+///|
 /// Stores `value` under `key` and returns what was there.
 pub fn[K : Hash + Eq, V] DefaultMap::set(
   self : DefaultMap[K, V],
@@ -61,6 +68,17 @@ pub fn[K : Hash + Eq, V] DefaultMap::set(
   value : V,
 ) -> V? {
   self.map.set(key, value)
+}
+
+///|
+/// Stores `value` under `key` (`dmap[key] = value`).
+#alias("_[_]=_")
+pub fn[K : Hash + Eq, V] DefaultMap::set_at(
+  self : DefaultMap[K, V],
+  key : K,
+  value : V,
+) -> Unit {
+  ignore(self.map.set(key, value))
 }
 
 ///|

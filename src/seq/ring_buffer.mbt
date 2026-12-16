@@ -232,6 +232,7 @@ pub fn[T] RingBuffer::get(self : RingBuffer[T], index : Int32) -> T? {
 ///|
 /// The element `index` positions from the front. Aborts when out of range, as
 /// an array index does.
+#alias("_[_]")
 pub fn[T] RingBuffer::at(self : RingBuffer[T], index : Int32) -> T {
   match self.get(index) {
     Some(value) => value
@@ -241,6 +242,7 @@ pub fn[T] RingBuffer::at(self : RingBuffer[T], index : Int32) -> T {
 
 ///|
 /// Replaces the element at `index`; aborts when out of range.
+#alias("_[_]=_")
 pub fn[T] RingBuffer::set(
   self : RingBuffer[T],
   index : Int32,
@@ -250,6 +252,39 @@ pub fn[T] RingBuffer::set(
     abort("RingBuffer::set: index \{index} is outside 0..\{self.len}")
   }
   self.slots[(self.head + index) % self.slots.length()] = value
+}
+
+///|
+/// Returns a clamped slice copy `buf[start:end]` as an `Array[T]`.
+#alias("_[_:_]")
+pub fn[T] RingBuffer::view(
+  self : RingBuffer[T],
+  start~ : Int32 = 0,
+  end? : Int32,
+) -> Array[T] {
+  let lo = if start < 0 {
+    0
+  } else if start > self.len {
+    self.len
+  } else {
+    start
+  }
+  let hi_raw = match end {
+    Some(e) => e
+    None => self.len
+  }
+  let hi = if hi_raw < lo {
+    lo
+  } else if hi_raw > self.len {
+    self.len
+  } else {
+    hi_raw
+  }
+  let out : Array[T] = []
+  for i = lo; i < hi; i = i + 1 {
+    out.push(self.at(i))
+  }
+  out
 }
 
 ///|

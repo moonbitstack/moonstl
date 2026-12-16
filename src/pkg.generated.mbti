@@ -119,6 +119,8 @@ pub using @text {type Kmp}
 
 pub using @tree {type LazySegmentTree}
 
+pub using @fn {type Lens}
+
 pub using @seq {type LinkedList}
 
 pub using @text {type Match}
@@ -136,6 +138,8 @@ pub using @iter {type MultiPeek}
 pub type MultiSet[K] = @map.MultiMap[K, Unit]
 
 pub using @text {type Opcode}
+
+pub using @fn {type OptionalLens}
 
 pub using @heap {type Order}
 

@@ -99,6 +99,7 @@ pub fn BitVec::get(self : BitVec, index : Int32) -> Bool? {
 
 ///|
 /// The bit at `index`; aborts past the last bit, as an array does.
+#alias("_[_]")
 pub fn BitVec::at(self : BitVec, index : Int32) -> Bool {
   match self.get(index) {
     Some(value) => value
@@ -109,6 +110,7 @@ pub fn BitVec::at(self : BitVec, index : Int32) -> Bool {
 ///|
 /// Sets a bit that is already inside the length. Growing is `resize`, so a
 /// write cannot silently change how long the vector is.
+#alias("_[_]=_")
 pub fn BitVec::set(self : BitVec, index : Int32, value : Bool) -> Unit {
   if index < 0 || index >= self.bits {
     abort("moonstl: a bit index outside the vector")

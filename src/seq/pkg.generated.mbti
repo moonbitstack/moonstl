@@ -19,6 +19,7 @@ pub struct Arena[T] {
 pub fn[T] Arena::alloc(Self[T], T) -> ArenaId[T]
 pub fn[T] Arena::alloc_with(Self[T], (ArenaId[T]) -> T) -> ArenaId[T]
 pub fn[T] Arena::as_view(Self[T]) -> ArrayView[T]
+#alias("_[_]")
 pub fn[T] Arena::at(Self[T], ArenaId[T]) -> T
 pub fn[T] Arena::clear(Self[T]) -> Unit
 pub fn[T] Arena::contains(Self[T], ArenaId[T]) -> Bool
@@ -39,6 +40,8 @@ pub fn[T] Arena::new(capacity? : Int32) -> Self[T]
 pub fn[T : Eq] Arena::not_equal(Self[T], Self[T]) -> Bool
 pub fn[T : Show] Arena::output(Self[T], &Logger) -> Unit
 pub fn[T] Arena::set(Self[T], ArenaId[T], T) -> Bool
+#alias("_[_]=_")
+pub fn[T] Arena::set_at(Self[T], ArenaId[T], T) -> Unit
 pub fn[T] Arena::step_fold(Self[T], (T) -> Bool) -> Unit
 pub fn[T] Arena::steps(Self[T]) -> @spec.StepFold[T]
 pub fn[T] Arena::to_array(Self[T]) -> Array[T]
@@ -110,6 +113,7 @@ pub struct BitVec {
   words : Array[UInt64]
   mut bits : Int32
 }
+#alias("_[_]")
 pub fn BitVec::at(Self, Int32) -> Bool
 pub fn BitVec::blocks(Self) -> ArrayView[UInt64]
 pub fn BitVec::clear(Self) -> Unit
@@ -126,6 +130,7 @@ pub fn BitVec::output(Self, &Logger) -> Unit
 pub fn BitVec::pop(Self) -> Bool?
 pub fn BitVec::push(Self, Bool) -> Unit
 pub fn BitVec::resize(Self, Int32) -> Unit
+#alias("_[_]=_")
 pub fn BitVec::set(Self, Int32, Bool) -> Unit
 pub fn BitVec::step_fold(Self, (Bool) -> Bool) -> Unit
 pub fn BitVec::steps(Self) -> @spec.StepFold[Bool]
@@ -141,6 +146,7 @@ pub struct DenseSlotMap[T] {
   free : Array[Int32]
   mut len : Int32
 }
+#alias("_[_]")
 pub fn[T] DenseSlotMap::at(Self[T], SlotKey[T]) -> T
 pub fn[T] DenseSlotMap::capacity(Self[T]) -> Int32
 pub fn[T] DenseSlotMap::clear(Self[T]) -> Unit
@@ -156,6 +162,8 @@ pub fn[T] DenseSlotMap::length(Self[T]) -> Int32
 pub fn[T] DenseSlotMap::new(capacity? : Int32) -> Self[T]
 pub fn[T] DenseSlotMap::remove(Self[T], SlotKey[T]) -> T?
 pub fn[T] DenseSlotMap::set(Self[T], SlotKey[T], T) -> Bool
+#alias("_[_]=_")
+pub fn[T] DenseSlotMap::set_at(Self[T], SlotKey[T], T) -> Unit
 pub fn[T] DenseSlotMap::step_fold(Self[T], (T) -> Bool) -> Unit
 pub fn[T] DenseSlotMap::steps(Self[T]) -> @spec.StepFold[T]
 pub fn[T] DenseSlotMap::to_array(Self[T]) -> Array[T]
@@ -164,6 +172,7 @@ pub struct GapBuffer[T] {
   before : Array[T]
   after : Array[T]
 }
+#alias("_[_]")
 pub fn[T] GapBuffer::at(Self[T], Int32) -> T
 pub fn[T] GapBuffer::clear(Self[T]) -> Unit
 pub fn[T] GapBuffer::copy(Self[T]) -> Self[T]
@@ -177,9 +186,13 @@ pub fn[T] GapBuffer::move_gap_to(Self[T], Int32) -> Unit
 pub fn[T] GapBuffer::new(capacity? : Int32) -> Self[T]
 pub fn[T] GapBuffer::remove(Self[T], Int32) -> T?
 pub fn[T] GapBuffer::set(Self[T], Int32, T) -> Bool
+#alias("_[_]=_")
+pub fn[T] GapBuffer::set_at(Self[T], Int32, T) -> Unit
 pub fn[T] GapBuffer::step_fold(Self[T], (T) -> Bool) -> Unit
 pub fn[T] GapBuffer::steps(Self[T]) -> @spec.StepFold[T]
 pub fn[T] GapBuffer::to_array(Self[T]) -> Array[T]
+#alias("_[_:_]")
+pub fn[T] GapBuffer::view(Self[T], start? : Int32, end? : Int32) -> Array[T]
 
 pub struct LinkedList[T] {
   mut head : LinkedListNode[T]?
@@ -234,6 +247,7 @@ pub struct RingBuffer[T] {
   overflow : Overflow
 }
 pub fn[T] RingBuffer::as_views(Self[T]) -> (ArrayView[T], ArrayView[T])
+#alias("_[_]")
 pub fn[T] RingBuffer::at(Self[T], Int32) -> T
 pub fn[T] RingBuffer::back(Self[T]) -> T?
 pub fn[T] RingBuffer::capacity(Self[T]) -> Int32
@@ -261,12 +275,15 @@ pub fn[T] RingBuffer::push_back(Self[T], T) -> T?
 pub fn[T] RingBuffer::push_front(Self[T], T) -> T?
 pub fn[T] RingBuffer::resize_capacity(Self[T], capacity~ : Int32) -> Unit raise @spec.Refused
 pub fn[T] RingBuffer::rev_iter(Self[T]) -> Iter[T]
+#alias("_[_]=_")
 pub fn[T] RingBuffer::set(Self[T], Int32, T) -> Unit
 pub fn[T] RingBuffer::step_fold(Self[T], (T) -> Bool) -> Unit
 pub fn[T] RingBuffer::steps(Self[T]) -> @spec.StepFold[T]
 pub fn[T] RingBuffer::to_array(Self[T]) -> Array[T]
 pub fn[T : @debug.Debug] RingBuffer::to_repr(Self[T]) -> @debug.Repr
 pub fn[T : Show] RingBuffer::to_string(Self[T]) -> String
+#alias("_[_:_]")
+pub fn[T] RingBuffer::view(Self[T], start? : Int32, end? : Int32) -> Array[T]
 pub impl[T : Eq] Eq for RingBuffer[T]
 pub impl[T : Hash] Hash for RingBuffer[T]
 pub impl[T : Show] Show for RingBuffer[T]
@@ -276,6 +293,7 @@ pub struct SecondaryMap[T] {
   values : Array[T?]
   mut slots : Int32
 }
+#alias("_[_]")
 pub fn[T] SecondaryMap::at(Self[T], SlotKey[T]) -> T
 pub fn[T] SecondaryMap::clear(Self[T]) -> Unit
 pub fn[T] SecondaryMap::contains(Self[T], SlotKey[T]) -> Bool
@@ -288,12 +306,15 @@ pub fn[T] SecondaryMap::new() -> Self[T]
 pub fn[T] SecondaryMap::remove(Self[T], SlotKey[T]) -> T?
 pub fn[T] SecondaryMap::resize(Self[T], slots~ : Int32) -> Unit raise @spec.Refused
 pub fn[T] SecondaryMap::set(Self[T], SlotKey[T], T) -> Unit raise @spec.Refused
+#alias("_[_]=_")
+pub fn[T] SecondaryMap::set_at(Self[T], SlotKey[T], T) -> Unit
 
 pub struct Slab[T] {
   values : Array[T?]
   free : Array[Int32]
   mut len : Int32
 }
+#alias("_[_]")
 pub fn[T] Slab::at(Self[T], Int32) -> T
 pub fn[T] Slab::capacity(Self[T]) -> Int32
 pub fn[T] Slab::clear(Self[T]) -> Unit
@@ -308,6 +329,8 @@ pub fn[T] Slab::length(Self[T]) -> Int32
 pub fn[T] Slab::new(capacity? : Int32) -> Self[T]
 pub fn[T] Slab::remove(Self[T], Int32) -> T?
 pub fn[T] Slab::set(Self[T], Int32, T) -> Bool
+#alias("_[_]=_")
+pub fn[T] Slab::set_at(Self[T], Int32, T) -> Unit
 pub fn[T] Slab::step_fold(Self[T], (T) -> Bool) -> Unit
 pub fn[T] Slab::steps(Self[T]) -> @spec.StepFold[T]
 
@@ -335,6 +358,7 @@ pub struct SlotMap[T] {
   free : Array[Int32]
   mut len : Int32
 }
+#alias("_[_]")
 pub fn[T] SlotMap::at(Self[T], SlotKey[T]) -> T
 pub fn[T] SlotMap::capacity(Self[T]) -> Int32
 pub fn[T] SlotMap::clear(Self[T]) -> Unit
@@ -351,6 +375,8 @@ pub fn[T] SlotMap::new(capacity? : Int32) -> Self[T]
 pub fn[T] SlotMap::remove(Self[T], SlotKey[T]) -> T?
 pub fn[T] SlotMap::retain(Self[T], (SlotKey[T], T) -> Bool) -> Unit
 pub fn[T] SlotMap::set(Self[T], SlotKey[T], T) -> Bool
+#alias("_[_]=_")
+pub fn[T] SlotMap::set_at(Self[T], SlotKey[T], T) -> Unit
 pub fn[T] SlotMap::step_fold(Self[T], (T) -> Bool) -> Unit
 pub fn[T] SlotMap::steps(Self[T]) -> @spec.StepFold[T]
 

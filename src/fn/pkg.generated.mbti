@@ -68,6 +68,15 @@ pub fn[A, B, C] uncurry((A) -> (B) -> C) -> (A, B) -> C
 // Errors
 
 // Types and methods
+pub struct Lens[S, A] {
+  // private fields
+}
+pub fn[S, A, B] Lens::compose(Self[S, A], Self[A, B]) -> Self[S, B]
+pub fn[S, A] Lens::get(Self[S, A], S) -> A
+pub fn[S, A] Lens::modify(Self[S, A], S, (A) -> A) -> S
+pub fn[S, A] Lens::new(get~ : (S) -> A, set~ : (S, A) -> S) -> Self[S, A]
+pub fn[S, A] Lens::set(Self[S, A], S, A) -> S
+
 #derive(Eq, @debug.Debug)
 pub(all) struct MemoStats {
   hits : Int32
@@ -88,6 +97,16 @@ pub fn[K, V] Memoized::len(Self[K, V]) -> Int32
 pub fn[K : Hash + Eq, V] Memoized::new((K) -> V) -> Self[K, V]
 pub fn[K : Hash + Eq, V] Memoized::new_lru(capacity~ : Int32, (K) -> V) -> Self[K, V] raise @spec.Refused
 pub fn[K, V] Memoized::stats(Self[K, V]) -> MemoStats
+
+pub struct OptionalLens[S, A] {
+  // private fields
+}
+pub fn[S, A, B] OptionalLens::compose(Self[S, A], Self[A, B]) -> Self[S, B]
+pub fn[S, A] OptionalLens::from_lens(Lens[S, A]) -> Self[S, A]
+pub fn[S, A] OptionalLens::get(Self[S, A], S) -> A?
+pub fn[S, A] OptionalLens::modify(Self[S, A], S, (A) -> A) -> S
+pub fn[S, A] OptionalLens::new(get~ : (S) -> A?, set~ : (S, A) -> S) -> Self[S, A]
+pub fn[S, A] OptionalLens::set(Self[S, A], S, A) -> S
 
 pub enum Trampoline[T] {
   Done(T)
