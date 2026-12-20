@@ -2,12 +2,12 @@
 """CI gate for the showcase site. It proves, without depending on the exact
 moon version that produced the committed module:
 
-  1. the API reference (site/api.json) is in sync with the package interfaces,
-     and the guide (site/guide.html) with its markdown — regenerate both and
+  1. the API reference (docs/api.json) is in sync with the package interfaces,
+     and the guide (docs/guide.html) with its markdown — regenerate both and
      require no diff;
   2. the bridge compiles to a wasm-gc module and that module exports the two
      functions the page calls (`run`, `names`);
-  3. the page itself works — serve site/, open it in a headless browser, and
+  3. the page itself works — serve docs/, open it in a headless browser, and
      require the page to report back that the module reached it and that the
      first specimen rendered the library's real answer.
 
@@ -17,9 +17,9 @@ waits for that call instead of guessing how long the browser needs, which is
 what a DOM dump after a virtual-time budget does — and which proved unreliable
 on slower machines.
 
-Run with:  python site/check.py
-It builds into the (gitignored) site/bridge/_build directory and never rewrites
-the committed site/moonstl.wasm, so it is safe on any moon version.
+Run with:  python docs/check.py
+It builds into the (gitignored) docs/bridge/_build directory and never rewrites
+the committed docs/moonstl.wasm, so it is safe on any moon version.
 """
 
 import http.server
@@ -77,7 +77,7 @@ def find_chrome():
 
 
 class ProbeHandler(http.server.SimpleHTTPRequestHandler):
-    """Serves site/ and records the page's readiness report."""
+    """Serves docs/ and records the page's readiness report."""
 
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(SITE), **kw)
@@ -184,7 +184,7 @@ def main():
     sh([sys.executable, str(ROOT / "scripts" / "gen_api.py")])
     sh([sys.executable, str(ROOT / "scripts" / "gen_guide.py")])
     diff = subprocess.run(
-        ["git", "diff", "--exit-code", "--", "site/api.json", "site/guide.html"], cwd=ROOT
+        ["git", "diff", "--exit-code", "--", "docs/api.json", "docs/guide.html"], cwd=ROOT
     )
     if diff.returncode != 0:
         fail(

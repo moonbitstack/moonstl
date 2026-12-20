@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turn site/guide.md into site/guide.html, in the shell the rest of the site uses.
+"""Turn docs/guide.md into docs/guide.html, in the shell the rest of the site uses.
 
 The guide's prose and code live in the markdown file, which is what
 `scripts/check_snippets.py` compiles; the page is generated from it so the two
@@ -12,8 +12,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "site" / "guide.md"
-OUT = ROOT / "site" / "guide.html"
+SRC = ROOT / "docs" / "guide.md"
+OUT = ROOT / "docs" / "guide.html"
 
 NAV = [
     ("Workbench", "index.html#workbench"),

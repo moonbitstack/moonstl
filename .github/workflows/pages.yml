@@ -4,7 +4,7 @@ name: Pages
 # The site is rebuilt from source on every push to master, so the live page
 # always reflects the current library: the API reference is regenerated from
 # the package interfaces and the WebAssembly module is recompiled from
-# site/bridge with the wasm-gc backend. The build is gated on site/check.py
+# docs/bridge with the wasm-gc backend. The build is gated on docs/check.py
 # (reference in sync, module compiles and exports run/names, and the page runs
 # it in a headless browser) before anything is published.
 on:
@@ -33,17 +33,17 @@ jobs:
       - name: rebuild the site from source
         # build.py runs `moon update` in the bridge workspace first, so a fresh
         # checkout resolves moonjson / moonseed before compiling.
-        # regenerates site/api.json from the interfaces, compiles site/bridge to
-        # site/moonstl.wasm with the wasm-gc backend, and puts it next to the page.
-        run: python site/build.py
+        # regenerates docs/api.json from the interfaces, compiles docs/bridge to
+        # docs/moonstl.wasm with the wasm-gc backend, and puts it next to the page.
+        run: python docs/build.py
 
       - name: the site is in sync and runs
-        run: python site/check.py
+        run: python docs/check.py
 
       - name: stage the public files
         run: |
           mkdir -p dist
-          cp site/index.html site/guide.html site/style.css site/moonstl.wasm site/api.json dist/
+          cp docs/index.html docs/guide.html docs/style.css docs/moonstl.wasm docs/api.json dist/
           touch dist/.nojekyll
           ls -la dist
 

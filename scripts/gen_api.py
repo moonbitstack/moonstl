@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Parse moonstl's `pkg.generated.mbti` interface files into site/api.json.
+"""Parse moonstl's `pkg.generated.mbti` interface files into docs/api.json.
 
 The .mbti files are produced by `moon info` and reflect the public surface of
 each package exactly. Reading them (rather than hand-writing the docs) keeps
@@ -16,7 +16,7 @@ import re
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parent.parent / "src"
-OUT = Path(__file__).resolve().parent.parent / "site" / "api.json"
+OUT = Path(__file__).resolve().parent.parent / "docs" / "api.json"
 MOD = Path(__file__).resolve().parent.parent / "moon.mod"
 VERSION = re.compile(r'^version\s*=\s*"([^"]+)"', re.M)
 

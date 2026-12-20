@@ -2,11 +2,11 @@
 """Build the moonstl showcase site.
 
 Steps:
-  1. regenerate site/api.json from the package interfaces (scripts/gen_api.py)
+  1. regenerate docs/api.json from the package interfaces (scripts/gen_api.py)
   2. compile the browser bridge in a temporary workspace to WebAssembly (wasm-gc)
-  3. copy that module to site/moonstl.wasm, where the page instantiates it
+  3. copy that module to docs/moonstl.wasm, where the page instantiates it
 
-The site is then served statically (e.g. `python -m http.server` from site/).
+The site is then served statically (e.g. `python -m http.server` from docs/).
 Running this after any library change keeps the demos and the API reference in
 step with the code.
 """
@@ -18,7 +18,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SITE = ROOT / "site"
+SITE = ROOT / "docs"
 BRIDGE = SITE / "bridge"
 WASM_DST = SITE / "moonstl.wasm"
 
@@ -68,7 +68,7 @@ def main():
 
     print(
         "site ready: %s  (%d KB wasm-gc module, %s api.json)"
-        % (SITE, WASM_DST.stat().st_size // 1024, "site/api.json")
+        % (SITE, WASM_DST.stat().st_size // 1024, "docs/api.json")
     )
 
 
