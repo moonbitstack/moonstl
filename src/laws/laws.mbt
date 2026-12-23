@@ -23,6 +23,6 @@ pub fn law_midpoint_in_range(
   proof_require: lo >= 0 && hi >= lo && hi < 1000000,
   proof_ensure: res => res == true,
 } {
-  let mid = lo + ((hi - lo) >> 1)
+  let mid = lo + (hi - lo) / 2
   mid >= lo && mid <= hi
 }
