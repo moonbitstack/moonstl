@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moonstl/spec"
 
 import {
@@ -53,9 +53,7 @@ pub struct Reducer[Acc, T] {
 pub fn[M : Monoid] Reducer::from_monoid() -> Self[M, M]
 pub fn[Acc, T] Reducer::new(init~ : () -> Acc, step~ : (Acc, T) -> StepResult[Acc], finish? : (Acc) -> Acc) -> Self[Acc, T]
 
-pub struct StepFold[T] {
-  // private fields
-}
+type StepFold[T]
 pub fn[T] StepFold::from_array(Array[T]) -> Self[T]
 pub fn[T] StepFold::from_iter(Iter[T]) -> Self[T]
 pub fn[T] StepFold::from_view(ArrayView[T]) -> Self[T]
@@ -73,9 +71,7 @@ pub fn[S : Eq] StepResult::not_equal(Self[S], Self[S]) -> Bool
 pub fn[S : @debug.Debug] StepResult::to_repr(Self[S]) -> @debug.Repr
 pub fn[S] StepResult::value(Self[S]) -> S
 
-pub struct Transducer[A, B] {
-  // private fields
-}
+type Transducer[A, B]
 pub fn[A, M, B] Transducer::and_then(Self[A, M], Self[M, B]) -> Self[A, B]
 pub fn[T] Transducer::dedup_by((T, T) -> Bool) -> Self[T, T]
 pub fn[T] Transducer::drop_while((T) -> Bool) -> Self[T, T]

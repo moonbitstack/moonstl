@@ -3,9 +3,9 @@
 
 ///|
 /// Composable typed property descriptor (`__get__` / `__set__` without runtime reflection).
-pub struct Lens[S, A] {
-  priv getter : (S) -> A
-  priv setter : (S, A) -> S
+struct Lens[S, A] {
+  getter : (S) -> A
+  setter : (S, A) -> S
 }
 
 ///|
@@ -41,9 +41,9 @@ pub fn[S, A, B] Lens::compose(
 
 ///|
 /// Composable partial property descriptor for optional fields (`__get__` / `__set__`).
-pub struct OptionalLens[S, A] {
-  priv getter : (S) -> A?
-  priv setter : (S, A) -> S
+struct OptionalLens[S, A] {
+  getter : (S) -> A?
+  setter : (S, A) -> S
 }
 
 ///|

@@ -54,7 +54,7 @@ DOC_SRC_FN = re.compile(
     r"^pub(?:\(all\))? fn(?:\[[^\]]*\])?\s+([A-Za-z0-9_]+)(?:::([A-Za-z0-9_]+))?"
 )
 DOC_SRC_TYPE = re.compile(
-    r"^pub(?:\(all|open\))? (struct|enum|suberror|trait|type|let|const)\s+([A-Za-z0-9_]+)"
+    r"^(?:pub(?:\(all|open\))?\s+)?(struct|enum|suberror|trait|type|let|const)\s+([A-Za-z0-9_]+)"
 )
 
 # Methods a trait implementation contributes have no `///` of their own; the

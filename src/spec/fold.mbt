@@ -33,8 +33,8 @@ pub fn[S] StepResult::is_stopped(self : StepResult[S]) -> Bool {
 /// Horizontal push-traversal protocol shared across containers, lazy sequences,
 /// and transducers. Returning `false` from the visitor callback halts the
 /// traversal immediately.
-pub struct StepFold[T] {
-  priv run : ((T) -> Bool) -> Unit
+struct StepFold[T] {
+  run : ((T) -> Bool) -> Unit
 }
 
 ///|
@@ -215,8 +215,8 @@ pub fn[M : Monoid] Reducer::from_monoid() -> Reducer[M, M] {
 /// Single-pass, zero-intermediate-allocation composable stream transformation.
 /// Stateful stages allocate fresh state per `transduce` execution, so a single
 /// `Transducer` value can be reused safely across multiple runs.
-pub struct Transducer[A, B] {
-  priv run : ((B) -> Bool) -> (A) -> Bool
+struct Transducer[A, B] {
+  run : ((B) -> Bool) -> (A) -> Bool
 }
 
 ///|

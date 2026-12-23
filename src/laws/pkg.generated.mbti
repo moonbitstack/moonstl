@@ -1,0 +1,15 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moonstl/laws"
+
+// Values
+pub fn law_midpoint_in_range(Int32, Int32) -> Bool
+
+pub fn law_ring_index_bounds(Int32, Int32) -> Bool
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

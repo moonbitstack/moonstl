@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moonstl/fn"
 
 import {
@@ -68,9 +68,7 @@ pub fn[A, B, C] uncurry((A) -> (B) -> C) -> (A, B) -> C
 // Errors
 
 // Types and methods
-pub struct Lens[S, A] {
-  // private fields
-}
+type Lens[S, A]
 pub fn[S, A, B] Lens::compose(Self[S, A], Self[A, B]) -> Self[S, B]
 pub fn[S, A] Lens::get(Self[S, A], S) -> A
 pub fn[S, A] Lens::modify(Self[S, A], S, (A) -> A) -> S
@@ -88,9 +86,7 @@ pub fn MemoStats::equal(Self, Self) -> Bool
 pub fn MemoStats::not_equal(Self, Self) -> Bool
 pub fn MemoStats::to_repr(Self) -> @debug.Repr
 
-pub struct Memoized[K, V] {
-  // private fields
-}
+type Memoized[K, V]
 pub fn[K : Hash + Eq, V] Memoized::call(Self[K, V], K) -> V
 pub fn[K, V] Memoized::clear(Self[K, V]) -> Unit
 pub fn[K, V] Memoized::len(Self[K, V]) -> Int32
@@ -98,9 +94,7 @@ pub fn[K : Hash + Eq, V] Memoized::new((K) -> V) -> Self[K, V]
 pub fn[K : Hash + Eq, V] Memoized::new_lru(capacity~ : Int32, (K) -> V) -> Self[K, V] raise @spec.Refused
 pub fn[K, V] Memoized::stats(Self[K, V]) -> MemoStats
 
-pub struct OptionalLens[S, A] {
-  // private fields
-}
+type OptionalLens[S, A]
 pub fn[S, A, B] OptionalLens::compose(Self[S, A], Self[A, B]) -> Self[S, B]
 pub fn[S, A] OptionalLens::from_lens(Lens[S, A]) -> Self[S, A]
 pub fn[S, A] OptionalLens::get(Self[S, A], S) -> A?

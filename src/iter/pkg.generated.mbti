@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moonstl/iter"
 
 import {
@@ -102,25 +102,19 @@ pub fn[T] CombinationsWithReplacement::next(Self[T]) -> Array[T]?
 pub fn[T] CombinationsWithReplacement::step_fold(Self[T], (Array[T]) -> Bool) -> Unit
 pub fn[T] CombinationsWithReplacement::steps(Self[T]) -> @spec.StepFold[Array[T]]
 
-pub struct Gen[T] {
-  // private fields
-}
+type Gen[T]
 pub fn[T] Gen::is_done(Self[T]) -> Bool
 pub fn[T] Gen::iter(Self[T]) -> Iter[T]
 pub fn[T] Gen::make(async (Yielder[T]) -> Unit) -> Iter[T]
 pub fn[T] Gen::new(async (Yielder[T]) -> Unit) -> Self[T]
 pub fn[T] Gen::next(Self[T]) -> T?
 
-pub struct Gen2[In, Yield, Ret] {
-  // private fields
-}
+type Gen2[In, Yield, Ret]
 pub fn[In, Yield, Ret] Gen2::is_done(Self[In, Yield, Ret]) -> Bool
 pub fn[In, Yield, Ret] Gen2::make(async (Gen2Ctx[In, Yield], In) -> Ret noraise) -> Self[In, Yield, Ret]
 pub fn[In, Yield, Ret] Gen2::send(Self[In, Yield, Ret], In) -> GenStep[Yield, Ret]
 
-pub struct Gen2Ctx[In, Yield] {
-  // private fields
-}
+type Gen2Ctx[In, Yield]
 pub async fn[In, Yield] Gen2Ctx::yield_(Self[In, Yield], Yield) -> In noraise + nocancel
 
 #derive(Eq, @debug.Debug)
@@ -143,9 +137,7 @@ pub fn GrayCode::next(Self) -> Array[Bool]?
 pub fn GrayCode::step_fold(Self, (Array[Bool]) -> Bool) -> Unit
 pub fn GrayCode::steps(Self) -> @spec.StepFold[Array[Bool]]
 
-pub struct MultiPeek[T] {
-  // private fields
-}
+type MultiPeek[T]
 pub fn[T] MultiPeek::iter(Self[T]) -> Iter[T]
 pub fn[T] MultiPeek::new(Iter[T]) -> Self[T]
 pub fn[T] MultiPeek::next(Self[T]) -> T?
@@ -154,9 +146,7 @@ pub fn[T] MultiPeek::reset_peek(Self[T]) -> Unit
 pub fn[T] MultiPeek::step_fold(Self[T], (T) -> Bool) -> Unit
 pub fn[T] MultiPeek::steps(Self[T]) -> @spec.StepFold[T]
 
-pub struct Peekable[T] {
-  // private fields
-}
+type Peekable[T]
 pub fn[T] Peekable::iter(Self[T]) -> Iter[T]
 pub fn[T] Peekable::new(Iter[T]) -> Self[T]
 pub fn[T] Peekable::next(Self[T]) -> T?
@@ -214,9 +204,7 @@ pub fn[T] Product::next(Self[T]) -> Array[T]?
 pub fn[T] Product::step_fold(Self[T], (Array[T]) -> Bool) -> Unit
 pub fn[T] Product::steps(Self[T]) -> @spec.StepFold[Array[T]]
 
-pub struct Yielder[T] {
-  // private fields
-}
+type Yielder[T]
 pub async fn[T] Yielder::yield_(Self[T], T) -> Unit noraise + nocancel
 
 // Type aliases

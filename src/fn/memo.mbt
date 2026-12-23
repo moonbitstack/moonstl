@@ -24,17 +24,17 @@ priv struct LruNode[K, V] {
 
 ///|
 /// Bounded or unbounded memoizing wrapper with O(1) LRU eviction.
-pub struct Memoized[K, V] {
-  priv compute : (K) -> V
-  priv capacity : Int32
-  priv index : Map[K, Int32]
-  priv nodes : Array[LruNode[K, V]]
-  priv free_slots : Array[Int32]
-  priv mut head : Int32
-  priv mut tail : Int32
-  priv mut count : Int32
-  priv mut hits : Int32
-  priv mut misses : Int32
+struct Memoized[K, V] {
+  compute : (K) -> V
+  capacity : Int32
+  index : Map[K, Int32]
+  nodes : Array[LruNode[K, V]]
+  free_slots : Array[Int32]
+  mut head : Int32
+  mut tail : Int32
+  mut count : Int32
+  mut hits : Int32
+  mut misses : Int32
 }
 
 ///|

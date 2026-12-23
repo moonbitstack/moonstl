@@ -1,9 +1,9 @@
 ///|
 /// Single-element O(1) lookahead wrapper around an `Iter[T]`.
-pub struct Peekable[T] {
-  priv it : Iter[T]
-  priv mut peeked : T?
-  priv mut has_peeked : Bool
+struct Peekable[T] {
+  it : Iter[T]
+  mut peeked : T?
+  mut has_peeked : Bool
 }
 
 ///|
@@ -60,12 +60,12 @@ pub fn[T] Peekable::iter(self : Peekable[T]) -> Iter[T] {
 /// Arbitrary-depth lookahead cursor around an `Iter[T]`.
 /// `peek()` advances an internal lookahead cursor; `reset_peek()` rewinds it;
 /// `next()` consumes the head element and resets the lookahead cursor.
-pub struct MultiPeek[T] {
-  priv it : Iter[T]
-  priv buf : Array[T]
-  priv mut head : Int32
-  priv mut peek_cursor : Int32
-  priv mut exhausted : Bool
+struct MultiPeek[T] {
+  it : Iter[T]
+  buf : Array[T]
+  mut head : Int32
+  mut peek_cursor : Int32
+  mut exhausted : Bool
 }
 
 ///|

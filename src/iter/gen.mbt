@@ -12,10 +12,10 @@ async fn[X] capture_cancellation(
 
 ///|
 /// Yield handle passed into `Gen::new` / `Gen::make` synchronous generators.
-pub struct Yielder[T] {
-  priv mut resume_cb : ((Unit) -> Unit)?
-  priv mut next_val : T?
-  priv mut finished : Bool
+struct Yielder[T] {
+  mut resume_cb : ((Unit) -> Unit)?
+  mut next_val : T?
+  mut finished : Bool
 }
 
 ///|
@@ -31,10 +31,10 @@ pub async fn[T] Yielder::yield_(
 ///|
 /// Zero-thread, 4-target synchronous generator backed by MoonBit's
 /// `%async.suspend` / `%async.run` compiler intrinsics.
-pub struct Gen[T] {
-  priv state : Yielder[T]
-  priv body : async (Yielder[T]) -> Unit
-  priv mut started : Bool
+struct Gen[T] {
+  state : Yielder[T]
+  body : async (Yielder[T]) -> Unit
+  mut started : Bool
 }
 
 ///|
@@ -132,9 +132,9 @@ pub extend GenStep with Debug::{to_repr}
 ///|
 /// Bidirectional yield handle for `Gen2`: `yield_(v)` emits `v` and suspends
 /// until the caller resumes with `send(input)`, returning `input`.
-pub struct Gen2Ctx[In, Yield] {
-  priv mut resume_cb : ((In) -> Unit)?
-  priv mut yielded : Yield?
+struct Gen2Ctx[In, Yield] {
+  mut resume_cb : ((In) -> Unit)?
+  mut yielded : Yield?
 }
 
 ///|
@@ -151,12 +151,12 @@ pub async fn[In, Yield] Gen2Ctx::yield_(
 ///|
 /// Bidirectional synchronous coroutine generator (`In` sent in on resume,
 /// `Yield` emitted at each `yield_`, `Ret` returned on completion).
-pub struct Gen2[In, Yield, Ret] {
-  priv ctx : Gen2Ctx[In, Yield]
-  priv body : async (Gen2Ctx[In, Yield], In) -> Ret noraise
-  priv mut started : Bool
-  priv mut finished : Bool
-  priv mut final_ret : Ret?
+struct Gen2[In, Yield, Ret] {
+  ctx : Gen2Ctx[In, Yield]
+  body : async (Gen2Ctx[In, Yield], In) -> Ret noraise
+  mut started : Bool
+  mut finished : Bool
+  mut final_ret : Ret?
 }
 
 ///|

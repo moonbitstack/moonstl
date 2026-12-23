@@ -1,6 +1,6 @@
 name = "moonbitstack/moonstl"
 
-version = "0.6.1"
+version = "0.7.0"
 
 readme = "README.md"
 
@@ -14,7 +14,9 @@ keywords = [
   "collections",
   "containers",
   "stl",
-  "moonbit",
+  "indexmap",
+  "petgraph",
+  "std-collections",
   "index-map",
   "index-set",
   "multimap",
@@ -74,7 +76,7 @@ description = "Data structures and algorithms the MoonBit core library leaves ou
 source = "src"
 
 import {
-  "moonbitstack/moonast@0.3.3",
+  "moonbitstack/moonast@0.4.0",
   "moonbitlang/parser@0.4.9",
   "moonbitlang/async@0.22.11",
 }

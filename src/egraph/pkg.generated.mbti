@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moonstl/egraph"
 
 import {
@@ -30,9 +30,7 @@ pub fn EClassId::to_repr(Self) -> @debug.Repr
 pub fn EClassId::to_string(Self) -> String
 pub impl Show for EClassId
 
-pub struct EGraph[Op] {
-  // private fields
-}
+type EGraph[Op]
 pub fn[Op : Eq + Hash] EGraph::add(Self[Op], ENode[Op]) -> EClassId
 pub fn[Op : Eq + Hash] EGraph::add_expr(Self[Op], RecExpr[Op]) -> EClassId
 pub fn[Op] EGraph::class_count(Self[Op]) -> Int32

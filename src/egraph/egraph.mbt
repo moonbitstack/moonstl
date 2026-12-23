@@ -234,12 +234,12 @@ priv struct EClassData[Op] {
 ///|
 /// An equivalence graph supporting hash-consed insertion, congruence-closure
 /// rebuilding, batched e-matching rewrites, and monotone cycle-safe extraction.
-pub struct EGraph[Op] {
-  priv dsu : @tree.DisjointSet
-  priv hashcons : Map[ENode[Op], EClassId]
-  priv class_data : @seq.Arena[EClassData[Op]]
-  priv pending : Array[EClassId]
-  priv dirty : Array[Int32]
+struct EGraph[Op] {
+  dsu : @tree.DisjointSet
+  hashcons : Map[ENode[Op], EClassId]
+  class_data : @seq.Arena[EClassData[Op]]
+  pending : Array[EClassId]
+  dirty : Array[Int32]
 }
 
 ///|
