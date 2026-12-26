@@ -3,6 +3,7 @@ package "moonbitstack/moonstl/spec"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitstack/moonknob",
 }
 
 // Values
@@ -14,7 +15,15 @@ pub fn hash_seed_from(BytesView) -> Int32
 
 pub fn hash_seed_is_random() -> Bool
 
+pub fn knob_merge(wins? : @moonknob.Wins) -> @moonknob.Merge
+
+pub fn[T : Eq] knob_pick(@moonknob.Merge, String, T, T?) -> T
+
+pub fn[T : @moonknob.Mergeable] merge_options(T, T, wins? : @moonknob.Wins, prefix? : String) -> T
+
 pub fn[M : Monoid] reduce_with(StepFold[M]) -> M
+
+pub fn[T : @moonknob.Mergeable] resolve_options(T, config? : T, flat? : T, wins? : @moonknob.Wins, prefix? : String) -> T
 
 pub fn[A, B, Acc] transduce(StepFold[A], Transducer[A, B], Reducer[Acc, B]) -> Acc
 
@@ -54,11 +63,19 @@ pub fn[M : Monoid] Reducer::from_monoid() -> Self[M, M]
 pub fn[Acc, T] Reducer::new(init~ : () -> Acc, step~ : (Acc, T) -> StepResult[Acc], finish? : (Acc) -> Acc) -> Self[Acc, T]
 
 type StepFold[T]
+pub fn[T] StepFold::all(Self[T], (T) -> Bool) -> Bool
+pub fn[T] StepFold::any(Self[T], (T) -> Bool) -> Bool
+pub fn[T] StepFold::count(Self[T]) -> Int32
+pub fn[T] StepFold::find(Self[T], (T) -> Bool) -> T?
 pub fn[T] StepFold::from_array(Array[T]) -> Self[T]
 pub fn[T] StepFold::from_iter(Iter[T]) -> Self[T]
 pub fn[T] StepFold::from_view(ArrayView[T]) -> Self[T]
 pub fn[T] StepFold::make(((T) -> Bool) -> Unit) -> Self[T]
+pub fn[M : Monoid] StepFold::reduce(Self[M]) -> M
 pub fn[T] StepFold::step_fold(Self[T], (T) -> Bool) -> Unit
+pub fn[A, B, Acc] StepFold::transduce(Self[A], Transducer[A, B], Reducer[Acc, B]) -> Acc
+pub fn[A, B] StepFold::transduce_array(Self[A], Transducer[A, B]) -> Array[B]
+pub impl[T] Foldable for StepFold[T]
 
 #derive(Eq, @debug.Debug)
 pub(all) enum StepResult[S] {
@@ -76,18 +93,42 @@ pub fn[A, M, B] Transducer::and_then(Self[A, M], Self[M, B]) -> Self[A, B]
 pub fn[T] Transducer::dedup_by((T, T) -> Bool) -> Self[T, T]
 pub fn[T] Transducer::drop_while((T) -> Bool) -> Self[T, T]
 pub fn[T] Transducer::dropping(Int32) -> Self[T, T]
+pub fn[T] Transducer::enumerating(start? : Int32) -> Self[T, (Int32, T)]
 pub fn[A, B] Transducer::filter_map((A) -> B?) -> Self[A, B]
 pub fn[T] Transducer::filtering((T) -> Bool) -> Self[T, T]
 pub fn[A, B] Transducer::flat_mapping((A) -> StepFold[B]) -> Self[A, B]
 pub fn[T] Transducer::identity() -> Self[T, T]
 pub fn[T] Transducer::inspect((T) -> Unit) -> Self[T, T]
+pub fn[T] Transducer::interposing(T) -> Self[T, T]
 pub fn[A, B] Transducer::mapping((A) -> B) -> Self[A, B]
+pub fn[T] Transducer::partitioning(Int32, include_partial? : Bool) -> Self[T, Array[T]]
 pub fn[T] Transducer::take_while((T) -> Bool) -> Self[T, T]
 pub fn[T] Transducer::taking(Int32) -> Self[T, T]
+pub fn[T] Transducer::windowing(Int32) -> Self[T, Array[T]]
 
 // Type aliases
+pub using @moonknob {type Merge}
+
+pub using @moonknob {type OnClash}
+
+pub using @moonknob {type Origin}
+
+pub using @moonknob {type Provenance}
+
+pub using @moonknob {type Wins}
+
+pub using @moonknob {trait Mergeable}
 
 // Traits
+pub(open) trait Foldable {
+  fn step_drive(Self, () -> Bool) -> Unit
+  fn step_count(Self) -> Int32 = _
+  fn step_is_empty(Self) -> Bool = _
+}
+pub impl[T] Foldable for Array[T]
+pub impl[T] Foldable for ArrayView[T]
+pub impl[T] Foldable for Iter[T]
+
 pub(open) trait Monoid {
   fn empty() -> Self
   fn combine(Self, Self) -> Self

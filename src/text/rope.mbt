@@ -1,10 +1,6 @@
-// Text storage: a rope of chunks with the offsets prefix-summed beside them.
-//
-// The chunks are a plain array rather than a balanced tree: an edit rebuilds the
-// prefix sums, which is O(chunks) rather than O(log n). What that buys is the
-// whole surface in one file and no rebalancing to get wrong. A document that is
-// edited a million times wants the tree; one that is read far more than it is
-// written does not notice the difference, because the chunk count stays small.
+///| Weight-balanced B-tree text rope with O(log N) insert, delete, split,
+/// concat, and four-coordinate indexing (UTF-16, Unicode chars, UTF-8 bytes,
+/// and line numbers).
 
 ///|
 /// A rope keeps its text in chunks and remembers where each chunk starts, so an
@@ -26,41 +22,55 @@ pub struct Rope {
   chunks : Array[String]
   /// `starts[i]` is the offset of chunk `i`; the last entry is the total.
   mut starts : Array[Int32]
+  priv mut root : RopeNode
 }
 
 ///|
 /// An empty rope.
 pub fn Rope::new() -> Rope {
-  { chunks: [], starts: [0], }
+  { chunks: [], starts: [0], root: RopeNode::empty(), }
 }
 
 ///|
-/// A rope holding `text` as one chunk.
+/// A rope holding `text` as a weight-balanced B-tree of bounded leaves.
 pub fn Rope::from_string(text : StringView) -> Rope {
-  let chunks : Array[String] = []
-  if text.length() > 0 {
-    chunks.push(text.to_owned())
-  }
-  { chunks, starts: [0, text.length()], }
+  { chunks: [], starts: [0], root: node_from_view(text), }
 }
 
 ///|
-/// Rebuilds the prefix sums after the chunk list changed.
-fn Rope::reindex(self : Rope) -> Unit {
-  let starts : Array[Int32] = []
-  let mut at = 0
-  for chunk in self.chunks {
-    starts.push(at)
-    at = at + chunk.length()
-  }
-  starts.push(at)
-  self.starts = starts
+fn Rope::from_node(root : RopeNode) -> Rope {
+  { chunks: [], starts: [0], root, }
 }
 
 ///|
-/// The total length in code units.
+/// The total length in UTF-16 code units, in O(1).
 pub fn Rope::length(self : Rope) -> Int32 {
-  self.starts[self.starts.length() - 1]
+  self.root.metrics().utf16
+}
+
+///|
+/// Alias for `length()`: total UTF-16 code units in O(1).
+pub fn Rope::utf16_length(self : Rope) -> Int32 {
+  self.root.metrics().utf16
+}
+
+///|
+/// Total UTF-8 byte length of the document, in O(1).
+pub fn Rope::byte_length(self : Rope) -> Int32 {
+  self.root.metrics().bytes
+}
+
+///|
+/// The number of characters rather than code units, which differs when the text
+/// carries surrogate pairs. Answered in O(1) from subtree summaries.
+pub fn Rope::char_length(self : Rope) -> Int32 {
+  self.root.metrics().chars
+}
+
+///|
+/// Current B-tree height (`0` for a single leaf).
+pub fn Rope::tree_height(self : Rope) -> Int32 {
+  self.root.height()
 }
 
 ///|
@@ -70,41 +80,11 @@ pub fn Rope::is_empty(self : Rope) -> Bool {
 }
 
 ///|
-/// The index of the chunk that holds the code unit at `offset`, which is the
-/// last chunk that starts at or before it.
-fn Rope::chunk_of(self : Rope, offset : Int32) -> Int32 {
-  let count = self.chunks.length()
-  if count == 0 {
-    return -1
-  }
-  let mut low = 0
-  let mut high = count - 1
-  while low < high {
-    let mid = (low + high + 1) / 2
-    if self.starts[mid] <= offset {
-      low = mid
-    } else {
-      high = mid - 1
-    }
-  }
-  low
-}
-
-///|
 /// The character at `offset`, or `None` when the offset is past the end. An
 /// offset in the middle of a surrogate pair yields the pair's low half, because
 /// the rope has no way to name half a character.
 pub fn Rope::char_at(self : Rope, offset : Int32) -> Char? {
-  if offset < 0 || offset >= self.length() {
-    return None
-  }
-  let at = self.chunk_of(offset)
-  if at < 0 {
-    return None
-  }
-  let inside = offset - self.starts[at]
-  let chunk = self.chunks[at]
-  chunk.get_char(inside)
+  node_char_at(self.root, offset)
 }
 
 ///|
@@ -120,73 +100,51 @@ pub fn Rope::slice(self : Rope, start~ : Int32, end~ : Int32) -> RopeView {
 }
 
 ///|
-/// Inserts text at `offset`, appending to the chunk that ends there so that
-/// typing at the same place does not shatter the document into one chunk per
-/// keystroke.
+/// Inserts text at `offset` in O(log N) via balanced B-tree split and concat.
 pub fn Rope::insert(self : Rope, offset : Int32, text : StringView) -> Unit {
   if text.length() == 0 {
     return
   }
-  let at = if offset <= 0 { 0 } else { self.chunk_of(offset) }
-  if self.chunks.length() == 0 {
-    self.chunks.push(text.to_owned())
-    self.reindex()
-    return
-  }
-  let inside = offset - self.starts[at]
-  let chunk = self.chunks[at]
-  let boundary = inside == 0 || splits_pair(chunk[:], inside)
-  if boundary && inside == 0 && at > 0 {
-    // The offset sits between two chunks: grow the one before it.
-    self.chunks[at - 1] = self.chunks[at - 1] + text.to_owned()
+  let pos = if offset < 0 {
+    0
+  } else if offset > self.length() {
+    self.length()
   } else {
-    let head = chunk[:inside].to_owned()
-    let tail = chunk[inside:].to_owned()
-    self.chunks[at] = head + text.to_owned() + tail
+    offset
   }
-  self.reindex()
+  let (left, right) = node_split_utf16(self.root, pos)
+  let middle = node_from_view(text)
+  self.root = node_concat(node_concat(left, middle), right)
 }
 
 ///|
 /// Adds `text` at the end; the same as inserting at `length`.
 pub fn Rope::append(self : Rope, text : StringView) -> Unit {
-  self.insert(self.length(), text)
+  if text.length() == 0 {
+    return
+  }
+  self.root = node_concat(self.root, node_from_view(text))
 }
 
 ///|
-/// Removes `[start, end)`.
+/// Returns a new rope formed by concatenating `self` and `other` in O(log N)
+/// with structural sharing.
+pub fn Rope::concat(self : Rope, other : Rope) -> Rope {
+  Rope::from_node(node_concat(self.root, other.root))
+}
+
+///|
+/// Removes `[start, end)` in O(log N).
 pub fn Rope::remove(self : Rope, start~ : Int32, end~ : Int32) -> Unit {
+  let len = self.length()
   let from = if start < 0 { 0 } else { start }
-  let to = if end > self.length() { self.length() } else { end }
+  let to = if end > len { len } else { end }
   if from >= to {
     return
   }
-  let first = self.chunk_of(from)
-  let last = self.chunk_of(to - 1)
-  let head = self.chunks[first][:from - self.starts[first]].to_owned()
-  let tail = self.chunks[last][to - self.starts[last]:].to_owned()
-  let replacement = head + tail
-  let kept : Array[String] = []
-  for i in 0..<first {
-    kept.push(self.chunks[i])
-  }
-  if replacement.length() > 0 {
-    kept.push(replacement)
-  }
-  let mut i = last + 1
-  while i < self.chunks.length() {
-    kept.push(self.chunks[i])
-    i = i + 1
-  }
-  if false {
-    let i = 0
-    kept.push(self.chunks[i])
-  }
-  self.chunks.clear()
-  for chunk in kept {
-    self.chunks.push(chunk)
-  }
-  self.reindex()
+  let (left, rest) = node_split_utf16(self.root, from)
+  let (_, right) = node_split_utf16(rest, to - from)
+  self.root = node_concat(left, right)
 }
 
 ///|
@@ -206,8 +164,10 @@ pub fn Rope::edit(
 /// The offsets at which each line starts, plus one past the end.
 pub fn Rope::line_starts(self : Rope) -> Array[Int32] {
   let out : Array[Int32] = [0]
+  let leaves : Array[String] = []
+  node_collect_leaves(self.root, leaves)
   let mut offset = 0
-  for chunk in self.chunks {
+  for chunk in leaves {
     for i in 0..<chunk.length() {
       if chunk.unsafe_get(i) == 0x000A {
         out.push(offset + i + 1)
@@ -219,70 +179,101 @@ pub fn Rope::line_starts(self : Rope) -> Array[Int32] {
 }
 
 ///|
-/// The number of lines, which is one more than the number of line breaks.
+/// The number of lines, which is one more than the number of line breaks, in O(1).
 pub fn Rope::line_count(self : Rope) -> Int32 {
-  self.line_starts().length()
+  self.root.metrics().lines + 1
 }
 
 ///|
-/// The line a code unit belongs to.
+/// The line a code unit belongs to, in O(log N).
 pub fn Rope::line_at(self : Rope, offset : Int32) -> Int32 {
-  let starts = self.line_starts()
-  let mut low = 0
-  let mut high = starts.length() - 1
-  while low < high {
-    let mid = (low + high + 1) / 2
-    if starts[mid] <= offset {
-      low = mid
-    } else {
-      high = mid - 1
-    }
-  }
-  low
+  node_utf16_to_coords(self.root, offset).2
 }
 
 ///|
-/// The offset a line starts at.
+/// The UTF-16 offset a line starts at, in O(log N).
 pub fn Rope::line_start(self : Rope, line : Int32) -> Int32 {
-  let starts = self.line_starts()
-  if line < 0 {
-    0
-  } else if line >= starts.length() {
-    self.length()
-  } else {
-    starts[line]
-  }
+  node_line_start_utf16(self.root, line)
 }
 
 ///|
-/// The number of characters rather than code units, which differs when the text
-/// carries surrogate pairs.
-pub fn Rope::char_length(self : Rope) -> Int32 {
-  let mut total = 0
-  for chunk in self.chunks {
-    total = total + chunk.iter().count()
-  }
-  total
+/// Converts a UTF-16 code-unit offset to a Unicode scalar char index in O(log N).
+pub fn Rope::utf16_to_char(self : Rope, offset : Int32) -> Int32 {
+  node_utf16_to_coords(self.root, offset).0
+}
+
+///|
+/// Converts a Unicode scalar char index to a UTF-16 code-unit offset in O(log N).
+pub fn Rope::char_to_utf16(self : Rope, char_index : Int32) -> Int32 {
+  node_char_to_utf16(self.root, char_index)
+}
+
+///|
+/// Converts a UTF-16 code-unit offset to a UTF-8 byte offset in O(log N).
+pub fn Rope::utf16_to_byte(self : Rope, offset : Int32) -> Int32 {
+  node_utf16_to_coords(self.root, offset).1
+}
+
+///|
+/// Converts a UTF-8 byte offset to a UTF-16 code-unit offset in O(log N).
+pub fn Rope::byte_to_utf16(self : Rope, byte_offset : Int32) -> Int32 {
+  node_byte_to_utf16(self.root, byte_offset)
+}
+
+///|
+/// Converts a UTF-8 byte offset to a Unicode scalar char index in O(log N).
+pub fn Rope::byte_to_char(self : Rope, byte_offset : Int32) -> Int32 {
+  let u16 = node_byte_to_utf16(self.root, byte_offset)
+  node_utf16_to_coords(self.root, u16).0
+}
+
+///|
+/// Converts a Unicode scalar char index to a UTF-8 byte offset in O(log N).
+pub fn Rope::char_to_byte(self : Rope, char_index : Int32) -> Int32 {
+  let u16 = node_char_to_utf16(self.root, char_index)
+  node_utf16_to_coords(self.root, u16).1
+}
+
+///|
+/// Converts a Unicode scalar char index to a 0-based line index in O(log N).
+pub fn Rope::char_to_line(self : Rope, char_index : Int32) -> Int32 {
+  let u16 = node_char_to_utf16(self.root, char_index)
+  node_utf16_to_coords(self.root, u16).2
+}
+
+///|
+/// Converts a 0-based line index to its starting Unicode char index in O(log N).
+pub fn Rope::line_to_char(self : Rope, line : Int32) -> Int32 {
+  let u16 = node_line_start_utf16(self.root, line)
+  node_utf16_to_coords(self.root, u16).0
+}
+
+///|
+/// Returns `(line, char_column)` for UTF-16 `offset` in O(log N).
+pub fn Rope::line_col_of(self : Rope, offset : Int32) -> (Int32, Int32) {
+  let (ch, _, line) = node_utf16_to_coords(self.root, offset)
+  let line_ch = self.line_to_char(line)
+  (line, ch - line_ch)
 }
 
 ///|
 /// The characters in order, one per code point rather than per code unit.
 pub fn Rope::chars(self : Rope) -> Iter[Char] {
-  let units = self.to_string()
-  units.iter()
+  self.to_string().iter()
 }
 
 ///|
 /// The chunks as views, which is what a matcher walks when it does not need the
 /// text flattened.
 pub fn Rope::chunks(self : Rope) -> Iter[StringView] {
-  let snapshot = self.copy()
+  let leaves : Array[String] = []
+  node_collect_leaves(self.root, leaves)
   let mut cursor = 0
   Iter::Iter(() => {
-    if cursor >= snapshot.chunks.length() {
+    if cursor >= leaves.length() {
       None
     } else {
-      let chunk = snapshot.chunks[cursor][:]
+      let chunk = leaves[cursor][:]
       cursor = cursor + 1
       Some(chunk)
     }
@@ -306,7 +297,6 @@ pub fn Rope::lines(self : Rope) -> Iter[StringView] {
         text.length()
       }
       cursor = cursor + 1
-      // The break itself is not part of the line.
       let end = if to > from && text.unsafe_get(to - 1) == 0x000A {
         to - 1
       } else {
@@ -321,164 +311,34 @@ pub fn Rope::lines(self : Rope) -> Iter[StringView] {
 /// The whole text, flattened into one string.
 pub fn Rope::to_string(self : Rope) -> String {
   let out = StringBuilder()
-  for chunk in self.chunks {
-    out.write_string(chunk)
-  }
+  node_write_to(self.root, out)
   out.to_string()
 }
 
 ///|
 /// Writes the text into `out` chunk by chunk, without flattening it first.
 pub fn Rope::write_to(self : Rope, out : StringBuilder) -> Unit {
-  for chunk in self.chunks {
-    out.write_string(chunk)
-  }
+  node_write_to(self.root, out)
 }
 
 ///|
-/// Cuts the rope at `offset` and returns the tail.
+/// Cuts the rope at `offset` in O(log N) and returns the tail.
 pub fn Rope::split_off(self : Rope, offset : Int32) -> Rope {
-  let tail = self.slice(start=offset, end=self.length())
-  let tail_rope = tail.to_rope()
-  self.remove(start=offset, end=self.length())
-  tail_rope
+  let (left, right) = node_split_utf16(self.root, offset)
+  self.root = left
+  Rope::from_node(right)
 }
 
 ///|
-/// A copy that owns its chunks: an edit to either rope leaves the other alone.
+/// A copy that shares immutable B-tree nodes in O(1): an edit to either rope
+/// leaves the other alone.
 pub fn Rope::copy(self : Rope) -> Rope {
-  { chunks: self.chunks.copy(), starts: self.starts.copy(), }
+  { chunks: [], starts: [0], root: self.root, }
 }
 
 ///|
 /// Removes all text, leaving an empty rope.
 pub fn Rope::clear(self : Rope) -> Unit {
-  self.chunks.clear()
   self.starts = [0]
-}
-
-///|
-/// A window into a rope. It holds its own copy of the rope's chunk list, so an
-/// edit to the rope does not move the text under the window.
-///
-/// ```mbt check
-/// test {
-///   let rope : @text.Rope = @text.Rope::from_string("abcdef")
-///   let window = rope.slice(start=2, end=4)
-///   assert_true(window.to_string() == "cd")
-///   assert_true(window.length() == 2)
-/// }
-/// ```
-pub struct RopeView {
-  rope : Rope
-  start : Int32
-  end : Int32
-}
-
-///|
-/// How many UTF-16 code units the view covers.
-pub fn RopeView::length(self : RopeView) -> Int32 {
-  self.end - self.start
-}
-
-///|
-/// How many characters the view covers, which is fewer than the code units when the text carries surrogate pairs.
-pub fn RopeView::char_length(self : RopeView) -> Int32 {
-  self.to_string().iter().count()
-}
-
-///|
-/// A view of the part from `start` up to `end`, clamped to what this view already covers.
-pub fn RopeView::slice(
-  self : RopeView,
-  start~ : Int32,
-  end~ : Int32,
-) -> RopeView {
-  let from = self.start + (if start < 0 { 0 } else { start })
-  let to = self.start + (if end > self.length() { self.length() } else { end })
-  { rope: self.rope, start: from, end: to, }
-}
-
-///|
-/// The part of the text the view covers, as a new string.
-pub fn RopeView::to_string(self : RopeView) -> String {
-  let out = StringBuilder()
-  let mut offset = 0
-  for chunk in self.rope.chunks {
-    let chunk_start = offset
-    let chunk_end = offset + chunk.length()
-    offset = chunk_end
-    if chunk_end <= self.start || chunk_start >= self.end {
-      continue
-    }
-    let from = if self.start > chunk_start {
-      self.start - chunk_start
-    } else {
-      0
-    }
-    let to = if self.end < chunk_end {
-      self.end - chunk_start
-    } else {
-      chunk.length()
-    }
-    out.write_string(chunk[from:to].to_owned())
-  }
-  out.to_string()
-}
-
-///|
-/// The characters the view covers, in order.
-pub fn RopeView::chars(self : RopeView) -> Iter[Char] {
-  self.to_string().iter()
-}
-
-///|
-/// The lines the view covers, without their line breaks.
-pub fn RopeView::lines(self : RopeView) -> Iter[StringView] {
-  self.to_rope().lines()
-}
-
-///|
-/// The window as a rope of its own.
-pub fn RopeView::to_rope(self : RopeView) -> Rope {
-  Rope::from_string(self.to_string()[:])
-}
-
-///|
-/// Builds a rope by appending, which is what a reader or a parser wants: one
-/// chunk per append, and one reindex at the end.
-///
-/// ```mbt check
-/// test {
-///   let builder : @text.RopeBuilder = @text.RopeBuilder::new()
-///   builder.append("one ")
-///   builder.append("two")
-///   let rope = builder.finish()
-///   assert_true(rope.to_string() == "one two")
-/// }
-/// ```
-pub struct RopeBuilder {
-  chunks : Array[String]
-}
-
-///|
-/// An empty builder.
-pub fn RopeBuilder::new() -> RopeBuilder {
-  { chunks: [], }
-}
-
-///|
-/// Adds text to the end of what the builder has gathered.
-pub fn RopeBuilder::append(self : RopeBuilder, text : StringView) -> Unit {
-  if text.length() > 0 {
-    self.chunks.push(text.to_owned())
-  }
-}
-
-///|
-/// The rope the builder has gathered.
-pub fn RopeBuilder::finish(self : RopeBuilder) -> Rope {
-  let rope : Rope = { chunks: self.chunks.copy(), starts: [0], }
-  rope.reindex()
-  rope
+  self.root = RopeNode::empty()
 }

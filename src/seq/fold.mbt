@@ -132,3 +132,53 @@ pub fn[T] Arena::step_fold(self : Arena[T], visit : (T) -> Bool) -> Unit {
 pub fn[T] Arena::steps(self : Arena[T]) -> @spec.StepFold[T] {
   @spec.StepFold::make(fn(visit) { self.step_fold(visit) })
 }
+
+///|
+pub impl[T] @spec.Foldable for RingBuffer[T] with fn step_drive(self, visit) {
+  self.step_fold(fn(_) { visit() })
+}
+
+///|
+pub impl[T] @spec.Foldable for Slab[T] with fn step_drive(self, visit) {
+  self.step_fold(fn(_) { visit() })
+}
+
+///|
+pub impl[T] @spec.Foldable for SlotMap[T] with fn step_drive(self, visit) {
+  self.step_fold(fn(_) { visit() })
+}
+
+///|
+pub impl[T] @spec.Foldable for DenseSlotMap[T] with fn step_drive(self, visit) {
+  self.step_fold(fn(_) { visit() })
+}
+
+///|
+pub impl[T] @spec.Foldable for GapBuffer[T] with fn step_drive(self, visit) {
+  self.step_fold(fn(_) { visit() })
+}
+
+///|
+pub impl @spec.Foldable for BitVec with fn step_drive(self, visit) {
+  self.step_fold(fn(_) { visit() })
+}
+
+///|
+pub impl @spec.Foldable for BitSet with fn step_drive(self, visit) {
+  self.step_fold(fn(_) { visit() })
+}
+
+///|
+pub impl[T] @spec.Foldable for SparseSet[T] with fn step_drive(self, visit) {
+  self.step_fold(fn(_) { visit() })
+}
+
+///|
+pub impl[T] @spec.Foldable for LinkedList[T] with fn step_drive(self, visit) {
+  self.step_fold(fn(_) { visit() })
+}
+
+///|
+pub impl[T] @spec.Foldable for Arena[T] with fn step_drive(self, visit) {
+  self.step_fold(fn(_) { visit() })
+}

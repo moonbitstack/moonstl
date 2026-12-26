@@ -1,5 +1,5 @@
-// Partitioning, run editing and merging. Every function that mutates the
-// caller's run says `_in_place`.
+// Partitioning, run editing, rotation, shifting, and permutation transforms.
+// Every function that mutates the caller's run says `_in_place`.
 
 ///|
 /// Groups the run so that every element satisfying `pred` comes first, and
@@ -272,223 +272,100 @@ pub fn[T : Hash + Eq] duplicates(a : ArrayView[T]) -> Array[T] {
 }
 
 ///|
-/// Merges two ascending runs into one ascending run, keeping equal elements in
-/// the order they had in the inputs (all of `a` before `b`'s equal ones).
-pub fn[T : Compare] merge(a : ArrayView[T], b : ArrayView[T]) -> Array[T] {
-  let out : Array[T] = []
-  let mut i = 0
-  let mut j = 0
+/// Rearranges the run into the next lexicographic permutation, returning
+/// `false` and wrapping around to the ascending order when the run is already
+/// the largest permutation.
+pub fn[T : Compare] next_permutation_in_place(a : Array[T]) -> Bool {
   let n = a.length()
-  let m = b.length()
-  while i < n && j < m {
-    if a[i].compare(b[j]) <= 0 {
-      out.push(a[i])
-      i = i + 1
-    } else {
-      out.push(b[j])
-      j = j + 1
-    }
+  if n < 2 {
+    return false
   }
-  while i < n {
-    out.push(a[i])
-    i = i + 1
+  let mut i = n - 2
+  while i >= 0 && a[i].compare(a[i + 1]) >= 0 {
+    i = i - 1
   }
-  while j < m {
-    out.push(b[j])
-    j = j + 1
+  if i < 0 {
+    reverse_range(a, 0, n)
+    return false
   }
-  out
+  let mut j = n - 1
+  while a[j].compare(a[i]) <= 0 {
+    j = j - 1
+  }
+  a.swap(i, j)
+  reverse_range(a, i + 1, n)
+  true
 }
 
 ///|
-/// Merges two ascending runs in place, leaving `b` unchanged and `a` holding
-/// the merged result.
-pub fn[T : Compare] merge_in_place(a : Array[T], b : Array[T]) -> Unit {
-  let left = a.copy()
-  a.clear()
-  let mut i = 0
-  let mut j = 0
-  let n = left.length()
-  let m = b.length()
-  while i < n && j < m {
-    if left[i].compare(b[j]) <= 0 {
-      a.push(left[i])
-      i = i + 1
-    } else {
-      a.push(b[j])
-      j = j + 1
-    }
+/// Rearranges the run into the previous lexicographic permutation, returning
+/// `false` and wrapping around to the descending order when the run is already
+/// the smallest permutation.
+pub fn[T : Compare] prev_permutation_in_place(a : Array[T]) -> Bool {
+  let n = a.length()
+  if n < 2 {
+    return false
   }
-  while i < n {
-    a.push(left[i])
-    i = i + 1
+  let mut i = n - 2
+  while i >= 0 && a[i].compare(a[i + 1]) <= 0 {
+    i = i - 1
   }
-  while j < m {
-    a.push(b[j])
-    j = j + 1
+  if i < 0 {
+    reverse_range(a, 0, n)
+    return false
   }
+  let mut j = n - 1
+  while a[j].compare(a[i]) >= 0 {
+    j = j - 1
+  }
+  a.swap(i, j)
+  reverse_range(a, i + 1, n)
+  true
 }
 
 ///|
-/// Merges `k` ascending runs into one ascending run with a heap of the runs'
-/// current heads, in O(n log k). Equal elements are taken from the earlier run
-/// first, so the merge is deterministic.
-pub fn[T : Compare] k_way_merge(lists : ArrayView[ArrayView[T]]) -> Array[T] {
-  let out : Array[T] = []
-  let k = lists.length()
-  if k == 0 {
-    return out
+/// Rearranges the run so that the element that was at position `i` moves to
+/// position `order[i]`.
+///
+/// `order` must be a permutation of `0..a.length()`. When it is not, or when
+/// its length differs from the run's, the run is left unchanged. The
+/// rearrangement uses cycle following, so it needs no second copy of the run.
+pub fn[T] apply_permutation_in_place(
+  a : Array[T],
+  order : ArrayView[Int32],
+) -> Unit {
+  let n = a.length()
+  if order.length() != n {
+    return
   }
-  let pos = Array::make(k, 0)
-  let heap : Array[Int32] = []
+  let visited = Array::make(n, false)
   let mut i = 0
-  while i < k {
-    if lists[i].length() > 0 {
-      heap.push(i)
+  while i < n {
+    let target = order[i]
+    if target < 0 || target >= n || visited[target] {
+      return
     }
+    visited[target] = true
     i = i + 1
   }
-  let cmp = fn(x : Int32, y : Int32) -> Int32 {
-    let c = lists[x][pos[x]].compare(lists[y][pos[y]])
-    if c != 0 {
-      c
-    } else {
-      x.compare(y)
-    }
-  }
-  let higher = fn(x : Int32, y : Int32) -> Int32 { cmp(y, x) }
-  let mut h = heap.length() / 2 - 1
-  while h >= 0 {
-    sift_down_by(heap, h, heap.length(), higher)
-    h = h - 1
-  }
-  while heap.length() > 0 {
-    let li = heap[0]
-    out.push(lists[li][pos[li]])
-    pos[li] = pos[li] + 1
-    if pos[li] >= lists[li].length() {
-      let last = heap.pop().unwrap()
-      if heap.length() > 0 {
-        heap[0] = last
-        sift_down_by(heap, 0, heap.length(), higher)
+  let done = Array::make(n, false)
+  let mut start = 0
+  while start < n {
+    if !done[start] {
+      let mut cur = start
+      let mut carry = a[start]
+      while true {
+        let next = order[cur]
+        let saved = a[next]
+        a[next] = carry
+        done[next] = true
+        carry = saved
+        cur = next
+        if next == start {
+          break
+        }
       }
-    } else {
-      sift_down_by(heap, 0, heap.length(), higher)
     }
+    start = start + 1
   }
-  out
-}
-
-///|
-/// Running combination without an identity element: element `i` of the result
-/// is `a[0] op a[1] op ... op a[i]`. The empty run yields an empty array.
-pub fn[T] prefix_sum(a : ArrayView[T], op~ : (T, T) -> T) -> Array[T] {
-  let out : Array[T] = []
-  let n = a.length()
-  if n == 0 {
-    return out
-  }
-  let mut acc = a[0]
-  out.push(acc)
-  let mut i = 1
-  while i < n {
-    acc = op(acc, a[i])
-    out.push(acc)
-    i = i + 1
-  }
-  out
-}
-
-///|
-/// Replaces every element but the first with the running combination up to it,
-/// in place.
-pub fn[T] scan_in_place(a : Array[T], op~ : (T, T) -> T) -> Unit {
-  let n = a.length()
-  let mut i = 1
-  while i < n {
-    a[i] = op(a[i - 1], a[i])
-    i = i + 1
-  }
-}
-
-///|
-/// The first difference of adjacent elements: element 0 is kept, element `i`
-/// is `op(a[i - 1], a[i])`. The empty run yields an empty array.
-pub fn[T] adjacent_difference(a : ArrayView[T], op~ : (T, T) -> T) -> Array[T] {
-  let out : Array[T] = []
-  let n = a.length()
-  if n == 0 {
-    return out
-  }
-  out.push(a[0])
-  let mut i = 1
-  while i < n {
-    out.push(op(a[i], a[i - 1]))
-    i = i + 1
-  }
-  out
-}
-
-///|
-/// The result of stepping two ordered runs side by side: an element of the
-/// first run only, of the second only, or a pair of equal elements.
-#derive(Eq, Debug)
-pub(all) enum JoinEntry[A, B] {
-  Left(A)
-  Right(B)
-  Both(A, B)
-}
-
-///|
-pub extend JoinEntry with Eq::{equal, not_equal}
-
-///|
-pub extend JoinEntry with Debug::{to_repr}
-
-///|
-
-///|
-
-///|
-/// Walks two ordered runs together with an explicit comparator, yielding one
-/// `JoinEntry` per step in the order the runs are consumed.
-pub fn[A, B] merge_join_by(
-  a : ArrayView[A],
-  b : ArrayView[B],
-  cmp~ : (A, B) -> Int32,
-) -> Iter[JoinEntry[A, B]] {
-  let mut i = 0
-  let mut j = 0
-  let n = a.length()
-  let m = b.length()
-  Iter::Iter(fn() {
-    if i >= n && j >= m {
-      return None
-    }
-    if i >= n {
-      let entry = JoinEntry::Right(b[j])
-      j = j + 1
-      return Some(entry)
-    }
-    if j >= m {
-      let entry = JoinEntry::Left(a[i])
-      i = i + 1
-      return Some(entry)
-    }
-    let c = cmp(a[i], b[j])
-    if c < 0 {
-      let entry = JoinEntry::Left(a[i])
-      i = i + 1
-      Some(entry)
-    } else if c > 0 {
-      let entry = JoinEntry::Right(b[j])
-      j = j + 1
-      Some(entry)
-    } else {
-      let entry = JoinEntry::Both(a[i], b[j])
-      i = i + 1
-      j = j + 1
-      Some(entry)
-    }
-  })
 }

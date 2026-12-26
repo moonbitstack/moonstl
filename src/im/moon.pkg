@@ -1,0 +1,10 @@
+// Persistent functional data structures with structural sharing: 32-way bitmap
+// HAMT maps and sets, and Relaxed Radix Balanced (RRB) vectors with transient
+// batch construction.
+import {
+  "moonbitstack/moonstl/spec",
+}
+
+import {
+  "moonbitlang/core/test",
+} for "test"

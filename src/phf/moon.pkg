@@ -2,6 +2,7 @@
 // lookup is a single comparison.
 import {
   "moonbitstack/moonstl/spec",
+  "moonbitstack/moonknob",
 }
 
 import {

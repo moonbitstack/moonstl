@@ -4,6 +4,7 @@ pub using @spec {
   type Refused,
   type StepResult,
   type StepFold,
+  trait Foldable,
   trait Monoid,
   type Reducer,
   type Transducer,
@@ -26,6 +27,9 @@ pub using @seq {
   type Arena,
   type ArenaId,
 }
+
+///|
+pub using @im {type ImMap, type ImSet, type ImVec, type TransientVec}
 
 ///|
 pub using @heap {
@@ -52,9 +56,13 @@ pub using @tree {
   type SkipList,
   type SkipListOptions,
   type Treap,
+  type ImplicitTreap,
   type ArenaTree,
   type TreeId,
 }
+
+///|
+pub using @succinct {type RsBitVec, type EliasFano, type WaveletMatrix}
 
 ///|
 pub using @sketch {
@@ -67,6 +75,11 @@ pub using @sketch {
   type HyperLogLog,
   type ThetaSketch,
   type TDigest,
+  type Xor8,
+  type Xor16,
+  type BinaryFuse8,
+  type BinaryFuse16,
+  type DDSketch,
 }
 
 ///|
@@ -86,8 +99,11 @@ pub using @text {
   type Kmp,
   type BoyerMoore,
   type AhoCorasick,
+  type MatchKind,
   type SuffixArray,
   type SuffixAutomaton,
+  type FmIndex,
+  type EditOp,
   type SequenceMatcher,
   type SequenceMatcherOptions,
   type Match,
@@ -101,6 +117,9 @@ pub using @text {
 pub using @map {
   type IndexMap,
   type IndexSet,
+  type Entry,
+  type OccupiedEntry,
+  type VacantEntry,
   type MultiMap,
   type MultiSet,
   type SortedMultiMap,
@@ -118,6 +137,10 @@ pub using @map {
   type Trie,
   type RadixTree,
   type Overlap,
+  type MultiIndexTable,
+  type UniqueIndex,
+  type HashIndex,
+  type OrderedIndex,
 }
 
 ///|
@@ -128,6 +151,18 @@ pub using @egraph {
   type Pat,
   type Rewrite,
   type EGraph,
+  type EGraphConfig,
+  trait Analysis,
+  type ConstData,
+  type AnalyzedEGraph,
+  trait CostFn,
+  type Egglog,
+  type Value,
+  type Term,
+  type Atom,
+  type Action,
+  type DatalogRule,
+  type ExplainStep,
 }
 
 ///|

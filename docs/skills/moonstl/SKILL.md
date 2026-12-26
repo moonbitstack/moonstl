@@ -126,32 +126,46 @@ fn merge_pairs(count : Int32) -> (Int32, Int32) {
 - `seq`: `RingBuffer` (ceiling, overwrite-or-refuse), `Arena`/`ArenaId`
   (typed append-only object pool), `SlotMap`/`DenseSlotMap`
   with generation-checked `SlotKey`s, `Slab` with plain indices, `SecondaryMap`,
-  `GapBuffer`, `BitVec`/`BitSet` with rank and select, `SparseSet`, `LinkedList`
+  `GapBuffer`, `BitVec`/`BitSet` with word-level bitwise ops and `rank0/1`/`select0/1`, `SparseSet`, `LinkedList`
   with O(1) splice and split.
+- `im`: `ImMap` / `ImSet` (32-way bitmap HAMT), `ImVec` (RRB-Vector with
+  O(log N) `concat` and `slice`), and `TransientVec` batch builder.
+- `map`: `IndexMap` (`entry` API for single-hash update), `MultiIndexTable`
+  with atomic rollback across unique, multi-hash, and ordered secondary indices.
 - `heap`: `DaryHeap`, `IndexHeap` (handles, `update`/`remove_at`), `PairingHeap`,
   `FibonacciHeap` (`decrease_key`), `MinMaxHeap`, `RadixHeap` (monotone keys).
 - `tree`: `DisjointSet`, `DisjointSetMap`, `WeightedDisjointSet`, `RollbackDisjointSet`,
-  `SegmentTree`, `LazySegmentTree`, `PersistentSegmentTree`, `TimeSegmentTree` +
+  `SegmentTree` (`last_where`), `LazySegmentTree`, `PersistentSegmentTree`, `TimeSegmentTree` +
   `offline_connectivity`, `SparseTable`, `LiChaoTree`, `Fenwick`, `IntervalTree`,
-  `OrderStatisticTree`, `SkipList`, `Treap`, `ArenaTree`.
-- `algo`: `bisect_*`, `nth_element_in_place`, `interval_schedule`,
-  `fractional_knapsack`, `max_subarray`, `lis`, `lcs`, `knapsack_01`,
-  `knapsack_unbounded`, `coin_change`, `mo_order` / `mo_solve`.
+  `OrderStatisticTree`, `SkipList`, `Treap`, `ImplicitTreap` (split/merge/range-reverse), `ArenaTree`.
+- `succinct`: `RsBitVec` (two-level superblock O(1) `rank0/1` & `select0/1`, <3.5% overhead),
+  `EliasFano` (O(1) `get` & `next_ge`), `WaveletMatrix` (`range_kth`, `range_freq`, 2D count).
+- `egraph`: `EGraph`, `Analysis` + `AnalyzedEGraph`, `CostFn` + DAG-aware
+  `extract_dag`, and `Egglog` relational Datalog saturation with `explain_equiv`.
+- `algo`: `bisect_*`, `nth_element_in_place`, allocation-free `in_place_merge`,
+  `interval_schedule`, `fractional_knapsack`, `max_subarray`, `lis`, `lcs`,
+  `knapsack_01`, `knapsack_unbounded`, `coin_change`, `mo_order` / `mo_solve`.
 - `iter`: `Gen::make` / `Gen2` synchronous generators, `Peekable` / `MultiPeek`,
   `Permutations`, `Combinations`, `Powerset`, `GrayCode`, `pairwise`,
-  `tuple_windows_3`, `step_by`, `islice`, `kmerge_by`, `dedup_with_count`,
+  `tuple_windows_3`, `tuple_windows_4`, `step_by`, `islice`, `kmerge_by`, `dedup_with_count`,
   `unfold`, `try_fold`, `filter_ok`, `flatten_ok`.
 - `fn`: `memoize` / `memoize_lru`, `once_fn`, `compose` / `pipe2` / `pipe3`,
-  `curry` / `flip`, `Trampoline`, `Transducer` over `@spec.StepFold`.
-- `sketch`: `BloomFilter`, `CuckooFilter`, `CountMinSketch`, `HyperLogLog`,
-  `ThetaSketch`, `TDigest`, each with `encode`/`decode`.
-- `text`: `Kmp`, `BoyerMoore`, `AhoCorasick`, `SuffixArray`, `SuffixAutomaton`,
-  `SequenceMatcher` and the diff formats, `Rope`.
-- `phf`: `PhfBuilder` and the four tables whose hash is computed at build time.
+  `curry` / `flip`, `Trampoline`, `Transducer` over `@spec.StepFold` (`partitioning`,
+  `windowing`, `enumerating`, `interposing`).
+- `sketch`: `BloomFilter`, `CuckooFilter`, `CountMinSketch`, `HyperLogLog` (HLL++
+  sparse/dense + empirical bias correction), `ThetaSketch`, `TDigest`, `Xor8`/`Xor16`,
+  `BinaryFuse8`/`BinaryFuse16`, `DDSketch`, each with `encode`/`decode`.
+- `text`: `Kmp`, `BoyerMoore`, `AhoCorasick` (dense DFA + leftmost-first/longest),
+  `SuffixArray` (O(n) SA-IS + O(1) `lcp_query`), `SuffixAutomaton`, `FmIndex`
+  (`bwt`/`ibwt`), `myers_distance`/`myers_search`/`myers_diff`, `SequenceMatcher`
+  and the diff formats, B-tree `Rope` with UTF-16/char/UTF-8/line coordinates.
+- `phf`: `PhfBuilder` (including CHD load-factor 1.0 `Minimal`) and the four tables
+  with `#alias("_[_]")` indexing whose hash is computed at build time.
   `#phf.map`, `#phf.ordered_map`, `#phf.set` and `#phf.ordered_set` on a
   top-level `let` with a literal list generate `<name>_phf` through
   `moonx moonbitstack/moonstl/cmd/phfgen` as a dev_build rule; keys are literal
   `String`, `Int`, `Int64` or `UInt64`, values any expression.
+- `laws`: Z3 `#proof_pure` container invariant theorems proved by `moon prove src/laws`.
 
 ## Rules worth knowing
 

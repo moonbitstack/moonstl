@@ -87,3 +87,54 @@ test "Transducer stateful stages and flat_mapping early exit" {
   @test.assert_eq(collected, [1, 10, 2, 20, 3])
   @test.assert_eq(pulled, 3)
 }
+
+///|
+test "Stateful transducers: partitioning, windowing, enumerating, interposing" {
+  let src = @spec.StepFold::from_array(([1, 2, 3, 4, 5] : Array[Int32]))
+  @test.assert_eq(
+    @spec.transduce_array(src, @spec.Transducer::partitioning(2)),
+    [[1, 2], [3, 4], [5]],
+  )
+  @test.assert_eq(
+    @spec.transduce_array(
+      src,
+      @spec.Transducer::partitioning(2, include_partial=false),
+    ),
+    [[1, 2], [3, 4]],
+  )
+  @test.assert_eq(
+    @spec.transduce_array(
+      src,
+      @spec.Transducer::taking(3).and_then(@spec.Transducer::partitioning(2)),
+    ),
+    [[1, 2], [3]],
+  )
+  @test.assert_eq(@spec.transduce_array(src, @spec.Transducer::windowing(3)), [
+    [1, 2, 3],
+    [2, 3, 4],
+    [3, 4, 5],
+  ])
+  @test.assert_eq(
+    @spec.transduce_array(src, @spec.Transducer::enumerating(start=10)),
+    [(10, 1), (11, 2), (12, 3), (13, 4), (14, 5)],
+  )
+  @test.assert_eq(
+    @spec.transduce_array(
+      @spec.StepFold::from_array(([1, 2, 3] : Array[Int32])),
+      @spec.Transducer::interposing(0),
+    ),
+    [1, 0, 2, 0, 3],
+  )
+  @test.assert_eq(
+    @spec.transduce_array(
+      @spec.StepFold::from_array(([] : Array[Int32])),
+      @spec.Transducer::interposing(0),
+    ),
+    [],
+  )
+  @test.assert_eq(@spec.Foldable::step_count(src), 5)
+  @test.assert_eq(@spec.Foldable::step_is_empty(src), false)
+  @test.assert_eq(src.any(fn(x) { x == 4 }), true)
+  @test.assert_eq(src.all(fn(x) { x > 0 }), true)
+  @test.assert_eq(src.find(fn(x) { x > 3 }), Some(4))
+}

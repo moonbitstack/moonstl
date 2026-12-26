@@ -2,6 +2,7 @@
 pub using @spec {
   type StepResult,
   type StepFold,
+  trait Foldable,
   trait Monoid,
   type Reducer,
   type Transducer,
@@ -11,6 +12,33 @@ pub using @spec {
   transduce_array,
   transduce_iter_array,
   reduce_with,
+}
+
+///|
+/// Ergonomic alias for `@spec.Transducer::partitioning`.
+pub fn[T] partitioning(
+  size : Int32,
+  include_partial~ : Bool = true,
+) -> @spec.Transducer[T, Array[T]] {
+  @spec.Transducer::partitioning(size, include_partial~)
+}
+
+///|
+/// Ergonomic alias for `@spec.Transducer::windowing`.
+pub fn[T] windowing(size : Int32) -> @spec.Transducer[T, Array[T]] {
+  @spec.Transducer::windowing(size)
+}
+
+///|
+/// Ergonomic alias for `@spec.Transducer::enumerating`.
+pub fn[T] enumerating(start~ : Int32 = 0) -> @spec.Transducer[T, (Int32, T)] {
+  @spec.Transducer::enumerating(start~)
+}
+
+///|
+/// Ergonomic alias for `@spec.Transducer::interposing`.
+pub fn[T] interposing(sep : T) -> @spec.Transducer[T, T] {
+  @spec.Transducer::interposing(sep)
 }
 
 ///|

@@ -1,0 +1,11 @@
+// Succinct bit-indexed data structures: two-level O(1) rank/select bitvectors
+// (<3.5% overhead), Elias-Fano monotone sequence compression, and Wavelet
+// Matrices for O(log sigma) range quantile and 2D orthogonal range counting.
+import {
+  "moonbitstack/moonstl/spec",
+  "moonbitstack/moonstl/seq",
+}
+
+import {
+  "moonbitlang/core/test",
+} for "test"

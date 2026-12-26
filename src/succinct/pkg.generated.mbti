@@ -1,0 +1,87 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moonstl/succinct"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitstack/moonstl/seq",
+  "moonbitstack/moonstl/spec",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+type EliasFano
+#callsite(autofill(loc))
+pub fn EliasFano::at(Self, Int32, loc~ : SourceLoc) -> UInt64
+pub fn EliasFano::bits_used(Self) -> Int32
+pub fn EliasFano::equal(Self, Self) -> Bool
+pub fn EliasFano::from_sorted(ArrayView[UInt64]) -> Self raise @spec.Refused
+pub fn EliasFano::get(Self, Int32) -> UInt64?
+#alias("_[_]")
+pub fn EliasFano::index(Self, Int32) -> UInt64
+pub fn EliasFano::is_empty(Self) -> Bool
+pub fn EliasFano::iter(Self) -> Iter[UInt64]
+pub fn EliasFano::length(Self) -> Int32
+pub fn EliasFano::next_ge(Self, UInt64) -> (Int32, UInt64)?
+pub fn EliasFano::not_equal(Self, Self) -> Bool
+pub fn EliasFano::predecessor(Self, UInt64) -> (Int32, UInt64)?
+pub fn EliasFano::to_array(Self) -> Array[UInt64]
+pub fn EliasFano::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+type RsBitVec
+#callsite(autofill(loc))
+pub fn RsBitVec::at(Self, Int32, loc~ : SourceLoc) -> Bool
+pub fn RsBitVec::count_ones(Self) -> Int32
+pub fn RsBitVec::count_zeros(Self) -> Int32
+pub fn RsBitVec::equal(Self, Self) -> Bool
+pub fn RsBitVec::from_bits(ArrayView[Bool]) -> Self
+pub fn RsBitVec::from_bitvec(@seq.BitVec) -> Self
+pub fn RsBitVec::from_words(Array[UInt64], Int32) -> Self
+pub fn RsBitVec::get(Self, Int32) -> Bool?
+#alias("_[_]")
+pub fn RsBitVec::index(Self, Int32) -> Bool
+pub fn RsBitVec::is_empty(Self) -> Bool
+pub fn RsBitVec::iter(Self) -> Iter[Bool]
+pub fn RsBitVec::length(Self) -> Int32
+pub fn RsBitVec::not_equal(Self, Self) -> Bool
+pub fn RsBitVec::overhead_bits(Self) -> Int32
+pub fn RsBitVec::overhead_ratio(Self) -> Double
+pub fn RsBitVec::rank0(Self, Int32) -> Int32
+pub fn RsBitVec::rank1(Self, Int32) -> Int32
+pub fn RsBitVec::select0(Self, Int32) -> Int32?
+pub fn RsBitVec::select1(Self, Int32) -> Int32?
+pub fn RsBitVec::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+type WaveletMatrix
+pub fn WaveletMatrix::alphabet_size(Self) -> Int32
+#callsite(autofill(loc))
+pub fn WaveletMatrix::at(Self, Int32, loc~ : SourceLoc) -> Int32
+pub fn WaveletMatrix::equal(Self, Self) -> Bool
+pub fn WaveletMatrix::from_array(ArrayView[Int32]) -> Self raise @spec.Refused
+pub fn WaveletMatrix::get(Self, Int32) -> Int32?
+#alias("_[_]")
+pub fn WaveletMatrix::index(Self, Int32) -> Int32
+pub fn WaveletMatrix::is_empty(Self) -> Bool
+pub fn WaveletMatrix::iter(Self) -> Iter[Int32]
+pub fn WaveletMatrix::length(Self) -> Int32
+pub fn WaveletMatrix::level_count(Self) -> Int32
+pub fn WaveletMatrix::next_value(Self, Int32, Int32, Int32) -> Int32?
+pub fn WaveletMatrix::not_equal(Self, Self) -> Bool
+pub fn WaveletMatrix::prev_value(Self, Int32, Int32, Int32) -> Int32?
+pub fn WaveletMatrix::range_freq(Self, Int32, Int32, Int32, Int32) -> Int32
+pub fn WaveletMatrix::range_kth(Self, Int32, Int32, Int32) -> Int32?
+pub fn WaveletMatrix::range_less(Self, Int32, Int32, Int32) -> Int32
+pub fn WaveletMatrix::rank(Self, Int32, Int32) -> Int32
+pub fn WaveletMatrix::rank_range(Self, Int32, Int32, Int32) -> Int32
+pub fn WaveletMatrix::select(Self, Int32, Int32) -> Int32?
+pub fn WaveletMatrix::to_array(Self) -> Array[Int32]
+pub fn WaveletMatrix::to_repr(Self) -> @debug.Repr
+
+// Type aliases
+
+// Traits

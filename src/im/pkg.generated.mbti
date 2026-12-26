@@ -1,0 +1,110 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moonstl/im"
+
+import {
+  "moonbitstack/moonstl/spec",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+type ImMap[K, V]
+#callsite(autofill(loc))
+pub fn[K : Hash + Eq, V] ImMap::at(Self[K, V], K, loc~ : SourceLoc) -> V
+pub fn[K : Hash + Eq, V] ImMap::contains(Self[K, V], K) -> Bool
+pub fn[K, V] ImMap::default() -> Self[K, V]
+pub fn[K : Hash + Eq, V] ImMap::difference(Self[K, V], Self[K, V]) -> Self[K, V]
+pub fn[K : Hash + Eq, V : Eq] ImMap::equal(Self[K, V], Self[K, V]) -> Bool
+pub fn[K : Hash + Eq, V] ImMap::from_array(ArrayView[(K, V)], hash_seed? : Int32) -> Self[K, V]
+pub fn[K : Hash + Eq, V] ImMap::from_iter(Iter[(K, V)], hash_seed? : Int32) -> Self[K, V]
+pub fn[K : Hash + Eq, V] ImMap::get(Self[K, V], K) -> V?
+#alias("_[_]")
+pub fn[K : Hash + Eq, V] ImMap::index(Self[K, V], K) -> V
+pub fn[K : Hash + Eq, V] ImMap::intersection(Self[K, V], Self[K, V]) -> Self[K, V]
+pub fn[K, V] ImMap::is_empty(Self[K, V]) -> Bool
+pub fn[K, V] ImMap::iter(Self[K, V]) -> Iter[(K, V)]
+pub fn[K, V] ImMap::iter2(Self[K, V]) -> Iter2[K, V]
+pub fn[K, V] ImMap::length(Self[K, V]) -> Int32
+pub fn[K, V] ImMap::new(hash_seed? : Int32) -> Self[K, V]
+pub fn[K : Hash + Eq, V : Eq] ImMap::not_equal(Self[K, V], Self[K, V]) -> Bool
+pub fn[K : Hash + Eq, V] ImMap::remove(Self[K, V], K) -> Self[K, V]
+pub fn[K : Hash + Eq, V] ImMap::set(Self[K, V], K, V) -> Self[K, V]
+pub fn[K, V] ImMap::step_fold(Self[K, V], ((K, V)) -> Bool) -> Unit
+pub fn[K, V] ImMap::steps(Self[K, V]) -> @spec.StepFold[(K, V)]
+pub fn[K, V] ImMap::to_array(Self[K, V]) -> Array[(K, V)]
+pub fn[K : Hash + Eq, V] ImMap::union(Self[K, V], Self[K, V]) -> Self[K, V]
+pub impl[K, V] Default for ImMap[K, V]
+pub impl[K : Hash + Eq, V : Eq] Eq for ImMap[K, V]
+pub impl[K, V] @spec.Foldable for ImMap[K, V]
+
+type ImSet[K]
+pub fn[K : Hash + Eq] ImSet::contains(Self[K], K) -> Bool
+pub fn[K] ImSet::default() -> Self[K]
+pub fn[K : Hash + Eq] ImSet::difference(Self[K], Self[K]) -> Self[K]
+pub fn[K : Hash + Eq] ImSet::equal(Self[K], Self[K]) -> Bool
+pub fn[K : Hash + Eq] ImSet::from_array(ArrayView[K], hash_seed? : Int32) -> Self[K]
+pub fn[K : Hash + Eq] ImSet::from_iter(Iter[K], hash_seed? : Int32) -> Self[K]
+pub fn[K : Hash + Eq] ImSet::insert(Self[K], K) -> Self[K]
+pub fn[K : Hash + Eq] ImSet::intersection(Self[K], Self[K]) -> Self[K]
+pub fn[K] ImSet::is_empty(Self[K]) -> Bool
+pub fn[K : Hash + Eq] ImSet::is_subset(Self[K], Self[K]) -> Bool
+pub fn[K] ImSet::iter(Self[K]) -> Iter[K]
+pub fn[K] ImSet::length(Self[K]) -> Int32
+pub fn[K] ImSet::new(hash_seed? : Int32) -> Self[K]
+pub fn[K : Hash + Eq] ImSet::not_equal(Self[K], Self[K]) -> Bool
+pub fn[K : Hash + Eq] ImSet::remove(Self[K], K) -> Self[K]
+pub fn[K] ImSet::step_fold(Self[K], (K) -> Bool) -> Unit
+pub fn[K] ImSet::steps(Self[K]) -> @spec.StepFold[K]
+pub fn[K] ImSet::to_array(Self[K]) -> Array[K]
+pub fn[K : Hash + Eq] ImSet::union(Self[K], Self[K]) -> Self[K]
+pub impl[K] Default for ImSet[K]
+pub impl[K : Hash + Eq] Eq for ImSet[K]
+pub impl[K] @spec.Foldable for ImSet[K]
+
+type ImVec[T]
+#callsite(autofill(loc))
+pub fn[T] ImVec::at(Self[T], Int32, loc~ : SourceLoc) -> T
+pub fn[T] ImVec::concat(Self[T], Self[T]) -> Self[T]
+pub fn[T] ImVec::default() -> Self[T]
+pub fn[T : Eq] ImVec::equal(Self[T], Self[T]) -> Bool
+pub fn[T] ImVec::from_array(ArrayView[T]) -> Self[T]
+pub fn[T] ImVec::from_iter(Iter[T]) -> Self[T]
+pub fn[T] ImVec::get(Self[T], Int32) -> T?
+pub fn[T] ImVec::height(Self[T]) -> Int32
+#alias("_[_]")
+pub fn[T] ImVec::index(Self[T], Int32) -> T
+pub fn[T] ImVec::is_empty(Self[T]) -> Bool
+pub fn[T] ImVec::iter(Self[T]) -> Iter[T]
+pub fn[T] ImVec::length(Self[T]) -> Int32
+pub fn[T] ImVec::new() -> Self[T]
+pub fn[T : Eq] ImVec::not_equal(Self[T], Self[T]) -> Bool
+pub fn[T] ImVec::pop(Self[T]) -> (Self[T], T)?
+pub fn[T] ImVec::push(Self[T], T) -> Self[T]
+#callsite(autofill(loc))
+pub fn[T] ImVec::set(Self[T], Int32, T, loc~ : SourceLoc) -> Self[T]
+#alias("_[_:_]")
+pub fn[T] ImVec::slice(Self[T], start? : Int32, end? : Int32) -> Self[T]
+pub fn[T] ImVec::split_at(Self[T], Int32) -> (Self[T], Self[T])
+pub fn[T] ImVec::step_fold(Self[T], (T) -> Bool) -> Unit
+pub fn[T] ImVec::steps(Self[T]) -> @spec.StepFold[T]
+pub fn[T] ImVec::to_array(Self[T]) -> Array[T]
+pub fn[T] ImVec::transient(Self[T]) -> TransientVec[T]
+pub impl[T] Default for ImVec[T]
+pub impl[T : Eq] Eq for ImVec[T]
+pub impl[T] @spec.Foldable for ImVec[T]
+
+type TransientVec[T]
+pub fn[T] TransientVec::get(Self[T], Int32) -> T?
+pub fn[T] TransientVec::length(Self[T]) -> Int32
+pub fn[T] TransientVec::new(capacity? : Int32) -> Self[T]
+pub fn[T] TransientVec::persistent(Self[T]) -> ImVec[T]
+pub fn[T] TransientVec::pop(Self[T]) -> T?
+pub fn[T] TransientVec::push(Self[T], T) -> Unit
+pub fn[T] TransientVec::push_all(Self[T], ArrayView[T]) -> Unit
+pub fn[T] TransientVec::set(Self[T], Int32, T) -> Bool
+
+// Type aliases
+
+// Traits

@@ -1,6 +1,6 @@
 name = "moonbitstack/moonstl"
 
-version = "0.7.2"
+version = "0.8.0"
 
 readme = "README.md"
 
@@ -66,9 +66,33 @@ keywords = [
   "string-search",
   "suffix-array",
   "suffix-automaton",
+  "sais",
+  "fm-index",
+  "bwt",
+  "aho-corasick",
+  "myers-diff",
   "diff",
   "rope",
   "perfect-hash",
+  "chd",
+  "persistent",
+  "hamt",
+  "rrb-vector",
+  "succinct",
+  "rank-select",
+  "elias-fano",
+  "wavelet-matrix",
+  "xor-filter",
+  "binary-fuse",
+  "ddsketch",
+  "hyperloglog-plus",
+  "egglog",
+  "datalog",
+  "multi-index",
+  "transducer",
+  "foldable",
+  "lens",
+  "trampoline",
 ]
 
 description = "Data structures and algorithms the MoonBit core library leaves out."
@@ -76,7 +100,8 @@ description = "Data structures and algorithms the MoonBit core library leaves ou
 source = "src"
 
 import {
-  "moonbitstack/moonast@0.5.0",
+  "moonbitstack/moonknob@0.5.0",
+  "moonbitstack/moonast@0.6.0",
   "moonbitlang/parser@0.4.9",
   "moonbitlang/async@0.22.11",
 }

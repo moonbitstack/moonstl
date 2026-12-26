@@ -1,8 +1,10 @@
-// Generic equality saturation and congruence closure graph over AST operators.
+// Generic equality saturation, congruence closure, e-class analysis,
+// DAG-aware extraction, and relational Egglog Datalog saturation.
 import {
   "moonbitstack/moonstl/spec",
   "moonbitstack/moonstl/tree",
   "moonbitstack/moonstl/seq",
+  "moonbitstack/moonknob",
 }
 
 import {

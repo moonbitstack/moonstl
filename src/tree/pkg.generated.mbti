@@ -3,6 +3,7 @@ package "moonbitstack/moonstl/tree"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitstack/moonknob",
   "moonbitstack/moonstl/spec",
 }
 
@@ -106,6 +107,29 @@ pub fn[T : Default] Fenwick::new(length~ : Int32) -> Self[T]
 pub fn[T : Add + Default] Fenwick::prefix_sum(Self[T], Int32) -> T
 pub fn[T : Add + Sub + Default] Fenwick::range_sum(Self[T], Int32, Int32) -> T
 pub fn[T : Add + Sub] Fenwick::set(Self[T], Int32, T) -> Bool
+
+type ImplicitTreap[T]
+#callsite(autofill(loc))
+pub fn[T] ImplicitTreap::at(Self[T], Int32, loc~ : SourceLoc) -> T
+pub fn[T] ImplicitTreap::from_array(ArrayView[T], seed? : UInt64) -> Self[T]
+pub fn[T] ImplicitTreap::get(Self[T], Int32) -> T?
+#alias("_[_]")
+pub fn[T] ImplicitTreap::index(Self[T], Int32) -> T
+pub fn[T] ImplicitTreap::insert(Self[T], Int32, T) -> Unit
+pub fn[T] ImplicitTreap::is_empty(Self[T]) -> Bool
+pub fn[T] ImplicitTreap::iter(Self[T]) -> Iter[T]
+pub fn[T] ImplicitTreap::length(Self[T]) -> Int32
+pub fn[T] ImplicitTreap::merge(Self[T], Self[T]) -> Unit
+pub fn[T] ImplicitTreap::new(seed? : UInt64) -> Self[T]
+pub fn[T] ImplicitTreap::push_back(Self[T], T) -> Unit
+pub fn[T] ImplicitTreap::push_front(Self[T], T) -> Unit
+pub fn[T] ImplicitTreap::remove(Self[T], Int32) -> T?
+pub fn[T] ImplicitTreap::reverse(Self[T], Int32, Int32) -> Unit
+pub fn[T] ImplicitTreap::split(Self[T], Int32) -> (Self[T], Self[T])
+pub fn[T] ImplicitTreap::step_fold(Self[T], (T) -> Bool) -> Unit
+pub fn[T] ImplicitTreap::steps(Self[T]) -> @spec.StepFold[T]
+pub fn[T] ImplicitTreap::to_array(Self[T]) -> Array[T]
+pub impl[T] @spec.Foldable for ImplicitTreap[T]
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) struct IntervalKey[K] {
@@ -265,7 +289,10 @@ pub fn[T] SegmentTree::copy(Self[T]) -> Self[T]
 pub fn[T] SegmentTree::first_where(Self[T], (T) -> Bool) -> Int32?
 pub fn[T] SegmentTree::from_array(ArrayView[T], op~ : (T, T) -> T, identity~ : T) -> Self[T]
 pub fn[T] SegmentTree::get(Self[T], Int32) -> T?
+pub fn[T] SegmentTree::last_where(Self[T], (T) -> Bool) -> Int32?
 pub fn[T] SegmentTree::length(Self[T]) -> Int32
+pub fn[T] SegmentTree::max_right(Self[T], Int32, (T) -> Bool) -> Int32
+pub fn[T] SegmentTree::min_left(Self[T], Int32, (T) -> Bool) -> Int32
 pub fn[T] SegmentTree::new(length~ : Int32, op~ : (T, T) -> T, identity~ : T) -> Self[T]
 pub fn[T] SegmentTree::query(Self[T], Int32, Int32) -> T
 pub fn[T] SegmentTree::query_all(Self[T]) -> T
@@ -307,7 +334,9 @@ pub(all) struct SkipListOptions {
 }
 pub fn SkipListOptions::equal(Self, Self) -> Bool
 pub fn SkipListOptions::not_equal(Self, Self) -> Bool
+pub fn SkipListOptions::resolve(config? : Self, probability? : Double, max_level? : Int32, seed? : Int32, wins? : @moonknob.Wins) -> Self
 pub fn SkipListOptions::to_repr(Self) -> @debug.Repr
+pub impl @moonknob.Mergeable for SkipListOptions
 
 pub struct SparseTable[T] {
   len : Int32

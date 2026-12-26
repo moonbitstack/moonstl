@@ -30,17 +30,22 @@ test {
 
 | Package | Carries |
 |:--|:--|
-| `spec` | `Refused`, the one error type; `hash_seed`, the deterministic default seed |
+| `spec` | `Refused`, the one error type; `hash_seed`, the deterministic default seed; `Foldable`, `StepFold`, `Transducer`, and `@moonknob` option resolution |
 | `seq` | `RingBuffer`, `Arena`, `ArenaId`, `Slab`, `SlotMap`, `DenseSlotMap`, `SecondaryMap`, `GapBuffer`, `BitVec`, `BitSet`, `SparseSet`, `LinkedList` |
-| `map` | `IndexMap`, `IndexSet`, `MultiMap`, `SortedMultiMap`, `BiMap`, `Counter`, `DefaultMap`, `ChainMap`, `FlatMap`, `FlatSet`, `FlatMultiMap`, `FlatMultiSet`, `RangeMap`, `RangeSet`, `Trie`, `RadixTree` |
+| `im` | `ImMap`, `ImSet` (32-way bitmap HAMT), `ImVec` (RRB-Vector with O(log N) `concat`/`slice`), `TransientVec` |
+| `map` | `IndexMap` (with single-hash `Entry`), `IndexSet`, `MultiMap`, `SortedMultiMap`, `BiMap`, `Counter`, `DefaultMap`, `ChainMap`, `FlatMap`, `FlatSet`, `FlatMultiMap`, `FlatMultiSet`, `RangeMap`, `RangeSet`, `Trie`, `RadixTree`, `MultiIndexTable` |
 | `heap` | `DaryHeap`, `IndexHeap`, `PairingHeap`, `FibonacciHeap`, `MinMaxHeap`, `RadixHeap` |
-| `tree` | `DisjointSet`, `WeightedDisjointSet`, `RollbackDisjointSet`, `KindDisjointSet`, `TimeSegmentTree`, `DisjointSetMap`, `SegmentTree`, `LazySegmentTree`, `PersistentSegmentTree`, `LiChaoTree`, `SparseTable`, `Fenwick`, `IntervalTree`, `OrderStatisticTree`, `SkipList`, `Treap`, `ArenaTree` |
-| `egraph` | `EGraph`, `EClassId`, `ENode`, `RecExpr`, `Pat`, `Rewrite` |
-| `sketch` | `BloomFilter`, `CuckooFilter`, `CountMinSketch`, `HyperLogLog`, `ThetaSketch`, `TDigest` |
-| `text` | `Kmp`, `BoyerMoore`, `AhoCorasick`, `SuffixArray`, `SuffixAutomaton`, `SequenceMatcher`, the diff formats, `Rope` |
-| `phf` | `PhfMap`, `PhfSet`, `PhfOrderedMap`, `PhfOrderedSet`, `PhfBuilder` |
+| `tree` | `DisjointSet`, `WeightedDisjointSet`, `RollbackDisjointSet`, `KindDisjointSet`, `TimeSegmentTree`, `DisjointSetMap`, `SegmentTree`, `LazySegmentTree`, `PersistentSegmentTree`, `LiChaoTree`, `SparseTable`, `Fenwick`, `IntervalTree`, `OrderStatisticTree`, `SkipList`, `Treap`, `ImplicitTreap`, `ArenaTree` |
+| `succinct` | `RsBitVec` (two-level superblock O(1) `rank`/`select`), `EliasFano`, `WaveletMatrix` (`range_kth`, `range_freq`, 2D count) |
+| `egraph` | `EGraph`, `EClassId`, `ENode`, `RecExpr`, `Pat`, `Rewrite`, `Analysis`, `AnalyzedEGraph`, `CostFn`, DAG-aware `extract_dag`, `Egglog` relational Datalog + `explain_equiv` |
+| `sketch` | `BloomFilter`, `CuckooFilter`, `CountMinSketch`, `HyperLogLog` (HLL++ sparse/dense + bias correction), `ThetaSketch`, `TDigest`, `Xor8`, `Xor16`, `BinaryFuse8`, `BinaryFuse16`, `DDSketch` |
+| `text` | `Kmp`, `BoyerMoore`, `AhoCorasick` (dense DFA + leftmost-first/longest), `SuffixArray` (O(n) SA-IS + O(1) `lcp_query`), `SuffixAutomaton`, `FmIndex` (`bwt`/`ibwt`), `myers_distance`/`myers_search`/`myers_diff`, `SequenceMatcher`, the diff formats, B-tree `Rope` |
+| `phf` | `PhfMap`, `PhfSet`, `PhfOrderedMap`, `PhfOrderedSet`, `PhfBuilder` (with CHD load-factor 1.0 `Minimal` build) |
 | `cmd/phfgen` | the generator behind `#phf.map` and its three siblings |
-| `algo` | searching, selection, partitioning, merging, greedy, dynamic programming (`lis`, `lcs`, `knapsack_01`), Mo's offline driver, and lazy adaptors over `ArrayView` and `Iter` |
+| `algo` | searching, selection, partitioning, allocation-free `in_place_merge`, greedy, dynamic programming (`lis`, `lcs`, `knapsack_01`), Mo's offline driver |
+| `iter` | `Gen`/`Gen2` synchronous generators, `Peekable`, `MultiPeek`, combinatorics, `tuple_windows_4`, `kmerge_by` |
+| `fn` | `Memoized`, `Trampoline`, `Lens`, `OptionalLens`, stateful `Transducer`s (`partitioning`, `windowing`, `enumerating`, `interposing`) |
+| `laws` | Z3-verified `#proof_pure` container invariants proved via `moon prove src/laws` |
 
 The module root re-exports the types of these packages, so one import is enough
 to name them.

@@ -23,6 +23,48 @@ pub let cuckoo_options : CuckooOptions = {
 }
 
 ///|
+pub impl @moonknob.Mergeable for CuckooOptions with fn merge_into(
+  self,
+  extra,
+  merge,
+  prefix,
+) {
+  let k_bits = @moonknob.Merge::scoped_name(prefix, "fingerprint_bits")
+  let k_bsize = @moonknob.Merge::scoped_name(prefix, "bucket_size")
+  {
+    fingerprint_bits: merge.pick(
+      k_bits,
+      self.fingerprint_bits,
+      Some(extra.fingerprint_bits),
+    ),
+    bucket_size: merge.pick(k_bsize, self.bucket_size, Some(extra.bucket_size)),
+  }
+}
+
+///|
+/// Resolves `CuckooOptions` through `@moonknob.Merge` across `Preset < Config < Flat`.
+pub fn CuckooOptions::resolve(
+  config? : CuckooOptions,
+  fingerprint_bits? : Int32,
+  bucket_size? : Int32,
+  wins~ : @moonknob.Wins = @moonknob.Wins::Extra,
+) -> CuckooOptions {
+  let base = match config {
+    Some(cfg) => @spec.merge_options(cuckoo_options, cfg, wins~)
+    None => cuckoo_options
+  }
+  let m = @moonknob.Merge::new(wins)
+  {
+    fingerprint_bits: m.pick(
+      "fingerprint_bits",
+      base.fingerprint_bits,
+      fingerprint_bits,
+    ),
+    bucket_size: m.pick("bucket_size", base.bucket_size, bucket_size),
+  }
+}
+
+///|
 /// A filter that can forget: every item lives as a short fingerprint in one of
 /// two buckets, and the second bucket is computed from the fingerprint alone,
 /// so a removal does not have to remember where the item went. An insert that

@@ -1,8 +1,9 @@
 // Trees and the structures built on them: union-find, segment trees, a Fenwick
-// tree, interval and order-statistic trees, a skip list, a treap and a tree
-// addressed by node id.
+// tree, interval and order-statistic trees, a skip list, a treap, an implicit
+// treap, and a tree addressed by node id.
 import {
   "moonbitstack/moonstl/spec",
+  "moonbitstack/moonknob",
 }
 
 import {

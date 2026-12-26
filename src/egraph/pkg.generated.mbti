@@ -3,14 +3,72 @@ package "moonbitstack/moonstl/egraph"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitstack/moonknob",
   "moonbitstack/moonstl/spec",
 }
 
 // Values
+pub let egraph_config : EGraphConfig
 
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Action {
+  Insert(String, Array[Term])
+  Set(String, Array[Term], Term)
+  Union(Term, Term)
+  LetApp(String, String, Array[Term])
+}
+pub fn Action::equal(Self, Self) -> Bool
+pub fn Action::not_equal(Self, Self) -> Bool
+pub fn Action::to_repr(Self) -> @debug.Repr
+
+type AnalyzedEGraph[Op, D]
+pub fn[Op : Eq + Hash, D : Analysis] AnalyzedEGraph::add(Self[Op, D], ENode[Op]) -> EClassId
+pub fn[Op : Eq + Hash, D : Analysis] AnalyzedEGraph::add_expr(Self[Op, D], RecExpr[Op]) -> EClassId
+pub fn[Op, D] AnalyzedEGraph::data(Self[Op, D], EClassId) -> D
+pub fn[Op, D] AnalyzedEGraph::egraph(Self[Op, D]) -> EGraph[Op]
+pub fn[Op, D] AnalyzedEGraph::equiv(Self[Op, D], EClassId, EClassId) -> Bool
+pub fn[Op, D] AnalyzedEGraph::extract(Self[Op, D], EClassId, (Op, ArrayView[Int64]) -> Int64) -> (Int64, RecExpr[Op])
+pub fn[Op, D] AnalyzedEGraph::find(Self[Op, D], EClassId) -> EClassId
+pub fn[Op : Eq + Hash, D] AnalyzedEGraph::new(make~ : (Op, ArrayView[D]) -> D, modify? : (Self[Op, D], EClassId) -> Unit) -> Self[Op, D]
+pub fn[Op : Eq + Hash, D : Analysis] AnalyzedEGraph::rebuild(Self[Op, D]) -> Unit
+pub fn[Op : Eq + Hash, D : Analysis] AnalyzedEGraph::saturate(Self[Op, D], ArrayView[Rewrite[Op]], config? : EGraphConfig) -> Bool raise @spec.Refused
+pub fn[Op, D : Analysis] AnalyzedEGraph::union(Self[Op, D], EClassId, EClassId) -> EClassId
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Atom {
+  relation : String
+  args : Array[Term]
+}
+pub fn Atom::equal(Self, Self) -> Bool
+pub fn Atom::new(String, Array[Term]) -> Self
+pub fn Atom::not_equal(Self, Self) -> Bool
+pub fn Atom::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ConstData {
+  Unknown
+  Known(Int64)
+  Conflict
+}
+pub fn ConstData::equal(Self, Self) -> Bool
+pub fn ConstData::not_equal(Self, Self) -> Bool
+pub fn ConstData::to_repr(Self) -> @debug.Repr
+pub impl Analysis for ConstData
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DatalogRule {
+  name : String
+  body : Array[Atom]
+  actions : Array[Action]
+}
+pub fn DatalogRule::equal(Self, Self) -> Bool
+pub fn DatalogRule::new(String, Array[Atom], Array[Action]) -> Self
+pub fn DatalogRule::not_equal(Self, Self) -> Bool
+pub fn DatalogRule::to_repr(Self) -> @debug.Repr
+
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct EClassId {
   value : Int32
@@ -39,12 +97,28 @@ pub fn[Op] EGraph::classes(Self[Op]) -> Array[EClassId]
 pub fn[Op : Eq] EGraph::ematch(Self[Op], Pat[Op]) -> Array[(EClassId, Map[Int32, EClassId])]
 pub fn[Op] EGraph::equiv(Self[Op], EClassId, EClassId) -> Bool
 pub fn[Op] EGraph::extract(Self[Op], EClassId, (Op, ArrayView[Int64]) -> Int64) -> (Int64, RecExpr[Op])
+pub fn[Op : CostFn] EGraph::extract_by_cost(Self[Op], EClassId) -> (Int64, RecExpr[Op])
+pub fn[Op] EGraph::extract_dag(Self[Op], EClassId, (Op) -> Int64) -> (Int64, RecExpr[Op])
+pub fn[Op : CostFn] EGraph::extract_dag_by_cost(Self[Op], EClassId) -> (Int64, RecExpr[Op])
 pub fn[Op] EGraph::find(Self[Op], EClassId) -> EClassId
 pub fn[Op : Eq + Hash] EGraph::new() -> Self[Op]
 pub fn[Op] EGraph::node_count(Self[Op]) -> Int32
 pub fn[Op : Eq + Hash] EGraph::rebuild(Self[Op]) -> Unit
 pub fn[Op : Eq + Hash] EGraph::saturate(Self[Op], ArrayView[Rewrite[Op]], iter_limit? : Int32, node_limit? : Int32) -> Bool raise @spec.Refused
+pub fn[Op : Eq + Hash] EGraph::saturate_with_config(Self[Op], ArrayView[Rewrite[Op]], EGraphConfig) -> Bool raise @spec.Refused
 pub fn[Op] EGraph::union(Self[Op], EClassId, EClassId) -> EClassId
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EGraphConfig {
+  iter_limit : Int32
+  node_limit : Int32
+  explanations : Bool
+}
+pub fn EGraphConfig::equal(Self, Self) -> Bool
+pub fn EGraphConfig::not_equal(Self, Self) -> Bool
+pub fn EGraphConfig::resolve(config? : Self, iter_limit? : Int32, node_limit? : Int32, explanations? : Bool, wins? : @moonknob.Wins) -> Self
+pub fn EGraphConfig::to_repr(Self) -> @debug.Repr
+pub impl @moonknob.Mergeable for EGraphConfig
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) struct ENode[Op] {
@@ -62,6 +136,35 @@ pub fn[Op : Show] ENode::output(Self[Op], &Logger) -> Unit
 pub fn[Op : @debug.Debug] ENode::to_repr(Self[Op]) -> @debug.Repr
 pub fn[Op : Show] ENode::to_string(Self[Op]) -> String
 pub impl[Op : Show] Show for ENode[Op]
+
+type Egglog
+pub fn Egglog::app(Self, String, ArrayView[Value]) -> EClassId
+pub fn Egglog::class_count(Self) -> Int32
+pub fn Egglog::define_function(Self, String, Int32, merge? : (Value, Value) -> Value) -> Unit
+pub fn Egglog::define_relation(Self, String, Int32) -> Unit
+pub fn Egglog::equiv(Self, EClassId, EClassId) -> Bool
+pub fn Egglog::explain_equiv(Self, EClassId, EClassId) -> Array[ExplainStep]?
+pub fn Egglog::find(Self, EClassId) -> EClassId
+pub fn Egglog::fresh(Self) -> EClassId
+pub fn Egglog::insert_fact(Self, String, ArrayView[Value]) -> Bool
+pub fn Egglog::lookup(Self, String, ArrayView[Value]) -> Value?
+pub fn Egglog::new() -> Self
+pub fn Egglog::rebuild(Self) -> Bool
+pub fn Egglog::run(Self, ArrayView[DatalogRule], iter_limit? : Int32) -> Bool raise @spec.Refused
+pub fn Egglog::set_func(Self, String, ArrayView[Value], Value, reason? : String) -> Bool
+pub fn Egglog::tuples(Self, String) -> Array[Array[Value]]
+pub fn Egglog::union(Self, EClassId, EClassId, reason? : String) -> EClassId
+pub fn Egglog::verify_explanation(Self, EClassId, EClassId, ArrayView[ExplainStep]) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ExplainStep {
+  from : EClassId
+  to : EClassId
+  rule : String
+}
+pub fn ExplainStep::equal(Self, Self) -> Bool
+pub fn ExplainStep::not_equal(Self, Self) -> Bool
+pub fn ExplainStep::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Pat[Op] {
@@ -105,6 +208,42 @@ pub fn[Op : @debug.Debug] Rewrite::to_repr(Self[Op]) -> @debug.Repr
 pub fn[Op : Show] Rewrite::to_string(Self[Op]) -> String
 pub impl[Op : Show] Show for Rewrite[Op]
 
+#derive(Eq, @debug.Debug)
+pub(all) enum Term {
+  Var(String)
+  Lit(Value)
+}
+pub fn Term::equal(Self, Self) -> Bool
+pub fn Term::not_equal(Self, Self) -> Bool
+pub fn Term::to_repr(Self) -> @debug.Repr
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Value {
+  Id(EClassId)
+  Int(Int64)
+  Str(String)
+}
+pub fn Value::compare(Self, Self) -> Int32
+pub fn Value::equal(Self, Self) -> Bool
+pub fn Value::ge(Self, Self) -> Bool
+pub fn Value::gt(Self, Self) -> Bool
+pub fn Value::hash(Self) -> Int32
+pub fn Value::hash_combine(Self, Hasher) -> Unit
+pub fn Value::le(Self, Self) -> Bool
+pub fn Value::lt(Self, Self) -> Bool
+pub fn Value::not_equal(Self, Self) -> Bool
+pub fn Value::to_repr(Self) -> @debug.Repr
+
 // Type aliases
 
 // Traits
+pub(open) trait Analysis : Eq {
+  fn merge(Self, Self) -> (Self, Bool)
+}
+
+pub(open) trait CostFn {
+  fn cost(Self, ArrayView[Int64]) -> Int64
+  fn node_cost(Self) -> Int64 = _
+}
+pub impl CostFn for Int32
+pub impl CostFn for String

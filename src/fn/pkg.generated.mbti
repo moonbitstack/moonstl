@@ -21,6 +21,8 @@ pub fn[T] drop_while((T) -> Bool) -> @spec.Transducer[T, T]
 
 pub fn[T] dropping(Int32) -> @spec.Transducer[T, T]
 
+pub fn[T] enumerating(start? : Int32) -> @spec.Transducer[T, (Int32, T)]
+
 pub fn[A, B] filter_map((A) -> B?) -> @spec.Transducer[A, B]
 
 pub fn[T] filtering((T) -> Bool) -> @spec.Transducer[T, T]
@@ -33,6 +35,8 @@ pub fn[T, S] fold_steps(@spec.StepFold[T], init~ : S, (S, T) -> @spec.StepResult
 
 pub fn[T] identity(T) -> T
 
+pub fn[T] interposing(T) -> @spec.Transducer[T, T]
+
 pub fn[A, B] mapping((A) -> B) -> @spec.Transducer[A, B]
 
 pub fn[K : Hash + Eq, V] memoize((K) -> V) -> (K) -> V
@@ -44,6 +48,8 @@ pub fn[T] once_fn(() -> T) -> () -> T
 pub fn[A, B, C] partial1((A, B) -> C, A) -> (B) -> C
 
 pub fn[A, B, C, D] partial2((A, B, C) -> D, A, B) -> (C) -> D
+
+pub fn[T] partitioning(Int32, include_partial? : Bool) -> @spec.Transducer[T, Array[T]]
 
 pub fn[A, B, C] pipe2((A) -> B, (B) -> C) -> (A) -> C
 
@@ -64,6 +70,8 @@ pub fn[A, B, Acc] transduce_iter(Iter[A], @spec.Transducer[A, B], @spec.Reducer[
 pub fn[A, B] transduce_iter_array(Iter[A], @spec.Transducer[A, B]) -> Array[B]
 
 pub fn[A, B, C] uncurry((A) -> (B) -> C) -> (A, B) -> C
+
+pub fn[T] windowing(Int32) -> @spec.Transducer[T, Array[T]]
 
 // Errors
 
@@ -120,6 +128,8 @@ pub using @spec {type StepFold}
 pub using @spec {type StepResult}
 
 pub using @spec {type Transducer}
+
+pub using @spec {trait Foldable}
 
 pub using @spec {trait Monoid}
 

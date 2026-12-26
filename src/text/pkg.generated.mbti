@@ -3,12 +3,17 @@ package "moonbitstack/moonstl/text"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitstack/moonknob",
 }
 
 // Values
+pub fn bwt(StringView) -> (String, Int32)
+
 pub fn context_diff(StringView, StringView, fromfile? : StringView, tofile? : StringView, n? : Int32) -> String
 
 pub fn get_close_matches(StringView, ArrayView[StringView], n? : Int32, cutoff? : Double) -> Array[StringView]
+
+pub fn ibwt(StringView, Int32) -> String
 
 pub fn is_character_junk(Char) -> Bool
 
@@ -17,6 +22,12 @@ pub fn is_line_junk(StringView) -> Bool
 pub fn lines_of(StringView) -> Array[StringView]
 
 pub fn longest_palindrome(StringView) -> (Int32, Int32)
+
+pub fn myers_diff(StringView, StringView) -> Array[EditOp]
+
+pub fn myers_distance(StringView, StringView) -> Int32
+
+pub fn myers_search(StringView, StringView, max_dist? : Int32) -> Array[(Int32, Int32)]
 
 pub fn ndiff(StringView, StringView) -> String
 
@@ -41,11 +52,17 @@ pub struct AhoCorasick {
   out_next : Array[Int32]
   dict : Array[Int32]
   mut built : Bool
+  // private fields
 }
 pub fn AhoCorasick::add(Self, StringView) -> Int32
 pub fn AhoCorasick::build(Self) -> Unit
+pub fn AhoCorasick::find_leftmost(Self, StringView) -> (Int32, Int32)?
+pub fn AhoCorasick::find_non_overlapping(Self, StringView) -> Array[(Int32, Int32)]
+pub fn AhoCorasick::is_dfa_built(Self) -> Bool
 pub fn AhoCorasick::is_match(Self, StringView) -> Bool
+pub fn AhoCorasick::match_kind(Self) -> MatchKind
 pub fn AhoCorasick::new(Array[StringView]) -> Self
+pub fn AhoCorasick::new_with_kind(Array[StringView], kind? : MatchKind) -> Self
 pub fn AhoCorasick::search_all(Self, StringView) -> Iter[(Int32, Int32)]
 
 pub struct BoyerMoore {
@@ -56,6 +73,23 @@ pub struct BoyerMoore {
 pub fn BoyerMoore::new(StringView) -> Self
 pub fn BoyerMoore::search(Self, StringView) -> Int32?
 pub fn BoyerMoore::search_all(Self, StringView) -> Iter[Int32]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EditOp {
+  Keep(Int32, Int32)
+  Delete(Int32)
+  Insert(Int32)
+}
+pub fn EditOp::equal(Self, Self) -> Bool
+pub fn EditOp::not_equal(Self, Self) -> Bool
+pub fn EditOp::to_repr(Self) -> @debug.Repr
+
+type FmIndex
+pub fn FmIndex::count(Self, StringView) -> Int32
+pub fn FmIndex::length(Self) -> Int32
+pub fn FmIndex::locate(Self, StringView) -> Array[Int32]
+pub fn FmIndex::new(StringView, sample_rate? : Int32) -> Self
+pub fn FmIndex::sample_rate(Self) -> Int32
 
 pub struct Kmp {
   pattern : String
@@ -76,6 +110,16 @@ pub fn Match::not_equal(Self, Self) -> Bool
 pub fn Match::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub(all) enum MatchKind {
+  Standard
+  LeftmostFirst
+  LeftmostLongest
+}
+pub fn MatchKind::equal(Self, Self) -> Bool
+pub fn MatchKind::not_equal(Self, Self) -> Bool
+pub fn MatchKind::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) enum Opcode {
   Equal(a1~ : Int32, a2~ : Int32, b1~ : Int32, b2~ : Int32)
   Replace(a1~ : Int32, a2~ : Int32, b1~ : Int32, b2~ : Int32)
@@ -94,13 +138,21 @@ pub fn Opcode::to_repr(Self) -> @debug.Repr
 pub struct Rope {
   chunks : Array[String]
   mut starts : Array[Int32]
+  // private fields
 }
 pub fn Rope::append(Self, StringView) -> Unit
+pub fn Rope::byte_length(Self) -> Int32
+pub fn Rope::byte_to_char(Self, Int32) -> Int32
+pub fn Rope::byte_to_utf16(Self, Int32) -> Int32
 pub fn Rope::char_at(Self, Int32) -> Char?
 pub fn Rope::char_length(Self) -> Int32
+pub fn Rope::char_to_byte(Self, Int32) -> Int32
+pub fn Rope::char_to_line(Self, Int32) -> Int32
+pub fn Rope::char_to_utf16(Self, Int32) -> Int32
 pub fn Rope::chars(Self) -> Iter[Char]
 pub fn Rope::chunks(Self) -> Iter[StringView]
 pub fn Rope::clear(Self) -> Unit
+pub fn Rope::concat(Self, Self) -> Self
 pub fn Rope::copy(Self) -> Self
 pub fn Rope::edit(Self, start~ : Int32, end~ : Int32, StringView) -> Unit
 pub fn Rope::from_string(StringView) -> Self
@@ -108,15 +160,21 @@ pub fn Rope::insert(Self, Int32, StringView) -> Unit
 pub fn Rope::is_empty(Self) -> Bool
 pub fn Rope::length(Self) -> Int32
 pub fn Rope::line_at(Self, Int32) -> Int32
+pub fn Rope::line_col_of(Self, Int32) -> (Int32, Int32)
 pub fn Rope::line_count(Self) -> Int32
 pub fn Rope::line_start(Self, Int32) -> Int32
 pub fn Rope::line_starts(Self) -> Array[Int32]
+pub fn Rope::line_to_char(Self, Int32) -> Int32
 pub fn Rope::lines(Self) -> Iter[StringView]
 pub fn Rope::new() -> Self
 pub fn Rope::remove(Self, start~ : Int32, end~ : Int32) -> Unit
 pub fn Rope::slice(Self, start~ : Int32, end~ : Int32) -> RopeView
 pub fn Rope::split_off(Self, Int32) -> Self
 pub fn Rope::to_string(Self) -> String
+pub fn Rope::tree_height(Self) -> Int32
+pub fn Rope::utf16_length(Self) -> Int32
+pub fn Rope::utf16_to_byte(Self, Int32) -> Int32
+pub fn Rope::utf16_to_char(Self, Int32) -> Int32
 pub fn Rope::write_to(Self, StringBuilder) -> Unit
 
 pub struct RopeBuilder {
@@ -159,13 +217,17 @@ pub(all) struct SequenceMatcherOptions[T] {
   autojunk : Bool
   junk : (T) -> Bool
 }
+pub fn[T] SequenceMatcherOptions::resolve(config? : Self[T], autojunk? : Bool, junk? : (T) -> Bool, wins? : @moonknob.Wins) -> Self[T]
+pub impl[T] @moonknob.Mergeable for SequenceMatcherOptions[T]
 
 pub struct SuffixArray {
   text_ : String
   order : Array[Int32]
   ranks : Array[Int32]
+  // private fields
 }
 pub fn SuffixArray::lcp_array(Self) -> Array[Int32]
+pub fn SuffixArray::lcp_query(Self, Int32, Int32) -> Int32
 pub fn SuffixArray::length(Self) -> Int32
 pub fn SuffixArray::new(StringView) -> Self
 pub fn SuffixArray::search(Self, StringView) -> Array[Int32]

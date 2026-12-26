@@ -32,6 +32,21 @@ const MAGIC_THETA : UInt32 = 0x5348544D
 const MAGIC_TDIGEST : UInt32 = 0x4744544D
 
 ///|
+const MAGIC_XOR8 : UInt32 = 0x3852584D
+
+///|
+const MAGIC_XOR16 : UInt32 = 0x3652584D
+
+///|
+const MAGIC_FUSE8 : UInt32 = 0x3853464D
+
+///|
+const MAGIC_FUSE16 : UInt32 = 0x3653464D
+
+///|
+const MAGIC_DDSKETCH : UInt32 = 0x5344444D
+
+///|
 /// The error a decoder raises for a buffer it cannot accept: one that ends in
 /// the middle of a field, carries a foreign magic, or holds counts that do not
 /// fit the payload. `Refused` has no buffer-specific case, and every sketch

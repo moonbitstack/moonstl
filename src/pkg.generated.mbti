@@ -6,12 +6,14 @@ import {
   "moonbitstack/moonstl/egraph",
   "moonbitstack/moonstl/fn",
   "moonbitstack/moonstl/heap",
+  "moonbitstack/moonstl/im",
   "moonbitstack/moonstl/iter",
   "moonbitstack/moonstl/map",
   "moonbitstack/moonstl/phf",
   "moonbitstack/moonstl/seq",
   "moonbitstack/moonstl/sketch",
   "moonbitstack/moonstl/spec",
+  "moonbitstack/moonstl/succinct",
   "moonbitstack/moonstl/text",
   "moonbitstack/moonstl/tree",
 }
@@ -23,7 +25,11 @@ import {
 // Types and methods
 
 // Type aliases
+pub using @egraph {type Action}
+
 pub using @text {type AhoCorasick}
+
+pub using @egraph {type AnalyzedEGraph}
 
 pub using @seq {type Arena}
 
@@ -31,7 +37,13 @@ pub using @seq {type ArenaId}
 
 pub using @tree {type ArenaTree}
 
+pub using @egraph {type Atom}
+
 pub using @map {type BiMap}
+
+pub using @sketch {type BinaryFuse16}
+
+pub using @sketch {type BinaryFuse8}
 
 pub using @seq {type BitSet}
 
@@ -49,6 +61,8 @@ pub using @iter {type Combinations}
 
 pub using @iter {type CombinationsWithReplacement}
 
+pub using @egraph {type ConstData}
+
 pub using @sketch {type CountMinSketch}
 
 pub using @map {type Counter}
@@ -57,7 +71,11 @@ pub using @sketch {type CuckooFilter}
 
 pub using @sketch {type CuckooOptions}
 
+pub using @sketch {type DDSketch}
+
 pub using @heap {type DaryHeap}
+
+pub using @egraph {type DatalogRule}
 
 pub using @map {type DefaultMap}
 
@@ -71,7 +89,19 @@ pub using @egraph {type EClassId}
 
 pub using @egraph {type EGraph}
 
+pub using @egraph {type EGraphConfig}
+
 pub using @egraph {type ENode}
+
+pub using @text {type EditOp}
+
+pub using @egraph {type Egglog}
+
+pub using @succinct {type EliasFano}
+
+pub using @map {type Entry}
+
+pub using @egraph {type ExplainStep}
 
 pub using @tree {type Fenwick}
 
@@ -84,6 +114,8 @@ pub using @map {type FlatMultiMap}
 pub type FlatMultiSet[K] = @map.FlatMultiMap[K, Unit]
 
 pub using @map {type FlatSet}
+
+pub using @text {type FmIndex}
 
 pub using @seq {type GapBuffer}
 
@@ -99,9 +131,19 @@ pub using @iter {type GrayCode}
 
 pub using @sketch {type Growth}
 
+pub using @map {type HashIndex}
+
 pub using @heap {type HeapKey}
 
 pub using @sketch {type HyperLogLog}
+
+pub using @im {type ImMap}
+
+pub using @im {type ImSet}
+
+pub using @im {type ImVec}
+
+pub using @tree {type ImplicitTreap}
 
 pub using @heap {type IndexHeap}
 
@@ -125,17 +167,23 @@ pub using @seq {type LinkedList}
 
 pub using @text {type Match}
 
+pub using @text {type MatchKind}
+
 pub using @fn {type MemoStats}
 
 pub using @fn {type Memoized}
 
 pub using @heap {type MinMaxHeap}
 
+pub using @map {type MultiIndexTable}
+
 pub using @map {type MultiMap}
 
 pub using @iter {type MultiPeek}
 
 pub type MultiSet[K] = @map.MultiMap[K, Unit]
+
+pub using @map {type OccupiedEntry}
 
 pub using @text {type Opcode}
 
@@ -144,6 +192,8 @@ pub using @fn {type OptionalLens}
 pub using @heap {type Order}
 
 pub using @tree {type OrderStatisticTree}
+
+pub using @map {type OrderedIndex}
 
 pub using @seq {type Overflow}
 
@@ -203,6 +253,8 @@ pub using @text {type RopeBuilder}
 
 pub using @text {type RopeView}
 
+pub using @succinct {type RsBitVec}
+
 pub using @seq {type SecondaryMap}
 
 pub using @tree {type SegmentTree}
@@ -237,11 +289,15 @@ pub using @text {type SuffixAutomaton}
 
 pub using @sketch {type TDigest}
 
+pub using @egraph {type Term}
+
 pub using @sketch {type ThetaSketch}
 
 pub using @fn {type Trampoline}
 
 pub using @spec {type Transducer}
+
+pub using @im {type TransientVec}
 
 pub using @tree {type Treap}
 
@@ -249,7 +305,25 @@ pub using @tree {type TreeId}
 
 pub using @map {type Trie}
 
+pub using @map {type UniqueIndex}
+
+pub using @map {type VacantEntry}
+
+pub using @egraph {type Value}
+
+pub using @succinct {type WaveletMatrix}
+
+pub using @sketch {type Xor16}
+
+pub using @sketch {type Xor8}
+
 pub using @iter {type Yielder}
+
+pub using @egraph {trait Analysis}
+
+pub using @egraph {trait CostFn}
+
+pub using @spec {trait Foldable}
 
 pub using @spec {trait Monoid}
 

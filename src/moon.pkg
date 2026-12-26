@@ -9,11 +9,19 @@ import {
 }
 
 import {
+  "moonbitstack/moonstl/im",
+}
+
+import {
   "moonbitstack/moonstl/heap",
 }
 
 import {
   "moonbitstack/moonstl/tree",
+}
+
+import {
+  "moonbitstack/moonstl/succinct",
 }
 
 import {

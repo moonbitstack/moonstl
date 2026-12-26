@@ -224,3 +224,93 @@ fn model_find(model : Array[(Int32, Int32)], key : Int32) -> Int32? {
   }
   None
 }
+
+///|
+test "IndexMap::entry single-hash in-place Occupied and Vacant operations" {
+  let m : @map.IndexMap[String, Int32] = @map.IndexMap::new()
+  @test.assert_eq(m.entry("a").or_insert(10), 10)
+  @test.assert_eq(m.entry("a").and_modify(fn(v) { v + 5 }).or_insert(0), 15)
+  @test.assert_eq(m.entry("b").or_insert_with(fn() { 42 }), 42)
+  @test.assert_eq(m.get("a"), Some(15))
+  @test.assert_eq(m.get("b"), Some(42))
+  match m.entry("a") {
+    Occupied(e) => {
+      @test.assert_eq(e.index(), 0)
+      @test.assert_eq(e.insert(99), 15)
+      @test.assert_eq(e.get(), 99)
+    }
+    Vacant(_) => @test.fail("expected occupied")
+  }
+  match m.entry("b") {
+    Occupied(e) => @test.assert_eq(e.swap_remove(), 42)
+    Vacant(_) => @test.fail("expected occupied")
+  }
+  @test.assert_eq(m.length(), 1)
+  @test.assert_eq(m.get("b"), None)
+}
+
+///|
+priv struct Employee {
+  id : Int32
+  email : String
+  dept : String
+  score : Int32
+}
+
+///|
+test "MultiIndexTable atomic rollback across unique, hash, and ordered indices" {
+  let tbl : @map.MultiIndexTable[Employee] = @map.MultiIndexTable::new()
+  let by_id = tbl.add_unique_index(fn(e) { e.id })
+  let by_email = tbl.add_unique_index(fn(e) { e.email })
+  let by_dept = tbl.add_hash_index(fn(e) { e.dept })
+  let by_score = tbl.add_ordered_index(fn(e) { e.score })
+
+  let k1 = tbl.insert({ id: 1, email: "a@x", dept: "eng", score: 80, })
+  let k2 = tbl.insert({ id: 2, email: "b@x", dept: "eng", score: 95, })
+  let k3 = tbl.insert({ id: 3, email: "c@x", dept: "ops", score: 70, })
+  @test.assert_eq(tbl.length(), 3)
+  @test.assert_eq(by_id.length(), 3)
+  @test.assert_eq(by_email.length(), 3)
+  @test.assert_eq(by_dept.length(), 3)
+  @test.assert_eq(by_score.length(), 3)
+
+  // Duplicate email with fresh id must fail atomically with zero dirty index entries.
+  let clash : Result[Unit, @spec.Refused] = try {
+    ignore(tbl.insert({ id: 4, email: "b@x", dept: "sales", score: 99, }))
+    Ok(())
+  } catch {
+    e => Err(e)
+  }
+  @test.assert_eq(clash, Err(@spec.Refused::DuplicateValue))
+  @test.assert_eq(tbl.length(), 3)
+  @test.assert_eq(by_id.contains(4), false)
+  @test.assert_eq(by_dept.get("sales").length(), 0)
+  @test.assert_eq(by_score.length(), 3)
+
+  // Conflicting modify must leave all indices completely untouched.
+  let mod_clash : Result[Bool, @spec.Refused] = Ok(
+    tbl.modify(k1, { id: 1, email: "c@x", dept: "ops", score: 50, }),
+  ) catch {
+    e => Err(e)
+  }
+  @test.assert_eq(mod_clash, Err(@spec.Refused::DuplicateValue))
+  @test.assert_eq(by_email.get("a@x") is None, false)
+  @test.assert_eq(by_dept.get("eng").length(), 2)
+
+  // Valid modify and range query.
+  @test.assert_eq(
+    tbl.modify(k2, { id: 2, email: "b2@x", dept: "ops", score: 85, }),
+    true,
+  )
+  @test.assert_eq(by_email.contains("b@x"), false)
+  @test.assert_eq(by_email.contains("b2@x"), true)
+  @test.assert_eq(by_dept.get("ops").length(), 2)
+  @test.assert_eq(by_score.range(start=75, end=90).length(), 2)
+
+  ignore(tbl.remove(k3))
+  @test.assert_eq(tbl.length(), 2)
+  @test.assert_eq(by_id.length(), 2)
+  @test.assert_eq(by_email.length(), 2)
+  @test.assert_eq(by_dept.length(), 2)
+  @test.assert_eq(by_score.length(), 2)
+}

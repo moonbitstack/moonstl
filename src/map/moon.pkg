@@ -1,6 +1,8 @@
-// Associative containers: insertion order, key order, intervals and prefixes.
+// Associative containers: insertion order, key order, intervals, prefixes and
+// multi-index tables.
 import {
   "moonbitstack/moonstl/spec",
+  "moonbitstack/moonstl/seq",
 }
 
 import {

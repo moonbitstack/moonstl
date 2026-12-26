@@ -3,6 +3,7 @@ package "moonbitstack/moonstl/sketch"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitstack/moonknob",
   "moonbitstack/moonstl/spec",
 }
 
@@ -14,6 +15,28 @@ pub let cuckoo_options : CuckooOptions
 // Errors
 
 // Types and methods
+type BinaryFuse16[T]
+pub fn[T] BinaryFuse16::bits_per_key(Self[T]) -> Double
+pub fn[T] BinaryFuse16::byte_size(Self[T]) -> Int32
+pub fn[T] BinaryFuse16::capacity(Self[T]) -> Int32
+pub fn[T : Hash] BinaryFuse16::contains(Self[T], T) -> Bool
+pub fn[T] BinaryFuse16::decode(BytesView) -> Self[T] raise @spec.Refused
+pub fn[T] BinaryFuse16::encode(Self[T]) -> Bytes
+pub fn[T : Hash] BinaryFuse16::from_array(ArrayView[T], seed? : Int32) -> Self[T] raise @spec.Refused
+pub fn[T] BinaryFuse16::is_empty(Self[T]) -> Bool
+pub fn[T] BinaryFuse16::length(Self[T]) -> Int32
+
+type BinaryFuse8[T]
+pub fn[T] BinaryFuse8::bits_per_key(Self[T]) -> Double
+pub fn[T] BinaryFuse8::byte_size(Self[T]) -> Int32
+pub fn[T] BinaryFuse8::capacity(Self[T]) -> Int32
+pub fn[T : Hash] BinaryFuse8::contains(Self[T], T) -> Bool
+pub fn[T] BinaryFuse8::decode(BytesView) -> Self[T] raise @spec.Refused
+pub fn[T] BinaryFuse8::encode(Self[T]) -> Bytes
+pub fn[T : Hash] BinaryFuse8::from_array(ArrayView[T], seed? : Int32) -> Self[T] raise @spec.Refused
+pub fn[T] BinaryFuse8::is_empty(Self[T]) -> Bool
+pub fn[T] BinaryFuse8::length(Self[T]) -> Int32
+
 pub struct BloomFilter[T] {
   hash_seed : Int32
   hashes : Int32
@@ -62,7 +85,9 @@ pub(all) struct BloomOptions {
 }
 pub fn BloomOptions::equal(Self, Self) -> Bool
 pub fn BloomOptions::not_equal(Self, Self) -> Bool
+pub fn BloomOptions::resolve(config? : Self, false_positive_rate? : Double, growth? : Growth, wins? : @moonknob.Wins) -> Self
 pub fn BloomOptions::to_repr(Self) -> @debug.Repr
+pub impl @moonknob.Mergeable for BloomOptions
 
 pub struct CountMinSketch[T] {
   seed : Int32
@@ -114,7 +139,26 @@ pub(all) struct CuckooOptions {
 }
 pub fn CuckooOptions::equal(Self, Self) -> Bool
 pub fn CuckooOptions::not_equal(Self, Self) -> Bool
+pub fn CuckooOptions::resolve(config? : Self, fingerprint_bits? : Int32, bucket_size? : Int32, wins? : @moonknob.Wins) -> Self
 pub fn CuckooOptions::to_repr(Self) -> @debug.Repr
+pub impl @moonknob.Mergeable for CuckooOptions
+
+type DDSketch
+pub fn DDSketch::add(Self, Double) -> Unit
+pub fn DDSketch::add_with_weight(Self, Double, Double) -> Unit
+pub fn DDSketch::alpha(Self) -> Double
+pub fn DDSketch::clear(Self) -> Unit
+pub fn DDSketch::copy(Self) -> Self
+pub fn DDSketch::count(Self) -> Double
+pub fn DDSketch::decode(BytesView) -> Self raise @spec.Refused
+pub fn DDSketch::encode(Self) -> Bytes
+pub fn DDSketch::is_empty(Self) -> Bool
+pub fn DDSketch::max(Self) -> Double?
+pub fn DDSketch::merge(Self, Self) -> Unit raise @spec.Refused
+pub fn DDSketch::min(Self) -> Double?
+pub fn DDSketch::new(alpha? : Double, max_bins? : Int32) -> Self raise @spec.Refused
+pub fn DDSketch::quantile(Self, Double) -> Double?
+pub fn DDSketch::sum(Self) -> Double
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Growth {
@@ -129,6 +173,7 @@ pub struct HyperLogLog[T] {
   seed : Int32
   precision : Int32
   registers : Array[Int32]
+  // private fields
 }
 pub fn[T : Hash] HyperLogLog::add(Self[T], T) -> Unit
 pub fn[T] HyperLogLog::clear(Self[T]) -> Unit
@@ -137,6 +182,7 @@ pub fn[T] HyperLogLog::decode(BytesView) -> Self[T] raise @spec.Refused
 pub fn[T] HyperLogLog::encode(Self[T]) -> Bytes
 pub fn[T] HyperLogLog::estimate(Self[T]) -> Double
 pub fn[T] HyperLogLog::is_empty(Self[T]) -> Bool
+pub fn[T] HyperLogLog::is_sparse_mode(Self[T]) -> Bool
 pub fn[T] HyperLogLog::merge(Self[T], Self[T]) -> Unit raise @spec.Refused
 pub fn[T] HyperLogLog::new(precision? : Int32, hash_seed? : Int32) -> Self[T] raise @spec.Refused
 pub fn[T] HyperLogLog::precision(Self[T]) -> Int32
@@ -184,6 +230,28 @@ pub fn[T] ThetaSketch::new(nominal_entries? : Int32, hash_seed? : Int32) -> Self
 pub fn[T] ThetaSketch::nominal_entries(Self[T]) -> Int32
 pub fn[T] ThetaSketch::theta(Self[T]) -> UInt64
 pub fn[T] ThetaSketch::union(Self[T], Self[T]) -> Self[T]
+
+type Xor16[T]
+pub fn[T] Xor16::bits_per_key(Self[T]) -> Double
+pub fn[T] Xor16::byte_size(Self[T]) -> Int32
+pub fn[T] Xor16::capacity(Self[T]) -> Int32
+pub fn[T : Hash] Xor16::contains(Self[T], T) -> Bool
+pub fn[T] Xor16::decode(BytesView) -> Self[T] raise @spec.Refused
+pub fn[T] Xor16::encode(Self[T]) -> Bytes
+pub fn[T : Hash] Xor16::from_array(ArrayView[T], seed? : Int32) -> Self[T] raise @spec.Refused
+pub fn[T] Xor16::is_empty(Self[T]) -> Bool
+pub fn[T] Xor16::length(Self[T]) -> Int32
+
+type Xor8[T]
+pub fn[T] Xor8::bits_per_key(Self[T]) -> Double
+pub fn[T] Xor8::byte_size(Self[T]) -> Int32
+pub fn[T] Xor8::capacity(Self[T]) -> Int32
+pub fn[T : Hash] Xor8::contains(Self[T], T) -> Bool
+pub fn[T] Xor8::decode(BytesView) -> Self[T] raise @spec.Refused
+pub fn[T] Xor8::encode(Self[T]) -> Bytes
+pub fn[T : Hash] Xor8::from_array(ArrayView[T], seed? : Int32) -> Self[T] raise @spec.Refused
+pub fn[T] Xor8::is_empty(Self[T]) -> Bool
+pub fn[T] Xor8::length(Self[T]) -> Int32
 
 // Type aliases
 

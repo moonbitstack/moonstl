@@ -154,12 +154,19 @@ pub fn[T] Arena::get(self : Arena[T], id : ArenaId[T]) -> T? {
 
 ///|
 /// The element stored at `id`; aborts when out of bounds.
-#alias("_[_]")
-pub fn[T] Arena::at(self : Arena[T], id : ArenaId[T]) -> T {
+#callsite(autofill(loc))
+pub fn[T] Arena::at(self : Arena[T], id : ArenaId[T], loc~ : SourceLoc) -> T {
   match self.get(id) {
     Some(value) => value
-    None => abort("moonstl: ArenaId out of bounds")
+    None => abort("\{loc}: moonstl: ArenaId out of bounds")
   }
+}
+
+///|
+/// Indexing operator alias for `Arena::at`.
+#alias("_[_]")
+pub fn[T] Arena::index(self : Arena[T], id : ArenaId[T]) -> T {
+  self.at(id)
 }
 
 ///|
@@ -175,11 +182,23 @@ pub fn[T] Arena::set(self : Arena[T], id : ArenaId[T], value : T) -> Bool {
 
 ///|
 /// Overwrites the element at `id`; aborts when out of bounds.
-#alias("_[_]=_")
-pub fn[T] Arena::set_at(self : Arena[T], id : ArenaId[T], value : T) -> Unit {
+#callsite(autofill(loc))
+pub fn[T] Arena::set_at(
+  self : Arena[T],
+  id : ArenaId[T],
+  value : T,
+  loc~ : SourceLoc,
+) -> Unit {
   if !self.set(id, value) {
-    abort("moonstl: ArenaId out of bounds")
+    abort("\{loc}: moonstl: ArenaId out of bounds")
   }
+}
+
+///|
+/// Indexed assignment operator alias for `Arena::set_at`.
+#alias("_[_]=_")
+pub fn[T] Arena::set_index(self : Arena[T], id : ArenaId[T], value : T) -> Unit {
+  self.set_at(id, value)
 }
 
 ///|

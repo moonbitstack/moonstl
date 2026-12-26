@@ -42,6 +42,10 @@ pub fn[T] gather_in_place(Array[T], mid~ : Int32, (T) -> Bool) -> Int32
 
 pub fn huffman_codes(ArrayView[Double]) -> Array[String]
 
+pub fn[T : Compare] in_place_merge(Array[T], mid~ : Int32) -> Unit
+
+pub fn[T] in_place_merge_by(Array[T], mid~ : Int32, cmp~ : (T, T) -> Int32) -> Unit
+
 pub fn[T : Compare] insort_left_in_place(Array[T], T) -> Unit
 
 pub fn[T : Compare] insort_right_in_place(Array[T], T) -> Unit

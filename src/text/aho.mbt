@@ -1,4 +1,22 @@
 ///|
+/// Match-selection semantics for [`AhoCorasick`] leftmost searches.
+#derive(Eq, Debug)
+pub(all) enum MatchKind {
+  /// Standard streaming order (earliest end, overlapping allowed).
+  Standard
+  /// Earliest start offset, breaking ties by lowest pattern index.
+  LeftmostFirst
+  /// Earliest start offset, breaking ties by longest match then lowest pattern index.
+  LeftmostLongest
+}
+
+///|
+pub extend MatchKind with Eq::{equal, not_equal}
+
+///|
+pub extend MatchKind with Debug::{to_repr}
+
+///|
 /// Many patterns matched in one pass: a trie whose nodes also carry failure
 /// links, so the text is read once and every occurrence is reported as soon as
 /// its last code unit is read. Overlapping matches all appear, including
@@ -39,12 +57,28 @@ pub struct AhoCorasick {
   /// Nearest failure ancestor with output, or -1.
   dict : Array[Int32]
   mut built : Bool
+  priv kind : MatchKind
+  priv mut max_pat_len : Int32
+  priv mut dfa_ready : Bool
+  priv mut dfa_width : Int32
+  priv mut dfa_classes : Map[Int32, Int32]
+  priv mut dfa_trans : Array[Int32]
 }
 
 ///|
 /// Build an automaton for `patterns`, in the order they appear in the array:
 /// the index `search_all` reports is the index in this array.
 pub fn AhoCorasick::new(patterns : Array[StringView]) -> AhoCorasick {
+  AhoCorasick::new_with_kind(patterns, kind=Standard)
+}
+
+///|
+/// Builds an automaton with explicit leftmost match semantics and a flattened
+/// dense DFA transition table.
+pub fn AhoCorasick::new_with_kind(
+  patterns : Array[StringView],
+  kind~ : MatchKind = Standard,
+) -> AhoCorasick {
   let ac = AhoCorasick::{
     lengths: [],
     next: Map([]),
@@ -55,12 +89,30 @@ pub fn AhoCorasick::new(patterns : Array[StringView]) -> AhoCorasick {
     out_next: [],
     dict: [-1],
     built: false,
+    kind,
+    max_pat_len: 0,
+    dfa_ready: false,
+    dfa_width: 0,
+    dfa_classes: Map([]),
+    dfa_trans: [],
   }
   for pattern in patterns {
     ac.add(pattern) |> ignore
   }
   ac.build()
   ac
+}
+
+///|
+/// Configured match-selection semantics.
+pub fn AhoCorasick::match_kind(self : AhoCorasick) -> MatchKind {
+  self.kind
+}
+
+///|
+/// Whether the flattened dense DFA transition table is compiled and active.
+pub fn AhoCorasick::is_dfa_built(self : AhoCorasick) -> Bool {
+  self.built && self.dfa_ready
 }
 
 ///|
@@ -78,9 +130,13 @@ fn AhoCorasick::push_node(self : AhoCorasick) -> Int32 {
 /// Patterns may be added between searches; the links are rebuilt lazily.
 pub fn AhoCorasick::add(self : AhoCorasick, pattern : StringView) -> Int32 {
   let index = self.lengths.length()
-  self.lengths.push(pattern.length())
+  let plen = pattern.length()
+  self.lengths.push(plen)
+  if plen > self.max_pat_len {
+    self.max_pat_len = plen
+  }
   let mut node = 0
-  for i in 0..<pattern.length() {
+  for i in 0..<plen {
     let code = key_at(pattern, i)
     let child = match self.next.get((node, code)) {
       Some(child) => child
@@ -101,6 +157,7 @@ pub fn AhoCorasick::add(self : AhoCorasick, pattern : StringView) -> Int32 {
   }
   self.out_tail[node] = index
   self.built = false
+  self.dfa_ready = false
   index
 }
 
@@ -153,6 +210,7 @@ pub fn AhoCorasick::build(self : AhoCorasick) -> Unit {
       queue.push(child)
     }
   }
+  self.compile_dfa(queue)
   self.built = true
 }
 
@@ -199,20 +257,7 @@ fn AcScan::next_match(self : AcScan) -> (Int32, Int32)? {
     }
     let code = key_at(self.text, self.pos)
     self.pos = self.pos + 1
-    while true {
-      match self.ac.next.get((self.state, code)) {
-        Some(child) => {
-          self.state = child
-          break
-        }
-        None =>
-          if self.state == 0 {
-            break
-          } else {
-            self.state = self.ac.fail[self.state]
-          }
-      }
-    }
+    self.state = self.ac.step_state(self.state, code)
     self.at_root = false
     self.out_node = if self.ac.out_head[self.state] >= 0 {
       self.state
@@ -252,19 +297,13 @@ pub fn AhoCorasick::is_match(self : AhoCorasick, text : StringView) -> Bool {
   if !self.built {
     self.build()
   }
+  if self.out_head[0] >= 0 {
+    return true
+  }
   let n = text.length()
   let mut state = 0
   for i in 0..<n {
-    let code = key_at(text, i)
-    while true {
-      match self.next.get((state, code)) {
-        Some(child) => {
-          state = child
-          break
-        }
-        None => if state == 0 { break } else { state = self.fail[state] }
-      }
-    }
+    state = self.step_state(state, key_at(text, i))
     if self.out_head[state] >= 0 || self.dict[state] >= 0 {
       return true
     }

@@ -50,6 +50,7 @@ pub impl[T : Compare] Default for DaryHeap[T]
 pub impl[T : Eq] Eq for DaryHeap[T]
 pub impl[T : Hash] Hash for DaryHeap[T]
 pub impl[T : Show] Show for DaryHeap[T]
+pub impl[T] @spec.Foldable for DaryHeap[T]
 
 pub struct FibonacciHeap[T] {
   cmp : (T, T) -> Int32
@@ -79,8 +80,13 @@ pub fn[T] FibonacciHeap::new_by(cmp~ : (T, T) -> Int32) -> Self[T]
 pub fn[T] FibonacciHeap::peek(Self[T]) -> T?
 pub fn[T] FibonacciHeap::pop(Self[T]) -> T?
 pub fn[T] FibonacciHeap::remove_at(Self[T], HeapKey[T]) -> T?
+pub fn[T] FibonacciHeap::step_fold(Self[T], (T) -> Bool) -> Unit
+pub fn[T] FibonacciHeap::steps(Self[T]) -> @spec.StepFold[T]
 pub fn[T] FibonacciHeap::to_array(Self[T]) -> Array[T]
+pub fn[T : @debug.Debug] FibonacciHeap::to_repr(Self[T]) -> @debug.Repr
 pub fn[T] FibonacciHeap::update(Self[T], HeapKey[T], T) -> Bool
+pub impl[T : @debug.Debug] @debug.Debug for FibonacciHeap[T]
+pub impl[T] @spec.Foldable for FibonacciHeap[T]
 
 pub(all) struct HeapKey[T] {
   index : Int32
@@ -122,8 +128,13 @@ pub fn[T] IndexHeap::new_by(cmp~ : (T, T) -> Int32) -> Self[T]
 pub fn[T] IndexHeap::peek(Self[T]) -> T?
 pub fn[T] IndexHeap::pop(Self[T]) -> T?
 pub fn[T] IndexHeap::remove_at(Self[T], HeapKey[T]) -> T?
+pub fn[T] IndexHeap::step_fold(Self[T], (T) -> Bool) -> Unit
+pub fn[T] IndexHeap::steps(Self[T]) -> @spec.StepFold[T]
 pub fn[T] IndexHeap::to_array(Self[T]) -> Array[T]
+pub fn[T : @debug.Debug] IndexHeap::to_repr(Self[T]) -> @debug.Repr
 pub fn[T] IndexHeap::update(Self[T], HeapKey[T], T) -> Bool
+pub impl[T : @debug.Debug] @debug.Debug for IndexHeap[T]
+pub impl[T] @spec.Foldable for IndexHeap[T]
 
 pub struct MinMaxHeap[T] {
   cmp : (T, T) -> Int32
@@ -143,6 +154,7 @@ pub fn[T] MinMaxHeap::push(Self[T], T) -> Unit
 pub fn[T] MinMaxHeap::step_fold(Self[T], (T) -> Bool) -> Unit
 pub fn[T] MinMaxHeap::steps(Self[T]) -> @spec.StepFold[T]
 pub fn[T] MinMaxHeap::to_array(Self[T]) -> Array[T]
+pub impl[T] @spec.Foldable for MinMaxHeap[T]
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Order {
@@ -180,8 +192,13 @@ pub fn[T] PairingHeap::new_by(cmp~ : (T, T) -> Int32) -> Self[T]
 pub fn[T] PairingHeap::peek(Self[T]) -> T?
 pub fn[T] PairingHeap::pop(Self[T]) -> T?
 pub fn[T] PairingHeap::remove_at(Self[T], HeapKey[T]) -> T?
+pub fn[T] PairingHeap::step_fold(Self[T], (T) -> Bool) -> Unit
+pub fn[T] PairingHeap::steps(Self[T]) -> @spec.StepFold[T]
 pub fn[T] PairingHeap::to_array(Self[T]) -> Array[T]
+pub fn[T : @debug.Debug] PairingHeap::to_repr(Self[T]) -> @debug.Repr
 pub fn[T] PairingHeap::update(Self[T], HeapKey[T], T) -> Bool
+pub impl[T : @debug.Debug] @debug.Debug for PairingHeap[T]
+pub impl[T] @spec.Foldable for PairingHeap[T]
 
 pub struct RadixHeap[T] {
   buckets : Array[Array[(UInt64, T)]]

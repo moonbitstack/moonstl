@@ -63,6 +63,8 @@ pub fn[A, B, E] try_fold(Iter[A], init~ : B, (B, A) -> Result[B, E]) -> Result[B
 
 pub fn[T] tuple_windows_3(Iter[T]) -> Iter[(T, T, T)]
 
+pub fn[T] tuple_windows_4(Iter[T]) -> Iter[(T, T, T, T)]
+
 pub fn[S, T] unfold(S, (S) -> (T, S)?) -> Iter[T]
 
 pub fn[T] windows(ArrayView[T], Int32) -> Iter[Array[T]]

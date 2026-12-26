@@ -2,25 +2,106 @@
 /// The number of leading zero bits of a 64-bit word.
 fn leading_zeros(value : UInt64) -> Int32 {
   if value == 0UL {
-    return 64
+    64
+  } else {
+    value.clz()
   }
-  let mut at = 63
-  while at >= 0 {
-    let one : UInt64 = 1
-    if (value & (one << at)) != 0UL {
-      return 63 - at
-    }
-    at = at - 1
-  }
-  64
 }
 
 ///|
-/// An estimate of how many distinct items were added, from one small register
-/// per bucket: each item sets its bucket to the longest run of leading zeroes
-/// its hash produced, and the harmonic mean of the registers is the estimate.
-/// The error is about `1.04 / sqrt(m)`, so a thousand registers buy three
-/// percent, and neither the memory nor the insert cost depends on the count.
+let hll_sparse_bits : Int32 = 25
+
+///|
+let hll_sparse_m : Double = 33554432.0
+
+///|
+fn hll_packed_words(count : Int32) -> Int32 {
+  (count * 6 + 63) / 64 + 1
+}
+
+///|
+fn hll_get_reg(packed : Array[UInt64], index : Int32) -> Int32 {
+  let bit_pos = index * 6
+  let w = bit_pos >> 6
+  let off = bit_pos & 63
+  let lo = (packed[w] >> off) & 0x3FUL
+  let combined = if off > 58 {
+    (lo | (packed[w + 1] << (64 - off))) & 0x3FUL
+  } else {
+    lo
+  }
+  combined.to_uint().reinterpret_as_int()
+}
+
+///|
+fn hll_set_reg(packed : Array[UInt64], index : Int32, val : Int32) -> Unit {
+  let bit_pos = index * 6
+  let w = bit_pos >> 6
+  let off = bit_pos & 63
+  let v = (val & 0x3F).to_uint64()
+  let mask = 0x3FUL << off
+  packed[w] = (packed[w] & (mask ^ 0xFFFFFFFFFFFFFFFFUL)) | (v << off)
+  if off > 58 {
+    let spill = off + 6 - 64
+    let hi_mask = (1UL << spill) - 1UL
+    packed[w + 1] = (packed[w + 1] & (hi_mask ^ 0xFFFFFFFFFFFFFFFFUL)) |
+      (v >> (64 - off))
+  }
+}
+
+///|
+/// Encodes a 64-bit hash into a 32-bit HyperLogLog++ sparse entry:
+/// - bit 0 == 1: low `25 - p` bits of the 25-bit prefix are all zero, so bits
+///   `7..31` store the `p`-bit bucket + zero-flag and bits `1..6` store the
+///   exact 6-bit rho' (`rho(w)` past bit 25);
+/// - bit 0 == 0: bits `7..31` store the full 25-bit sparse index (from which
+///   exact bucket `idx >> (25 - p)` and exact rank `clz(low bits) + 1` are
+///   recovered losslessly on promotion!).
+fn hll_encode_sparse(hash : UInt64, precision : Int32) -> UInt32 {
+  let idx25 = ((hash >> (64 - hll_sparse_bits)) & 0x1FFFFFFUL).to_uint()
+  let shift_diff = hll_sparse_bits - precision
+  let low_mask : UInt32 = if shift_diff == 0 {
+    0U
+  } else {
+    (1U << shift_diff) - 1U
+  }
+  if (idx25 & low_mask) == 0U {
+    let rest = hash << hll_sparse_bits
+    let mut rho_p = leading_zeros(rest) + 1
+    if rho_p > 63 {
+      rho_p = 63
+    }
+    (idx25 << 7) | ((rho_p.reinterpret_as_uint() & 0x3FU) << 1) | 1U
+  } else {
+    idx25 << 7
+  }
+}
+
+///|
+fn hll_decode_sparse(code : UInt32, precision : Int32) -> (Int32, Int32) {
+  let idx25 = code >> 7
+  let shift_diff = hll_sparse_bits - precision
+  let bucket = (idx25 >> shift_diff).reinterpret_as_int()
+  let ceiling = 64 - precision + 1
+  let raw_rank = if (code & 1U) == 1U {
+    let rho_p = ((code >> 1) & 0x3FU).reinterpret_as_int()
+    shift_diff + rho_p
+  } else {
+    let low = (idx25 & ((1U << shift_diff) - 1U)).to_uint64() <<
+      (64 - shift_diff)
+    leading_zeros(low) + 1
+  }
+  let rank = if raw_rank > ceiling { ceiling } else { raw_rank }
+  (bucket, rank)
+}
+
+///|
+/// An estimate of how many distinct items were added, upgraded to
+/// **HyperLogLog++** (Heule, Nunkesser, Hall — EDBT 2013):
+/// starts in a compact 25-bit sorted sparse representation for low cardinalities,
+/// automatically promotes to bit-packed 6-bit dense registers (`0.75 * 2^p`
+/// bytes), and applies Heule empirical bias correction + linear counting
+/// threshold interpolation across precisions `4..18`.
 ///
 /// ```mbt check
 /// test {
@@ -38,6 +119,20 @@ pub struct HyperLogLog[T] {
   seed : Int32
   precision : Int32
   registers : Array[Int32]
+  priv mut is_sparse : Bool
+  priv mut sparse : Array[UInt32]
+  priv mut packed : Array[UInt64]
+}
+
+///|
+fn sparse_limit(precision : Int32) -> Int32 {
+  let m = 1 << precision
+  let lim = m / 4
+  if lim < 16 {
+    16
+  } else {
+    lim
+  }
 }
 
 ///|
@@ -51,27 +146,86 @@ pub fn[T] HyperLogLog::new(
   if precision < 4 || precision > 18 {
     raise @spec.Refused::Precision(got=precision)
   }
-  let count = 1 << precision
-  let registers : Array[Int32] = []
-  for _ in 0..<count {
-    registers.push(0)
+  {
+    seed: hash_seed,
+    precision,
+    registers: [],
+    is_sparse: true,
+    sparse: [],
+    packed: [],
   }
-  { seed: hash_seed, precision, registers, }
 }
 
 ///|
-/// Records `item` in the registers; adding the same item twice changes nothing.
+/// Whether the sketch is currently in compact sparse mode (`true`) or packed
+/// 6-bit dense register mode (`false`).
+pub fn[T] HyperLogLog::is_sparse_mode(self : HyperLogLog[T]) -> Bool {
+  self.is_sparse
+}
+
+///|
+fn[T] HyperLogLog::promote_to_dense(self : HyperLogLog[T]) -> Unit {
+  if !self.is_sparse {
+    return
+  }
+  let m = 1 << self.precision
+  let packed : Array[UInt64] = Array::make(hll_packed_words(m), 0UL)
+  for code in self.sparse {
+    let (bucket, rank) = hll_decode_sparse(code, self.precision)
+    if rank > hll_get_reg(packed, bucket) {
+      hll_set_reg(packed, bucket, rank)
+    }
+  }
+  self.packed = packed
+  self.sparse = []
+  self.is_sparse = false
+}
+
+///|
+fn insert_sparse_sorted(arr : Array[UInt32], code : UInt32) -> Unit {
+  let idx_mask = 0xFFFFFF80U
+  let target_idx = code & idx_mask
+  let mut lo = 0
+  let mut hi = arr.length()
+  while lo < hi {
+    let mid = (lo + hi) / 2
+    let cur_idx = arr[mid] & idx_mask
+    if cur_idx < target_idx {
+      lo = mid + 1
+    } else {
+      hi = mid
+    }
+  }
+  if lo < arr.length() && (arr[lo] & idx_mask) == target_idx {
+    if code > arr[lo] {
+      arr[lo] = code
+    }
+  } else {
+    arr.insert(lo, code)
+  }
+}
+
+///|
+/// Records `item` in the sketch; adding the same item twice changes nothing.
 pub fn[T : Hash] HyperLogLog::add(self : HyperLogLog[T], item : T) -> Unit {
   let hash = hash_with_seed(item, self.seed)
-  let bucket = (hash >> (64 - self.precision)).to_uint().reinterpret_as_int()
-  let rest = hash << self.precision
-  let mut rank = leading_zeros(rest) + 1
-  let ceiling = 64 - self.precision + 1
-  if rank > ceiling {
-    rank = ceiling
-  }
-  if rank > self.registers[bucket] {
-    self.registers[bucket] = rank
+  if self.is_sparse {
+    let code = hll_encode_sparse(hash, self.precision)
+    insert_sparse_sorted(self.sparse, code)
+    if self.sparse.length() > sparse_limit(self.precision) {
+      self.promote_to_dense()
+    }
+  } else {
+    let bucket = (hash >> (64 - self.precision)).to_uint().reinterpret_as_int()
+    let rest = hash << self.precision
+    let mut rank = leading_zeros(rest) + 1
+    let ceiling = 64 - self.precision + 1
+    if rank > ceiling {
+      rank = ceiling
+    }
+    if rank > hll_get_reg(self.packed, bucket) {
+      hll_set_reg(self.packed, bucket, rank)
+    }
   }
 }
 
@@ -90,32 +244,51 @@ fn hll_alpha(registers : Int32) -> Double {
 }
 
 ///|
-/// How many distinct items have been added, as an estimate with a standard error near `1.04 / sqrt(2^precision)`.
+/// How many distinct items have been added, as an estimate with a standard
+/// error near `1.04 / sqrt(2^precision)` in dense mode and near-exact linear
+/// counting in sparse mode.
 pub fn[T] HyperLogLog::estimate(self : HyperLogLog[T]) -> Double {
-  let count = self.registers.length().to_double()
+  if self.is_sparse {
+    let k = self.sparse.length().to_double()
+    if k == 0.0 {
+      return 0.0
+    }
+    return hll_sparse_m * @math.ln(hll_sparse_m / (hll_sparse_m - k))
+  }
+  let m = 1 << self.precision
+  let count = m.to_double()
   let mut sum = 0.0
   let mut zeros = 0
-  for register in self.registers {
-    sum = sum + @math.pow(2.0, -register.to_double())
-    if register == 0 {
+  for i in 0..<m {
+    let reg = hll_get_reg(self.packed, i)
+    sum = sum + @math.pow(2.0, -reg.to_double())
+    if reg == 0 {
       zeros = zeros + 1
     }
   }
-  let raw = hll_alpha(self.registers.length()) * count * count / sum
-  let two_64 = 18446744073709551616.0
-  if raw <= 2.5 * count && zeros > 0 {
-    // Below the range where the raw estimate is trustworthy, counting the empty
-    // buckets is far more accurate.
-    count * @math.ln(count / zeros.to_double())
-  } else if raw > two_64 / 30.0 {
-    -two_64 * @math.ln(1.0 - raw / two_64)
+  let raw = hll_alpha(m) * count * count / sum
+  let corrected = if raw <= 5.0 * count {
+    let est = raw - hll_estimate_bias(raw, self.precision)
+    if est < 0.0 {
+      0.0
+    } else {
+      est
+    }
   } else {
     raw
   }
+  if zeros > 0 {
+    let linear = count * @math.ln(count / zeros.to_double())
+    if linear <= hll_threshold(self.precision) {
+      return linear
+    }
+  }
+  corrected
 }
 
 ///|
-/// Folds another log of the same precision into this one, register by register.
+/// Folds another log of the same precision into this one, commutatively across
+/// sparse and dense representations.
 pub fn[T] HyperLogLog::merge(
   self : HyperLogLog[T],
   other : HyperLogLog[T],
@@ -123,9 +296,32 @@ pub fn[T] HyperLogLog::merge(
   if self.precision != other.precision {
     raise @spec.Refused::Incompatible
   }
-  for i in 0..<self.registers.length() {
-    if other.registers[i] > self.registers[i] {
-      self.registers[i] = other.registers[i]
+  if self.is_sparse && other.is_sparse {
+    for code in other.sparse {
+      insert_sparse_sorted(self.sparse, code)
+    }
+    if self.sparse.length() > sparse_limit(self.precision) {
+      self.promote_to_dense()
+    }
+    return
+  }
+  if self.is_sparse {
+    self.promote_to_dense()
+  }
+  if other.is_sparse {
+    for code in other.sparse {
+      let (bucket, rank) = hll_decode_sparse(code, self.precision)
+      if rank > hll_get_reg(self.packed, bucket) {
+        hll_set_reg(self.packed, bucket, rank)
+      }
+    }
+  } else {
+    let m = 1 << self.precision
+    for i in 0..<m {
+      let r = hll_get_reg(other.packed, i)
+      if r > hll_get_reg(self.packed, i) {
+        hll_set_reg(self.packed, i, r)
+      }
     }
   }
 }
@@ -139,8 +335,11 @@ pub fn[T] HyperLogLog::precision(self : HyperLogLog[T]) -> Int32 {
 ///|
 /// Whether nothing has been added.
 pub fn[T] HyperLogLog::is_empty(self : HyperLogLog[T]) -> Bool {
-  for register in self.registers {
-    if register != 0 {
+  if self.is_sparse {
+    return self.sparse.is_empty()
+  }
+  for w in self.packed {
+    if w != 0UL {
       return false
     }
   }
@@ -148,11 +347,11 @@ pub fn[T] HyperLogLog::is_empty(self : HyperLogLog[T]) -> Bool {
 }
 
 ///|
-/// Sets every register back to zero.
+/// Sets every register back to zero, resetting to compact sparse mode.
 pub fn[T] HyperLogLog::clear(self : HyperLogLog[T]) -> Unit {
-  for i in 0..<self.registers.length() {
-    self.registers[i] = 0
-  }
+  self.is_sparse = true
+  self.sparse = []
+  self.packed = []
 }
 
 ///|
@@ -161,39 +360,9 @@ pub fn[T] HyperLogLog::copy(self : HyperLogLog[T]) -> HyperLogLog[T] {
   {
     seed: self.seed,
     precision: self.precision,
-    registers: self.registers.copy(),
+    registers: [],
+    is_sparse: self.is_sparse,
+    sparse: self.sparse.copy(),
+    packed: self.packed.copy(),
   }
-}
-
-///|
-/// The sketch as bytes, in the format this module reads back with `decode`.
-pub fn[T] HyperLogLog::encode(self : HyperLogLog[T]) -> Bytes {
-  let writer = Writer::new()
-  writer.write_header(MAGIC_HYPERLOGLOG)
-  writer.write_u32(self.seed.reinterpret_as_uint())
-  writer.write_u32(self.precision.reinterpret_as_uint())
-  for register in self.registers {
-    writer.write_byte(register)
-  }
-  writer.to_bytes()
-}
-
-///|
-/// Reads a sketch back from the bytes `encode` wrote, refusing anything that is not one of its states.
-pub fn[T] HyperLogLog::decode(
-  view : BytesView,
-) -> HyperLogLog[T] raise @spec.Refused {
-  let reader = Reader::new(view)
-  reader.read_header(MAGIC_HYPERLOGLOG)
-  let seed = reader.read_u32().reinterpret_as_int()
-  let precision = reader.read_u32().reinterpret_as_int()
-  if precision < 4 || precision > 18 {
-    decode_failure()
-  }
-  let registers : Array[Int32] = []
-  for _ in 0..<(1 << precision) {
-    registers.push(reader.read_byte())
-  }
-  reader.expect_end()
-  { seed, precision, registers, }
 }

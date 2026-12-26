@@ -22,20 +22,22 @@ VERSION = re.compile(r'^version\s*=\s*"([^"]+)"', re.M)
 
 # Human-facing package order and one-line descriptions for the page.
 PKG_META = {
-    "spec":   "Shared vocabulary & horizontal protocols",
-    "seq":    "Sequences & buffers",
-    "map":    "Associative containers",
-    "heap":   "Priority queues",
-    "tree":   "Trees & range indexes",
-    "egraph": "E-graphs & equality saturation",
-    "sketch": "Probabilistic sketches",
-    "text":   "String algorithms",
-    "phf":    "Perfect hash maps",
-    "algo":   "Eager slice & optimization algorithms",
-    "iter":   "Lazy sequences, generators & combinatorics",
-    "fn":     "Higher-order combinators, memoization & transducers",
+    "spec":     "Shared vocabulary & horizontal protocols",
+    "seq":      "Sequences & buffers",
+    "im":       "Persistent structural-sharing containers (HAMT & RRB-Vector)",
+    "map":      "Associative containers & multi-index tables",
+    "heap":     "Priority queues",
+    "tree":     "Trees & range indexes",
+    "succinct": "Succinct rank/select, Elias-Fano & Wavelet Matrix",
+    "egraph":   "E-graphs, equality saturation & Egglog Datalog",
+    "sketch":   "Probabilistic sketches, Xor/BinaryFuse filters & DDSketch",
+    "text":     "String algorithms, SA-IS, FM-Index, B-tree Rope & Myers diff",
+    "phf":      "Perfect hash maps & CHD minimal hashing",
+    "algo":     "Eager slice & optimization algorithms",
+    "iter":     "Lazy sequences, generators & combinatorics",
+    "fn":       "Higher-order combinators, memoization & transducers",
 }
-PKG_ORDER = ["spec", "seq", "map", "heap", "tree", "egraph", "sketch", "text", "phf", "algo", "iter", "fn"]
+PKG_ORDER = ["spec", "seq", "im", "map", "heap", "tree", "succinct", "egraph", "sketch", "text", "phf", "algo", "iter", "fn"]
 
 STRUCT = re.compile(r"^pub(?:\(all\))? struct\s+([A-Za-z0-9_]+)(\[([^\]]*)\])?\s*\{")
 ENUM = re.compile(r"^pub(?:\(all\))? enum\s+([A-Za-z0-9_]+)(\[([^\]]*)\])?\s*\{")

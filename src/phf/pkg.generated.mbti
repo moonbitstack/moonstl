@@ -3,6 +3,7 @@ package "moonbitstack/moonstl/phf"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitstack/moonknob",
   "moonbitstack/moonstl/spec",
 }
 
@@ -64,8 +65,12 @@ pub struct PhfMap[K, V] {
   values : Array[V]
   index : PhfIndex
 }
+#callsite(autofill(loc))
+pub fn[K : PhfKey + Eq, V] PhfMap::at(Self[K, V], K, loc~ : SourceLoc) -> V
 pub fn[K : PhfKey + Eq, V] PhfMap::contains(Self[K, V], K) -> Bool
 pub fn[K, V] PhfMap::copy(Self[K, V]) -> Self[K, V]
+#alias("_[_]")
+pub fn[K : PhfKey + Eq, V] PhfMap::fetch(Self[K, V], K) -> V
 pub fn[K : PhfKey, V] PhfMap::from_layout(PhfLayout, Array[(K, V)]) -> Self[K, V] raise @spec.Refused
 pub fn[K : PhfKey + Eq, V] PhfMap::get(Self[K, V], K) -> V?
 pub fn[K, V] PhfMap::get_index(Self[K, V], Int32) -> (K, V)?
@@ -85,12 +90,18 @@ pub(all) struct PhfOptions {
 }
 pub fn PhfOptions::equal(Self, Self) -> Bool
 pub fn PhfOptions::not_equal(Self, Self) -> Bool
+pub fn PhfOptions::resolve(config? : Self, build? : PhfBuild, seed? : Int32, wins? : @moonknob.Wins) -> Self
 pub fn PhfOptions::to_repr(Self) -> @debug.Repr
+pub impl @moonknob.Mergeable for PhfOptions
 
 pub struct PhfOrderedMap[K, V] {
   map : PhfMap[K, V]
 }
+#callsite(autofill(loc))
+pub fn[K : PhfKey + Eq, V] PhfOrderedMap::at(Self[K, V], K, loc~ : SourceLoc) -> V
 pub fn[K : PhfKey + Eq, V] PhfOrderedMap::contains(Self[K, V], K) -> Bool
+#alias("_[_]")
+pub fn[K : PhfKey + Eq, V] PhfOrderedMap::fetch(Self[K, V], K) -> V
 pub fn[K : PhfKey, V] PhfOrderedMap::from_layout(PhfLayout, Array[(K, V)]) -> Self[K, V] raise @spec.Refused
 pub fn[K : PhfKey + Eq, V] PhfOrderedMap::get(Self[K, V], K) -> V?
 pub fn[K, V] PhfOrderedMap::get_index(Self[K, V], Int32) -> (K, V)?

@@ -81,3 +81,33 @@ pub fn[K, V] BiMap::step_fold(
 pub fn[K, V] BiMap::steps(self : BiMap[K, V]) -> @spec.StepFold[(K, V)] {
   @spec.StepFold::make(fn(visit) { self.step_fold(visit) })
 }
+
+///|
+pub impl[K, V] @spec.Foldable for IndexMap[K, V] with fn step_drive(self, visit) {
+  self.step_fold(fn(_) { visit() })
+}
+
+///|
+pub impl[K] @spec.Foldable for IndexSet[K] with fn step_drive(self, visit) {
+  self.step_fold(fn(_) { visit() })
+}
+
+///|
+pub impl[K, V] @spec.Foldable for FlatMap[K, V] with fn step_drive(self, visit) {
+  self.step_fold(fn(_) { visit() })
+}
+
+///|
+pub impl[K] @spec.Foldable for FlatSet[K] with fn step_drive(self, visit) {
+  self.step_fold(fn(_) { visit() })
+}
+
+///|
+pub impl[K] @spec.Foldable for Counter[K] with fn step_drive(self, visit) {
+  self.step_fold(fn(_) { visit() })
+}
+
+///|
+pub impl[K, V] @spec.Foldable for BiMap[K, V] with fn step_drive(self, visit) {
+  self.step_fold(fn(_) { visit() })
+}

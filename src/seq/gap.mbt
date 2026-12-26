@@ -113,12 +113,23 @@ pub fn[T] GapBuffer::get(self : GapBuffer[T], index : Int32) -> T? {
 
 ///|
 /// The element at `index`; aborts past the last one, as an array does.
-#alias("_[_]")
-pub fn[T] GapBuffer::at(self : GapBuffer[T], index : Int32) -> T {
+#callsite(autofill(loc))
+pub fn[T] GapBuffer::at(
+  self : GapBuffer[T],
+  index : Int32,
+  loc~ : SourceLoc,
+) -> T {
   match self.get(index) {
     Some(value) => value
-    None => abort("moonstl: a gap buffer index outside the buffer")
+    None => abort("\{loc}: moonstl: a gap buffer index outside the buffer")
   }
+}
+
+///|
+/// Indexing operator alias for `GapBuffer::at`.
+#alias("_[_]")
+pub fn[T] GapBuffer::index(self : GapBuffer[T], index : Int32) -> T {
+  self.at(index)
 }
 
 ///|
@@ -140,15 +151,27 @@ pub fn[T] GapBuffer::set(self : GapBuffer[T], index : Int32, value : T) -> Bool 
 
 ///|
 /// Replaces the element at `index`; aborts when out of bounds.
-#alias("_[_]=_")
+#callsite(autofill(loc))
 pub fn[T] GapBuffer::set_at(
   self : GapBuffer[T],
   index : Int32,
   value : T,
+  loc~ : SourceLoc,
 ) -> Unit {
   if !self.set(index, value) {
-    abort("moonstl: a gap buffer index outside the buffer")
+    abort("\{loc}: moonstl: a gap buffer index outside the buffer")
   }
+}
+
+///|
+/// Indexed assignment operator alias for `GapBuffer::set_at`.
+#alias("_[_]=_")
+pub fn[T] GapBuffer::set_index(
+  self : GapBuffer[T],
+  index : Int32,
+  value : T,
+) -> Unit {
+  self.set_at(index, value)
 }
 
 ///|

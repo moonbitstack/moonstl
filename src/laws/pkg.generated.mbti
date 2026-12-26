@@ -2,9 +2,37 @@
 package "moonbitstack/moonstl/laws"
 
 // Values
+pub fn law_bitvec_word_bijection(Int32) -> Bool
+
+pub fn law_dsu_size_conservation(Int32, Int32, Int32, Int32) -> Bool
+
+pub fn law_elias_fano_roundtrip(Int32, Int32) -> Bool
+
+pub fn law_fenwick_lowbit_partition(Int32, Int32) -> Bool
+
+pub fn law_imvec_radix_bounds(Int32) -> Bool
+
+pub fn law_lens_get_put(Int32, Int32) -> Bool
+
+pub fn law_lens_put_get(Int32, Int32, Int32) -> Bool
+
+pub fn law_lens_put_put(Int32, Int32, Int32, Int32) -> Bool
+
 pub fn law_midpoint_in_range(Int32, Int32) -> Bool
 
+pub fn law_ring_bijection(Int32, Int32, Int32, Int32) -> Bool
+
 pub fn law_ring_index_bounds(Int32, Int32) -> Bool
+
+pub fn law_ring_wrap_inverse(Int32, Int32, Int32) -> Bool
+
+pub fn law_rsdict_rank_complement(Int32, Int32) -> Bool
+
+pub fn law_rsdict_rank_select_galois(Int32, Int32, Int32) -> Bool
+
+pub fn law_segtree_child_bounds(Int32, Int32) -> Bool
+
+pub fn law_slotkey_non_aliasing(Int32, Int32, Int32, Int32) -> Bool
 
 // Errors
 

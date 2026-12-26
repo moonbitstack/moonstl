@@ -318,3 +318,41 @@ test "linked list: randomised model" {
     }
   }
 }
+
+///|
+test "BitVec word-level bitwise ops and rank0/select0" {
+  let a = @seq.BitVec::new()
+  let b = @seq.BitVec::new()
+  for i in 0..<70 {
+    a.push(i % 2 == 0)
+    b.push(i % 3 == 0)
+  }
+  @test.assert_eq(a.count_ones(), 35)
+  @test.assert_eq(a.count_zeros(), 35)
+  @test.assert_eq(a.rank1(10), 5)
+  @test.assert_eq(a.rank0(10), 5)
+  @test.assert_eq(a.select1(0), Some(0))
+  @test.assert_eq(a.select0(0), Some(1))
+  @test.assert_eq(a.select0(34), Some(69))
+  @test.assert_eq(a.select0(35), None)
+  let band = a.bit_and(b)
+  @test.assert_eq(band.count_ones(), 12)
+  let bor = a.bit_or(b)
+  @test.assert_eq(bor.count_ones(), 47)
+  let bxor = a.bit_xor(b)
+  @test.assert_eq(bxor.count_ones(), 35)
+  let bnot = a.bit_not()
+  @test.assert_eq(bnot.count_ones(), 35)
+  @test.assert_eq(bnot[0], false)
+  @test.assert_eq(bnot[1], true)
+
+  let bs = @seq.BitSet::new()
+  ignore(bs.insert(0))
+  ignore(bs.insert(2))
+  ignore(bs.insert(5))
+  @test.assert_eq(bs.rank0(6), 3)
+  @test.assert_eq(bs.select0(0), Some(1))
+  @test.assert_eq(bs.select0(1), Some(3))
+  @test.assert_eq(bs.select0(2), Some(4))
+  @test.assert_eq(bs.select0(3), Some(6))
+}

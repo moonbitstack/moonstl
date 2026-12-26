@@ -1,31 +1,4 @@
 ///|
-/// The shape of a skip list: how often a node is promoted to the next level, the
-/// highest level it may reach, and the seed its coin flips come from. The
-/// probability of 0.25 is what Redis uses, which keeps the level count low while
-/// keeping the paths short.
-#derive(Eq, Debug)
-pub(all) struct SkipListOptions {
-  probability : Double
-  max_level : Int32
-  seed : Int32
-}
-
-///|
-pub extend SkipListOptions with Eq::{equal, not_equal}
-
-///|
-pub extend SkipListOptions with Debug::{to_repr}
-
-///|
-/// The preset: a quarter of the nodes climb to the next level, and thirty-two
-/// levels cover 4^32 entries.
-pub let skip_list_options : SkipListOptions = {
-  probability: 0.25,
-  max_level: 32,
-  seed: @spec.hash_seed(),
-}
-
-///|
 /// A probabilistic ordered set. A node takes part in one level with probability
 /// `p` and in the next with `p` again, so a search skips most of the list at the
 /// top and refines as it descends; every level also stores how many nodes it
