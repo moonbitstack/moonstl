@@ -1,10 +1,23 @@
 {
-  "version": "0.7.2",
+  "version": "0.8.0",
   "packages": [
     {
       "package": "spec",
       "blurb": "Shared vocabulary & horizontal protocols",
       "types": [
+        {
+          "name": "Foldable",
+          "kind": "trait",
+          "params": "",
+          "members": [],
+          "impls": [],
+          "fields": [
+            "fn step_drive(Self, () -> Bool) -> Unit",
+            "fn step_count(Self) -> Int32 = _",
+            "fn step_is_empty(Self) -> Bool = _"
+          ],
+          "doc": ""
+        },
         {
           "name": "Monoid",
           "kind": "trait",
@@ -173,9 +186,29 @@
           "doc": "Whether `hash_seed` drew entropy from the host environment. Always `false`,\n keeping container hashes deterministic and Sans-I/O across all targets.\n\n ```mbt check\n test {\n   let _ = @spec.hash_seed()\n   @test.assert_eq(@spec.hash_seed_is_random(), false)\n }\n ```"
         },
         {
+          "name": "knob_merge",
+          "sig": "fn knob_merge(wins? : @moonknob.Wins) -> @moonknob.Merge",
+          "doc": "Creates a fresh `@moonknob.Merge` accumulator with `wins` precedence\n (`Wins::Extra` by default so later layers override earlier ones)."
+        },
+        {
+          "name": "knob_pick",
+          "sig": "fn<T : Eq> knob_pick(@moonknob.Merge, String, T, T?) -> T",
+          "doc": "Picks between `base` and an optional `extra` override under `merge`,\n recording any clash on `name`."
+        },
+        {
+          "name": "merge_options",
+          "sig": "fn<T : @moonknob.Mergeable> merge_options(T, T, wins? : @moonknob.Wins, prefix? : String) -> T",
+          "doc": "Merges two option records according to `wins` (`Wins::Extra` means `extra`\n overrides `base`)."
+        },
+        {
           "name": "reduce_with",
           "sig": "fn<M : Monoid> reduce_with(StepFold[M]) -> M",
           "doc": "Reduces `src` using a `Monoid`."
+        },
+        {
+          "name": "resolve_options",
+          "sig": "fn<T : @moonknob.Mergeable> resolve_options(T, config? : T, flat? : T, wins? : @moonknob.Wins, prefix? : String) -> T",
+          "doc": "Resolves an option record across up to three precedence layers:\n `preset < config < flat`."
         },
         {
           "name": "transduce",
@@ -232,7 +265,7 @@
             },
             {
               "name": "at",
-              "sig": "fn<T> at(Self[T], ArenaId[T]) -> T",
+              "sig": "fn<T> at(Self[T], ArenaId[T], loc~ : SourceLoc) -> T",
               "kind": "method",
               "doc": "The element stored at `id`; aborts when out of bounds.",
               "derived": false
@@ -315,6 +348,13 @@
               "derived": false
             },
             {
+              "name": "index",
+              "sig": "fn<T> index(Self[T], ArenaId[T]) -> T",
+              "kind": "method",
+              "doc": "Indexing operator alias for `Arena::at`.",
+              "derived": false
+            },
+            {
               "name": "is_empty",
               "sig": "fn<T> is_empty(Self[T]) -> Bool",
               "kind": "method",
@@ -372,9 +412,16 @@
             },
             {
               "name": "set_at",
-              "sig": "fn<T> set_at(Self[T], ArenaId[T], T) -> Unit",
+              "sig": "fn<T> set_at(Self[T], ArenaId[T], T, loc~ : SourceLoc) -> Unit",
               "kind": "method",
               "doc": "Overwrites the element at `id`; aborts when out of bounds.",
+              "derived": false
+            },
+            {
+              "name": "set_index",
+              "sig": "fn<T> set_index(Self[T], ArenaId[T], T) -> Unit",
+              "kind": "method",
+              "doc": "Indexed assignment operator alias for `Arena::set_at`.",
               "derived": false
             },
             {
@@ -416,7 +463,8 @@
           "impls": [
             "Default",
             "Hash",
-            "Show"
+            "Show",
+            "@spec.Foldable"
           ],
           "fields": [
             "values : Array[T]"
@@ -690,6 +738,13 @@
               "derived": false
             },
             {
+              "name": "rank0",
+              "sig": "fn rank0(Self, Int32) -> Int32",
+              "kind": "method",
+              "doc": "How many non-negative integers smaller than `index` are absent from the set\n (the count of zero bits in `[0, index)`).",
+              "derived": false
+            },
+            {
               "name": "remove",
               "sig": "fn remove(Self, Int32) -> Bool",
               "kind": "method",
@@ -701,6 +756,13 @@
               "sig": "fn select(Self, Int32) -> Int32?",
               "kind": "method",
               "doc": "The element at position `n` in increasing order, or `None` when the set holds\n no such position.",
+              "derived": false
+            },
+            {
+              "name": "select0",
+              "sig": "fn select0(Self, Int32) -> Int32?",
+              "kind": "method",
+              "doc": "The `n`-th (0-indexed) non-negative integer absent from the set, or `None`\n if `n < 0`.",
               "derived": false
             },
             {
@@ -755,7 +817,8 @@
           ],
           "impls": [
             "Eq",
-            "Show"
+            "Show",
+            "@spec.Foldable"
           ],
           "fields": [
             "words : Array[UInt64]"
@@ -768,10 +831,45 @@
           "params": "",
           "members": [
             {
+              "name": "and_in_place",
+              "sig": "fn and_in_place(Self, Self) -> Unit",
+              "kind": "method",
+              "doc": "In-place word-level bitwise AND with `other` (trailing bits beyond `other` cleared).",
+              "derived": false
+            },
+            {
               "name": "at",
-              "sig": "fn at(Self, Int32) -> Bool",
+              "sig": "fn at(Self, Int32, loc~ : SourceLoc) -> Bool",
               "kind": "method",
               "doc": "The bit at `index`; aborts past the last bit, as an array does.",
+              "derived": false
+            },
+            {
+              "name": "bit_and",
+              "sig": "fn bit_and(Self, Self) -> Self",
+              "kind": "method",
+              "doc": "Word-level bitwise AND into a new `BitVec` (length equals the shorter of the two).",
+              "derived": false
+            },
+            {
+              "name": "bit_not",
+              "sig": "fn bit_not(Self) -> Self",
+              "kind": "method",
+              "doc": "Word-level bitwise NOT into a new `BitVec`, keeping bits past `length` zero.",
+              "derived": false
+            },
+            {
+              "name": "bit_or",
+              "sig": "fn bit_or(Self, Self) -> Self",
+              "kind": "method",
+              "doc": "Word-level bitwise OR into a new `BitVec` (length equals the longer of the two).",
+              "derived": false
+            },
+            {
+              "name": "bit_xor",
+              "sig": "fn bit_xor(Self, Self) -> Self",
+              "kind": "method",
+              "doc": "Word-level bitwise XOR into a new `BitVec` (length equals the longer of the two).",
               "derived": false
             },
             {
@@ -803,6 +901,13 @@
               "derived": false
             },
             {
+              "name": "count_zeros",
+              "sig": "fn count_zeros(Self) -> Int32",
+              "kind": "method",
+              "doc": "How many of the bits are clear.",
+              "derived": false
+            },
+            {
               "name": "equal",
               "sig": "fn equal(Self, Self) -> Bool",
               "kind": "method",
@@ -814,6 +919,13 @@
               "sig": "fn get(Self, Int32) -> Bool?",
               "kind": "method",
               "doc": "The bit at `index`, or `None` past the last bit.",
+              "derived": false
+            },
+            {
+              "name": "index",
+              "sig": "fn index(Self, Int32) -> Bool",
+              "kind": "method",
+              "doc": "Indexing operator alias for `BitVec::at`.",
               "derived": false
             },
             {
@@ -852,6 +964,20 @@
               "derived": true
             },
             {
+              "name": "not_in_place",
+              "sig": "fn not_in_place(Self) -> Unit",
+              "kind": "method",
+              "doc": "In-place word-level bitwise NOT over `0..<self.length()`.",
+              "derived": false
+            },
+            {
+              "name": "or_in_place",
+              "sig": "fn or_in_place(Self, Self) -> Unit",
+              "kind": "method",
+              "doc": "In-place word-level bitwise OR with `other` (truncated to `self.length()`).",
+              "derived": false
+            },
+            {
               "name": "output",
               "sig": "fn output(Self, &Logger) -> Unit",
               "kind": "method",
@@ -873,6 +999,20 @@
               "derived": false
             },
             {
+              "name": "rank0",
+              "sig": "fn rank0(Self, Int32) -> Int32",
+              "kind": "method",
+              "doc": "Number of `0` bits in `[0, index)`, clamped to `[0, length]`.",
+              "derived": false
+            },
+            {
+              "name": "rank1",
+              "sig": "fn rank1(Self, Int32) -> Int32",
+              "kind": "method",
+              "doc": "Number of `1` bits in `[0, index)`, clamped to `[0, length]`.",
+              "derived": false
+            },
+            {
               "name": "resize",
               "sig": "fn resize(Self, Int32) -> Unit",
               "kind": "method",
@@ -880,10 +1020,31 @@
               "derived": false
             },
             {
+              "name": "select0",
+              "sig": "fn select0(Self, Int32) -> Int32?",
+              "kind": "method",
+              "doc": "Position of the `n`-th (0-indexed) `0` bit, or `None` if fewer than `n + 1`\n zero bits exist.",
+              "derived": false
+            },
+            {
+              "name": "select1",
+              "sig": "fn select1(Self, Int32) -> Int32?",
+              "kind": "method",
+              "doc": "Position of the `n`-th (0-indexed) `1` bit, or `None` if fewer than `n + 1`\n set bits exist.",
+              "derived": false
+            },
+            {
               "name": "set",
               "sig": "fn set(Self, Int32, Bool) -> Unit",
               "kind": "method",
               "doc": "Sets a bit that is already inside the length. Growing is `resize`, so a\n write cannot silently change how long the vector is.",
+              "derived": false
+            },
+            {
+              "name": "set_at",
+              "sig": "fn set_at(Self, Int32, Bool, loc~ : SourceLoc) -> Unit",
+              "kind": "method",
+              "doc": "Sets a bit at `index`, aborting with callsite location when out of range.",
               "derived": false
             },
             {
@@ -906,11 +1067,19 @@
               "kind": "method",
               "doc": "From `Show`: the textual form.",
               "derived": true
+            },
+            {
+              "name": "xor_in_place",
+              "sig": "fn xor_in_place(Self, Self) -> Unit",
+              "kind": "method",
+              "doc": "In-place word-level bitwise XOR with `other` (truncated to `self.length()`).",
+              "derived": false
             }
           ],
           "impls": [
             "Eq",
-            "Show"
+            "Show",
+            "@spec.Foldable"
           ],
           "fields": [
             "words : Array[UInt64]",
@@ -925,7 +1094,7 @@
           "members": [
             {
               "name": "at",
-              "sig": "fn<T> at(Self[T], SlotKey[T]) -> T",
+              "sig": "fn<T> at(Self[T], SlotKey[T], loc~ : SourceLoc) -> T",
               "kind": "method",
               "doc": "The value `key` names; aborts when the key is stale or the slot is empty.",
               "derived": false
@@ -963,6 +1132,13 @@
               "sig": "fn<T> get(Self[T], SlotKey[T]) -> T?",
               "kind": "method",
               "doc": "The value `key` names, or `None` when the slot is empty or has been reused since the key was issued.",
+              "derived": false
+            },
+            {
+              "name": "index",
+              "sig": "fn<T> index(Self[T], SlotKey[T]) -> T",
+              "kind": "method",
+              "doc": "Indexing operator alias for `DenseSlotMap::at`.",
               "derived": false
             },
             {
@@ -1030,9 +1206,16 @@
             },
             {
               "name": "set_at",
-              "sig": "fn<T> set_at(Self[T], SlotKey[T], T) -> Unit",
+              "sig": "fn<T> set_at(Self[T], SlotKey[T], T, loc~ : SourceLoc) -> Unit",
               "kind": "method",
               "doc": "Replaces the value `key` names; aborts when the key is stale or the slot is empty.",
+              "derived": false
+            },
+            {
+              "name": "set_index",
+              "sig": "fn<T> set_index(Self[T], SlotKey[T], T) -> Unit",
+              "kind": "method",
+              "doc": "Indexed assignment operator alias for `DenseSlotMap::set_at`.",
               "derived": false
             },
             {
@@ -1057,7 +1240,9 @@
               "derived": false
             }
           ],
-          "impls": [],
+          "impls": [
+            "@spec.Foldable"
+          ],
           "fields": [
             "values : Array[T?]",
             "generations : Array[UInt32]",
@@ -1075,7 +1260,7 @@
           "members": [
             {
               "name": "at",
-              "sig": "fn<T> at(Self[T], Int32) -> T",
+              "sig": "fn<T> at(Self[T], Int32, loc~ : SourceLoc) -> T",
               "kind": "method",
               "doc": "The element at `index`; aborts past the last one, as an array does.",
               "derived": false
@@ -1106,6 +1291,13 @@
               "sig": "fn<T> get(Self[T], Int32) -> T?",
               "kind": "method",
               "doc": "The element at `index`, or `None` past the last one.",
+              "derived": false
+            },
+            {
+              "name": "index",
+              "sig": "fn<T> index(Self[T], Int32) -> T",
+              "kind": "method",
+              "doc": "Indexing operator alias for `GapBuffer::at`.",
               "derived": false
             },
             {
@@ -1166,9 +1358,16 @@
             },
             {
               "name": "set_at",
-              "sig": "fn<T> set_at(Self[T], Int32, T) -> Unit",
+              "sig": "fn<T> set_at(Self[T], Int32, T, loc~ : SourceLoc) -> Unit",
               "kind": "method",
               "doc": "Replaces the element at `index`; aborts when out of bounds.",
+              "derived": false
+            },
+            {
+              "name": "set_index",
+              "sig": "fn<T> set_index(Self[T], Int32, T) -> Unit",
+              "kind": "method",
+              "doc": "Indexed assignment operator alias for `GapBuffer::set_at`.",
               "derived": false
             },
             {
@@ -1200,7 +1399,9 @@
               "derived": false
             }
           ],
-          "impls": [],
+          "impls": [
+            "@spec.Foldable"
+          ],
           "fields": [
             "before : Array[T]",
             "after : Array[T]"
@@ -1360,7 +1561,9 @@
               "derived": false
             }
           ],
-          "impls": [],
+          "impls": [
+            "@spec.Foldable"
+          ],
           "fields": [
             "mut head : LinkedListNode[T]?",
             "mut tail : LinkedListNode[T]?",
@@ -1445,7 +1648,7 @@
             },
             {
               "name": "at",
-              "sig": "fn<T> at(Self[T], Int32) -> T",
+              "sig": "fn<T> at(Self[T], Int32, loc~ : SourceLoc) -> T",
               "kind": "method",
               "doc": "The element `index` positions from the front. Aborts when out of range, as\n an array index does.",
               "derived": false
@@ -1526,6 +1729,13 @@
               "kind": "method",
               "doc": "From `Hash`: folds this value into the hasher.",
               "derived": true
+            },
+            {
+              "name": "index",
+              "sig": "fn<T> index(Self[T], Int32) -> T",
+              "kind": "method",
+              "doc": "Indexing operator alias for `RingBuffer::at`.",
+              "derived": false
             },
             {
               "name": "is_empty",
@@ -1640,6 +1850,13 @@
               "derived": false
             },
             {
+              "name": "set_at",
+              "sig": "fn<T> set_at(Self[T], Int32, T, loc~ : SourceLoc) -> Unit",
+              "kind": "method",
+              "doc": "Replaces the element at `index`; aborts with callsite location when out of range.",
+              "derived": false
+            },
+            {
               "name": "step_fold",
               "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
               "kind": "method",
@@ -1686,7 +1903,8 @@
             "Eq",
             "Hash",
             "Show",
-            "@debug.Debug"
+            "@debug.Debug",
+            "@spec.Foldable"
           ],
           "fields": [
             "mut slots : Array[T]",
@@ -1704,7 +1922,7 @@
           "members": [
             {
               "name": "at",
-              "sig": "fn<T> at(Self[T], SlotKey[T]) -> T",
+              "sig": "fn<T> at(Self[T], SlotKey[T], loc~ : SourceLoc) -> T",
               "kind": "method",
               "doc": "The value at the slot `key` names; aborts when the slot holds nothing.",
               "derived": false
@@ -1735,6 +1953,13 @@
               "sig": "fn<T> get(Self[T], SlotKey[T]) -> T?",
               "kind": "method",
               "doc": "The value at the slot `key` names, or `None` when that slot holds nothing.",
+              "derived": false
+            },
+            {
+              "name": "index",
+              "sig": "fn<T> index(Self[T], SlotKey[T]) -> T",
+              "kind": "method",
+              "doc": "Indexing operator alias for `SecondaryMap::at`.",
               "derived": false
             },
             {
@@ -1788,9 +2013,16 @@
             },
             {
               "name": "set_at",
-              "sig": "fn<T> set_at(Self[T], SlotKey[T], T) -> Unit",
+              "sig": "fn<T> set_at(Self[T], SlotKey[T], T, loc~ : SourceLoc) -> Unit",
               "kind": "method",
               "doc": "Stores `value` at the slot `key` names; aborts if `key.index` is out of bounds.",
+              "derived": false
+            },
+            {
+              "name": "set_index",
+              "sig": "fn<T> set_index(Self[T], SlotKey[T], T) -> Unit",
+              "kind": "method",
+              "doc": "Indexed assignment operator alias for `SecondaryMap::set_at`.",
               "derived": false
             }
           ],
@@ -1808,7 +2040,7 @@
           "members": [
             {
               "name": "at",
-              "sig": "fn<T> at(Self[T], Int32) -> T",
+              "sig": "fn<T> at(Self[T], Int32, loc~ : SourceLoc) -> T",
               "kind": "method",
               "doc": "The value at `index`; aborts when the slot holds nothing, as an array does past its end.",
               "derived": false
@@ -1846,6 +2078,13 @@
               "sig": "fn<T> get(Self[T], Int32) -> T?",
               "kind": "method",
               "doc": "The value at `index`, or `None` when that slot holds nothing.",
+              "derived": false
+            },
+            {
+              "name": "index",
+              "sig": "fn<T> index(Self[T], Int32) -> T",
+              "kind": "method",
+              "doc": "Indexing operator alias for `Slab::at`.",
               "derived": false
             },
             {
@@ -1906,9 +2145,16 @@
             },
             {
               "name": "set_at",
-              "sig": "fn<T> set_at(Self[T], Int32, T) -> Unit",
+              "sig": "fn<T> set_at(Self[T], Int32, T, loc~ : SourceLoc) -> Unit",
               "kind": "method",
               "doc": "Replaces the value at `index`; aborts when the slot holds nothing.",
+              "derived": false
+            },
+            {
+              "name": "set_index",
+              "sig": "fn<T> set_index(Self[T], Int32, T) -> Unit",
+              "kind": "method",
+              "doc": "Indexed assignment operator alias for `Slab::set_at`.",
               "derived": false
             },
             {
@@ -1926,7 +2172,9 @@
               "derived": false
             }
           ],
-          "impls": [],
+          "impls": [
+            "@spec.Foldable"
+          ],
           "fields": [
             "values : Array[T?]",
             "free : Array[Int32]",
@@ -2021,7 +2269,7 @@
           "members": [
             {
               "name": "at",
-              "sig": "fn<T> at(Self[T], SlotKey[T]) -> T",
+              "sig": "fn<T> at(Self[T], SlotKey[T], loc~ : SourceLoc) -> T",
               "kind": "method",
               "doc": "The value `key` names; aborts when the key is stale or the slot is empty.",
               "derived": false
@@ -2059,6 +2307,13 @@
               "sig": "fn<T> get(Self[T], SlotKey[T]) -> T?",
               "kind": "method",
               "doc": "The value `key` names, or `None` when the slot is empty or has been reused since the key was issued.",
+              "derived": false
+            },
+            {
+              "name": "index",
+              "sig": "fn<T> index(Self[T], SlotKey[T]) -> T",
+              "kind": "method",
+              "doc": "Indexing operator alias for `SlotMap::at`.",
               "derived": false
             },
             {
@@ -2133,9 +2388,16 @@
             },
             {
               "name": "set_at",
-              "sig": "fn<T> set_at(Self[T], SlotKey[T], T) -> Unit",
+              "sig": "fn<T> set_at(Self[T], SlotKey[T], T, loc~ : SourceLoc) -> Unit",
               "kind": "method",
               "doc": "Replaces the value `key` names; aborts when the key is stale or the slot is empty.",
+              "derived": false
+            },
+            {
+              "name": "set_index",
+              "sig": "fn<T> set_index(Self[T], SlotKey[T], T) -> Unit",
+              "kind": "method",
+              "doc": "Indexed assignment operator alias for `SlotMap::set_at`.",
               "derived": false
             },
             {
@@ -2153,7 +2415,9 @@
               "derived": false
             }
           ],
-          "impls": [],
+          "impls": [
+            "@spec.Foldable"
+          ],
           "fields": [
             "values : Array[T?]",
             "generations : Array[UInt32]",
@@ -2259,7 +2523,9 @@
               "derived": false
             }
           ],
-          "impls": [],
+          "impls": [
+            "@spec.Foldable"
+          ],
           "fields": [
             "dense : Array[T]",
             "positions : Map[T, Int32]"
@@ -2271,8 +2537,15 @@
       "lets": []
     },
     {
+      "package": "im",
+      "blurb": "Persistent structural-sharing containers (HAMT & RRB-Vector)",
+      "types": [],
+      "free_fns": [],
+      "lets": []
+    },
+    {
       "package": "map",
-      "blurb": "Associative containers",
+      "blurb": "Associative containers & multi-index tables",
       "types": [
         {
           "name": "BiMap",
@@ -2450,7 +2723,8 @@
           ],
           "impls": [
             "Eq",
-            "Show"
+            "Show",
+            "@spec.Foldable"
           ],
           "fields": [
             "forward : IndexMap[K, V]",
@@ -2751,7 +3025,8 @@
           ],
           "impls": [
             "Eq",
-            "Show"
+            "Show",
+            "@spec.Foldable"
           ],
           "fields": [
             "map : IndexMap[K, Int32]",
@@ -2907,6 +3182,54 @@
             "factory : (K) -> V"
           ],
           "doc": "A map that answers a lookup with a value it makes up on the spot: the\n factory is called with the key, so a reader never has to write the\n check-then-insert pair by hand.\n\n ```mbt check\n test {\n   let map : @map.DefaultMap[String, Int32] = @map.DefaultMap::new(factory=key => {\n     key.length()\n   })\n   @test.assert_eq(map.get_or_init(\"abc\"), 3)\n   @test.assert_eq(map.length(), 1)\n   @test.assert_eq(map.get(\"abc\"), Some(3))\n }\n ```"
+        },
+        {
+          "name": "Entry",
+          "kind": "enum",
+          "params": "K, V",
+          "members": [
+            {
+              "name": "and_modify",
+              "sig": "fn<K, V> and_modify(Self[K, V], (V) -> V) -> Self[K, V]",
+              "kind": "method",
+              "doc": "Transforms an occupied entry in place before chaining with `or_insert`.",
+              "derived": false
+            },
+            {
+              "name": "index",
+              "sig": "fn<K, V> index(Self[K, V]) -> Int32",
+              "kind": "method",
+              "doc": "Returns the entry's current or prospective dense index.",
+              "derived": false
+            },
+            {
+              "name": "key",
+              "sig": "fn<K, V> key(Self[K, V]) -> K",
+              "kind": "method",
+              "doc": "Returns the entry's key.",
+              "derived": false
+            },
+            {
+              "name": "or_insert",
+              "sig": "fn<K, V> or_insert(Self[K, V], V) -> V",
+              "kind": "method",
+              "doc": "Ensures a value is present by inserting `default` if vacant, returning the\n final stored value.",
+              "derived": false
+            },
+            {
+              "name": "or_insert_with",
+              "sig": "fn<K, V> or_insert_with(Self[K, V], () -> V) -> V",
+              "kind": "method",
+              "doc": "Ensures a value is present by lazily computing `make()` if vacant.",
+              "derived": false
+            }
+          ],
+          "impls": [],
+          "variants": [
+            "Occupied(OccupiedEntry[K, V])",
+            "Vacant(VacantEntry[K, V])"
+          ],
+          "doc": ""
         },
         {
           "name": "FlatMap",
@@ -3133,7 +3456,8 @@
           ],
           "impls": [
             "Eq",
-            "Show"
+            "Show",
+            "@spec.Foldable"
           ],
           "fields": [
             "keys : Array[K]",
@@ -3523,7 +3847,8 @@
           ],
           "impls": [
             "Eq",
-            "Show"
+            "Show",
+            "@spec.Foldable"
           ],
           "fields": [
             "keys : Array[K]"
@@ -3568,6 +3893,13 @@
               "sig": "fn<K, V> copy(Self[K, V]) -> Self[K, V]",
               "kind": "method",
               "doc": "A copy that owns its arrays: a change to either map is invisible to the other.",
+              "derived": false
+            },
+            {
+              "name": "entry",
+              "sig": "fn<K : Hash + Eq, V> entry(Self[K, V], K) -> Entry[K, V]",
+              "kind": "method",
+              "doc": "Gets a single-hash entry view for `key` for in-place insert, update, or\n removal without double hashing.",
               "derived": false
             },
             {
@@ -3898,7 +4230,8 @@
             "Hash",
             "Show",
             "@json.FromJson",
-            "@json.ToJson"
+            "@json.ToJson",
+            "@spec.Foldable"
           ],
           "fields": [
             "mut entries : Array[(K, V)]",
@@ -4200,7 +4533,8 @@
           "impls": [
             "Eq",
             "Hash",
-            "Show"
+            "Show",
+            "@spec.Foldable"
           ],
           "fields": [
             "map : IndexMap[K, Unit]"
@@ -5335,7 +5669,8 @@
             "Default",
             "Eq",
             "Hash",
-            "Show"
+            "Show",
+            "@spec.Foldable"
           ],
           "fields": [
             "arity : Int32",
@@ -5448,11 +5783,32 @@
               "derived": false
             },
             {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `FibonacciHeap` live values.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[T]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[T]` view of `FibonacciHeap`.",
+              "derived": false
+            },
+            {
               "name": "to_array",
               "sig": "fn<T> to_array(Self[T]) -> Array[T]",
               "kind": "method",
               "doc": "The values in slot order, which is not the order they pop in.",
               "derived": false
+            },
+            {
+              "name": "to_repr",
+              "sig": "fn<T : @debug.Debug> to_repr(Self[T]) -> @debug.Repr",
+              "kind": "method",
+              "doc": "From `Debug`: the representation behind `inspect`.",
+              "derived": true
             },
             {
               "name": "update",
@@ -5462,7 +5818,10 @@
               "derived": false
             }
           ],
-          "impls": [],
+          "impls": [
+            "@debug.Debug",
+            "@spec.Foldable"
+          ],
           "fields": [
             "cmp : (T, T) -> Int32",
             "values : Array[T?]",
@@ -5651,11 +6010,32 @@
               "derived": false
             },
             {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `IndexHeap` live values.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[T]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[T]` view of `IndexHeap`.",
+              "derived": false
+            },
+            {
               "name": "to_array",
               "sig": "fn<T> to_array(Self[T]) -> Array[T]",
               "kind": "method",
               "doc": "The entries in heap order, which is not the order they pop in.",
               "derived": false
+            },
+            {
+              "name": "to_repr",
+              "sig": "fn<T : @debug.Debug> to_repr(Self[T]) -> @debug.Repr",
+              "kind": "method",
+              "doc": "From `Debug`: the representation behind `inspect`.",
+              "derived": true
             },
             {
               "name": "update",
@@ -5665,7 +6045,10 @@
               "derived": false
             }
           ],
-          "impls": [],
+          "impls": [
+            "@debug.Debug",
+            "@spec.Foldable"
+          ],
           "fields": [
             "cmp : (T, T) -> Int32",
             "values : Array[T?]",
@@ -5781,7 +6164,9 @@
               "derived": false
             }
           ],
-          "impls": [],
+          "impls": [
+            "@spec.Foldable"
+          ],
           "fields": [
             "cmp : (T, T) -> Int32",
             "items : Array[T]"
@@ -5935,11 +6320,32 @@
               "derived": false
             },
             {
+              "name": "step_fold",
+              "sig": "fn<T> step_fold(Self[T], (T) -> Bool) -> Unit",
+              "kind": "method",
+              "doc": "Early-exit push traversal over `PairingHeap` live values.",
+              "derived": false
+            },
+            {
+              "name": "steps",
+              "sig": "fn<T> steps(Self[T]) -> @spec.StepFold[T]",
+              "kind": "method",
+              "doc": "Returns a `@spec.StepFold[T]` view of `PairingHeap`.",
+              "derived": false
+            },
+            {
               "name": "to_array",
               "sig": "fn<T> to_array(Self[T]) -> Array[T]",
               "kind": "method",
               "doc": "The values in slot order, which is not the order they pop in.",
               "derived": false
+            },
+            {
+              "name": "to_repr",
+              "sig": "fn<T : @debug.Debug> to_repr(Self[T]) -> @debug.Repr",
+              "kind": "method",
+              "doc": "From `Debug`: the representation behind `inspect`.",
+              "derived": true
             },
             {
               "name": "update",
@@ -5949,7 +6355,10 @@
               "derived": false
             }
           ],
-          "impls": [],
+          "impls": [
+            "@debug.Debug",
+            "@spec.Foldable"
+          ],
           "fields": [
             "cmp : (T, T) -> Int32",
             "values : Array[T?]",
@@ -7229,10 +7638,31 @@
               "derived": false
             },
             {
+              "name": "last_where",
+              "sig": "fn<T> last_where(Self[T], (T) -> Bool) -> Int32?",
+              "kind": "method",
+              "doc": "The last (largest) position `i` whose suffix aggregate `query(i, length)`\n satisfies `predicate`, or `None`. Symmetric O(log n) right-to-left binary\n search on the segment tree assuming `predicate` is monotone as suffixes\n grow leftward.",
+              "derived": false
+            },
+            {
               "name": "length",
               "sig": "fn<T> length(Self[T]) -> Int32",
               "kind": "method",
               "doc": "How many leaves the tree covers.",
+              "derived": false
+            },
+            {
+              "name": "max_right",
+              "sig": "fn<T> max_right(Self[T], Int32, (T) -> Bool) -> Int32",
+              "kind": "method",
+              "doc": "Largest `r` in `[left, length]` such that `predicate(query(left, r))` holds\n (assuming `predicate(identity)` is `true` and monotone non-increasing in `r`).",
+              "derived": false
+            },
+            {
+              "name": "min_left",
+              "sig": "fn<T> min_left(Self[T], Int32, (T) -> Bool) -> Int32",
+              "kind": "method",
+              "doc": "Smallest `l` in `[0, right]` such that `predicate(query(l, right))` holds\n (assuming `predicate(identity)` is `true` and monotone non-decreasing in `l`).",
               "derived": false
             },
             {
@@ -7437,6 +7867,13 @@
               "derived": true
             },
             {
+              "name": "resolve",
+              "sig": "fn resolve(config? : Self, probability? : Double, max_level? : Int32, seed? : Int32, wins? : @moonknob.Wins) -> Self",
+              "kind": "method",
+              "doc": "Resolves `SkipListOptions` through `@moonknob.Merge` across `Preset < Config < Flat`.",
+              "derived": false
+            },
+            {
               "name": "to_repr",
               "sig": "fn to_repr(Self) -> @debug.Repr",
               "kind": "method",
@@ -7444,7 +7881,9 @@
               "derived": true
             }
           ],
-          "impls": [],
+          "impls": [
+            "@moonknob.Mergeable"
+          ],
           "fields": [
             "probability : Double",
             "max_level : Int32",
@@ -7846,9 +8285,184 @@
       ]
     },
     {
+      "package": "succinct",
+      "blurb": "Succinct rank/select, Elias-Fano & Wavelet Matrix",
+      "types": [],
+      "free_fns": [],
+      "lets": []
+    },
+    {
       "package": "egraph",
-      "blurb": "E-graphs & equality saturation",
+      "blurb": "E-graphs, equality saturation & Egglog Datalog",
       "types": [
+        {
+          "name": "Action",
+          "kind": "enum",
+          "params": "",
+          "members": [
+            {
+              "name": "equal",
+              "sig": "fn equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values compare equal.",
+              "derived": true
+            },
+            {
+              "name": "not_equal",
+              "sig": "fn not_equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values differ.",
+              "derived": true
+            },
+            {
+              "name": "to_repr",
+              "sig": "fn to_repr(Self) -> @debug.Repr",
+              "kind": "method",
+              "doc": "From `Debug`: the representation behind `inspect`.",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "variants": [
+            "Insert(String, Array[Term])",
+            "Set(String, Array[Term], Term)",
+            "Union(Term, Term)",
+            "LetApp(String, String, Array[Term])"
+          ],
+          "doc": ""
+        },
+        {
+          "name": "Atom",
+          "kind": "struct",
+          "params": "",
+          "members": [
+            {
+              "name": "equal",
+              "sig": "fn equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values compare equal.",
+              "derived": true
+            },
+            {
+              "name": "new",
+              "sig": "fn new(String, Array[Term]) -> Self",
+              "kind": "method",
+              "doc": "Constructs a relational body atom `relation(args...)`.",
+              "derived": false
+            },
+            {
+              "name": "not_equal",
+              "sig": "fn not_equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values differ.",
+              "derived": true
+            },
+            {
+              "name": "to_repr",
+              "sig": "fn to_repr(Self) -> @debug.Repr",
+              "kind": "method",
+              "doc": "From `Debug`: the representation behind `inspect`.",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "fields": [
+            "relation : String",
+            "args : Array[Term]"
+          ],
+          "doc": ""
+        },
+        {
+          "name": "ConstData",
+          "kind": "enum",
+          "params": "",
+          "members": [
+            {
+              "name": "equal",
+              "sig": "fn equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values compare equal.",
+              "derived": true
+            },
+            {
+              "name": "not_equal",
+              "sig": "fn not_equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values differ.",
+              "derived": true
+            },
+            {
+              "name": "to_repr",
+              "sig": "fn to_repr(Self) -> @debug.Repr",
+              "kind": "method",
+              "doc": "From `Debug`: the representation behind `inspect`.",
+              "derived": true
+            }
+          ],
+          "impls": [
+            "Analysis"
+          ],
+          "variants": [
+            "Unknown",
+            "Known(Int64)",
+            "Conflict"
+          ],
+          "doc": ""
+        },
+        {
+          "name": "CostFn",
+          "kind": "trait",
+          "params": "",
+          "members": [],
+          "impls": [],
+          "fields": [
+            "fn cost(Self, ArrayView[Int64]) -> Int64",
+            "fn node_cost(Self) -> Int64 = _"
+          ],
+          "doc": ""
+        },
+        {
+          "name": "DatalogRule",
+          "kind": "struct",
+          "params": "",
+          "members": [
+            {
+              "name": "equal",
+              "sig": "fn equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values compare equal.",
+              "derived": true
+            },
+            {
+              "name": "new",
+              "sig": "fn new(String, Array[Atom], Array[Action]) -> Self",
+              "kind": "method",
+              "doc": "Constructs a named Datalog / equality-saturation rule.",
+              "derived": false
+            },
+            {
+              "name": "not_equal",
+              "sig": "fn not_equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values differ.",
+              "derived": true
+            },
+            {
+              "name": "to_repr",
+              "sig": "fn to_repr(Self) -> @debug.Repr",
+              "kind": "method",
+              "doc": "From `Debug`: the representation behind `inspect`.",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "fields": [
+            "name : String",
+            "body : Array[Atom]",
+            "actions : Array[Action]"
+          ],
+          "doc": ""
+        },
         {
           "name": "EClassId",
           "kind": "struct",
@@ -7955,6 +8569,50 @@
           "doc": ""
         },
         {
+          "name": "EGraphConfig",
+          "kind": "struct",
+          "params": "",
+          "members": [
+            {
+              "name": "equal",
+              "sig": "fn equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values compare equal.",
+              "derived": true
+            },
+            {
+              "name": "not_equal",
+              "sig": "fn not_equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values differ.",
+              "derived": true
+            },
+            {
+              "name": "resolve",
+              "sig": "fn resolve(config? : Self, iter_limit? : Int32, node_limit? : Int32, explanations? : Bool, wins? : @moonknob.Wins) -> Self",
+              "kind": "method",
+              "doc": "Resolves `EGraphConfig` through `@moonknob.Merge` across\n `Preset < Config < Flat`.",
+              "derived": false
+            },
+            {
+              "name": "to_repr",
+              "sig": "fn to_repr(Self) -> @debug.Repr",
+              "kind": "method",
+              "doc": "From `Debug`: the representation behind `inspect`.",
+              "derived": true
+            }
+          ],
+          "impls": [
+            "@moonknob.Mergeable"
+          ],
+          "fields": [
+            "iter_limit : Int32",
+            "node_limit : Int32",
+            "explanations : Bool"
+          ],
+          "doc": ""
+        },
+        {
           "name": "ENode",
           "kind": "struct",
           "params": "Op",
@@ -8036,6 +8694,41 @@
           "fields": [
             "op : Op",
             "children : Array[EClassId]"
+          ],
+          "doc": ""
+        },
+        {
+          "name": "ExplainStep",
+          "kind": "struct",
+          "params": "",
+          "members": [
+            {
+              "name": "equal",
+              "sig": "fn equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values compare equal.",
+              "derived": true
+            },
+            {
+              "name": "not_equal",
+              "sig": "fn not_equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values differ.",
+              "derived": true
+            },
+            {
+              "name": "to_repr",
+              "sig": "fn to_repr(Self) -> @debug.Repr",
+              "kind": "method",
+              "doc": "From `Debug`: the representation behind `inspect`.",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "fields": [
+            "from : EClassId",
+            "to : EClassId",
+            "rule : String"
           ],
           "doc": ""
         },
@@ -8230,14 +8923,138 @@
             "rhs : Pat[Op]"
           ],
           "doc": ""
+        },
+        {
+          "name": "Term",
+          "kind": "enum",
+          "params": "",
+          "members": [
+            {
+              "name": "equal",
+              "sig": "fn equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values compare equal.",
+              "derived": true
+            },
+            {
+              "name": "not_equal",
+              "sig": "fn not_equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values differ.",
+              "derived": true
+            },
+            {
+              "name": "to_repr",
+              "sig": "fn to_repr(Self) -> @debug.Repr",
+              "kind": "method",
+              "doc": "From `Debug`: the representation behind `inspect`.",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "variants": [
+            "Var(String)",
+            "Lit(Value)"
+          ],
+          "doc": ""
+        },
+        {
+          "name": "Value",
+          "kind": "enum",
+          "params": "",
+          "members": [
+            {
+              "name": "compare",
+              "sig": "fn compare(Self, Self) -> Int32",
+              "kind": "method",
+              "doc": "From `Compare`: ordering comparison returning `-1`, `0`, or `1`.",
+              "derived": true
+            },
+            {
+              "name": "equal",
+              "sig": "fn equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values compare equal.",
+              "derived": true
+            },
+            {
+              "name": "ge",
+              "sig": "fn ge(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Compare`: whether `self >= other`.",
+              "derived": true
+            },
+            {
+              "name": "gt",
+              "sig": "fn gt(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Compare`: whether `self > other`.",
+              "derived": true
+            },
+            {
+              "name": "hash",
+              "sig": "fn hash(Self) -> Int32",
+              "kind": "method",
+              "doc": "From `Hash`: the hash `Hash::hash` combines, with the seed it is given.",
+              "derived": true
+            },
+            {
+              "name": "hash_combine",
+              "sig": "fn hash_combine(Self, Hasher) -> Unit",
+              "kind": "method",
+              "doc": "From `Hash`: folds this value into the hasher.",
+              "derived": true
+            },
+            {
+              "name": "le",
+              "sig": "fn le(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Compare`: whether `self <= other`.",
+              "derived": true
+            },
+            {
+              "name": "lt",
+              "sig": "fn lt(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Compare`: whether `self < other`.",
+              "derived": true
+            },
+            {
+              "name": "not_equal",
+              "sig": "fn not_equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values differ.",
+              "derived": true
+            },
+            {
+              "name": "to_repr",
+              "sig": "fn to_repr(Self) -> @debug.Repr",
+              "kind": "method",
+              "doc": "From `Debug`: the representation behind `inspect`.",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "variants": [
+            "Id(EClassId)",
+            "Int(Int64)",
+            "Str(String)"
+          ],
+          "doc": ""
         }
       ],
       "free_fns": [],
-      "lets": []
+      "lets": [
+        {
+          "name": "egraph_config",
+          "type": "EGraphConfig",
+          "doc": "Default saturation preset (`iter_limit = 16`, `node_limit = 4096`)."
+        }
+      ]
     },
     {
       "package": "sketch",
-      "blurb": "Probabilistic sketches",
+      "blurb": "Probabilistic sketches, Xor/BinaryFuse filters & DDSketch",
       "types": [
         {
           "name": "BloomFilter",
@@ -8436,6 +9253,13 @@
               "derived": true
             },
             {
+              "name": "resolve",
+              "sig": "fn resolve(config? : Self, false_positive_rate? : Double, growth? : Growth, wins? : @moonknob.Wins) -> Self",
+              "kind": "method",
+              "doc": "Resolves `BloomOptions` through `@moonknob.Merge` across `Preset < Config < Flat`.",
+              "derived": false
+            },
+            {
               "name": "to_repr",
               "sig": "fn to_repr(Self) -> @debug.Repr",
               "kind": "method",
@@ -8443,7 +9267,9 @@
               "derived": true
             }
           ],
-          "impls": [],
+          "impls": [
+            "@moonknob.Mergeable"
+          ],
           "fields": [
             "false_positive_rate : Double",
             "growth : Growth"
@@ -8679,6 +9505,13 @@
               "derived": true
             },
             {
+              "name": "resolve",
+              "sig": "fn resolve(config? : Self, fingerprint_bits? : Int32, bucket_size? : Int32, wins? : @moonknob.Wins) -> Self",
+              "kind": "method",
+              "doc": "Resolves `CuckooOptions` through `@moonknob.Merge` across `Preset < Config < Flat`.",
+              "derived": false
+            },
+            {
               "name": "to_repr",
               "sig": "fn to_repr(Self) -> @debug.Repr",
               "kind": "method",
@@ -8686,7 +9519,9 @@
               "derived": true
             }
           ],
-          "impls": [],
+          "impls": [
+            "@moonknob.Mergeable"
+          ],
           "fields": [
             "fingerprint_bits : Int32",
             "bucket_size : Int32"
@@ -8736,14 +9571,14 @@
               "name": "add",
               "sig": "fn<T : Hash> add(Self[T], T) -> Unit",
               "kind": "method",
-              "doc": "Records `item` in the registers; adding the same item twice changes nothing.",
+              "doc": "Records `item` in the sketch; adding the same item twice changes nothing.",
               "derived": false
             },
             {
               "name": "clear",
               "sig": "fn<T> clear(Self[T]) -> Unit",
               "kind": "method",
-              "doc": "Sets every register back to zero.",
+              "doc": "Sets every register back to zero, resetting to compact sparse mode.",
               "derived": false
             },
             {
@@ -8771,7 +9606,7 @@
               "name": "estimate",
               "sig": "fn<T> estimate(Self[T]) -> Double",
               "kind": "method",
-              "doc": "How many distinct items have been added, as an estimate with a standard error near `1.04 / sqrt(2^precision)`.",
+              "doc": "How many distinct items have been added, as an estimate with a standard\n error near `1.04 / sqrt(2^precision)` in dense mode and near-exact linear\n counting in sparse mode.",
               "derived": false
             },
             {
@@ -8782,10 +9617,17 @@
               "derived": false
             },
             {
+              "name": "is_sparse_mode",
+              "sig": "fn<T> is_sparse_mode(Self[T]) -> Bool",
+              "kind": "method",
+              "doc": "Whether the sketch is currently in compact sparse mode (`true`) or packed\n 6-bit dense register mode (`false`).",
+              "derived": false
+            },
+            {
               "name": "merge",
               "sig": "fn<T> merge(Self[T], Self[T]) -> Unit raise @spec.Refused",
               "kind": "method",
-              "doc": "Folds another log of the same precision into this one, register by register.",
+              "doc": "Folds another log of the same precision into this one, commutatively across\n sparse and dense representations.",
               "derived": false
             },
             {
@@ -8809,7 +9651,7 @@
             "precision : Int32",
             "registers : Array[Int32]"
           ],
-          "doc": "An estimate of how many distinct items were added, from one small register\n per bucket: each item sets its bucket to the longest run of leading zeroes\n its hash produced, and the harmonic mean of the registers is the estimate.\n The error is about `1.04 / sqrt(m)`, so a thousand registers buy three\n percent, and neither the memory nor the insert cost depends on the count.\n\n ```mbt check\n test {\n   let log : @sketch.HyperLogLog[Int32] = @sketch.HyperLogLog::new(precision=12)\n   for i in 0..<1000 {\n     log.add(i)\n   }\n   let estimate = log.estimate()\n   assert_true(estimate > 900.0)\n   assert_true(estimate < 1100.0)\n }\n ```"
+          "doc": "An estimate of how many distinct items were added, upgraded to\n **HyperLogLog++** (Heule, Nunkesser, Hall — EDBT 2013):\n starts in a compact 25-bit sorted sparse representation for low cardinalities,\n automatically promotes to bit-packed 6-bit dense registers (`0.75 * 2^p`\n bytes), and applies Heule empirical bias correction + linear counting\n threshold interpolation across precisions `4..18`.\n\n ```mbt check\n test {\n   let log : @sketch.HyperLogLog[Int32] = @sketch.HyperLogLog::new(precision=12)\n   for i in 0..<1000 {\n     log.add(i)\n   }\n   let estimate = log.estimate()\n   assert_true(estimate > 900.0)\n   assert_true(estimate < 1100.0)\n }\n ```"
         },
         {
           "name": "TDigest",
@@ -9050,7 +9892,7 @@
     },
     {
       "package": "text",
-      "blurb": "String algorithms",
+      "blurb": "String algorithms, SA-IS, FM-Index, B-tree Rope & Myers diff",
       "types": [
         {
           "name": "AhoCorasick",
@@ -9072,6 +9914,27 @@
               "derived": false
             },
             {
+              "name": "find_leftmost",
+              "sig": "fn find_leftmost(Self, StringView) -> (Int32, Int32)?",
+              "kind": "method",
+              "doc": "Returns the first `(pattern_index, start_offset)` in `text` honoring the\n configured [`MatchKind`] (`Standard`, `LeftmostFirst`, or `LeftmostLongest`).",
+              "derived": false
+            },
+            {
+              "name": "find_non_overlapping",
+              "sig": "fn find_non_overlapping(Self, StringView) -> Array[(Int32, Int32)]",
+              "kind": "method",
+              "doc": "Returns all non-overlapping `(pattern_index, start_offset)` matches in\n `text`, advancing past the end of each matched span.",
+              "derived": false
+            },
+            {
+              "name": "is_dfa_built",
+              "sig": "fn is_dfa_built(Self) -> Bool",
+              "kind": "method",
+              "doc": "Whether the flattened dense DFA transition table is compiled and active.",
+              "derived": false
+            },
+            {
               "name": "is_match",
               "sig": "fn is_match(Self, StringView) -> Bool",
               "kind": "method",
@@ -9079,10 +9942,24 @@
               "derived": false
             },
             {
+              "name": "match_kind",
+              "sig": "fn match_kind(Self) -> MatchKind",
+              "kind": "method",
+              "doc": "Configured match-selection semantics.",
+              "derived": false
+            },
+            {
               "name": "new",
               "sig": "fn new(Array[StringView]) -> Self",
               "kind": "method",
               "doc": "Build an automaton for `patterns`, in the order they appear in the array:\n the index `search_all` reports is the index in this array.",
+              "derived": false
+            },
+            {
+              "name": "new_with_kind",
+              "sig": "fn new_with_kind(Array[StringView], kind? : MatchKind) -> Self",
+              "kind": "method",
+              "doc": "Builds an automaton with explicit leftmost match semantics and a flattened\n dense DFA transition table.",
               "derived": false
             },
             {
@@ -9141,6 +10018,41 @@
             "good : Array[Int32]"
           ],
           "doc": "One pattern matched with the Boyer-Moore scan: it compares the pattern from\n its last character backwards and skips ahead with the bad-character and\n good-suffix rules, so a mismatch usually costs less than one comparison per\n text position. Worst case is still O(n), build is O(m + sigma).\n\n ```mbt check\n test {\n   let bm = @text.BoyerMoore::new(\"needle\")\n   assert_eq(bm.search(\"a needle in a haystack\"), Some(2))\n   assert_eq(bm.search(\"haystack\"), None)\n }\n ```"
+        },
+        {
+          "name": "EditOp",
+          "kind": "enum",
+          "params": "",
+          "members": [
+            {
+              "name": "equal",
+              "sig": "fn equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values compare equal.",
+              "derived": true
+            },
+            {
+              "name": "not_equal",
+              "sig": "fn not_equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values differ.",
+              "derived": true
+            },
+            {
+              "name": "to_repr",
+              "sig": "fn to_repr(Self) -> @debug.Repr",
+              "kind": "method",
+              "doc": "From `Debug`: the representation behind `inspect`.",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "variants": [
+            "Keep(Int32, Int32)",
+            "Delete(Int32)",
+            "Insert(Int32)"
+          ],
+          "doc": ""
         },
         {
           "name": "Kmp",
@@ -9208,6 +10120,41 @@
             "a_start : Int32",
             "b_start : Int32",
             "size : Int32"
+          ],
+          "doc": ""
+        },
+        {
+          "name": "MatchKind",
+          "kind": "enum",
+          "params": "",
+          "members": [
+            {
+              "name": "equal",
+              "sig": "fn equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values compare equal.",
+              "derived": true
+            },
+            {
+              "name": "not_equal",
+              "sig": "fn not_equal(Self, Self) -> Bool",
+              "kind": "method",
+              "doc": "From `Eq`: whether the two values differ.",
+              "derived": true
+            },
+            {
+              "name": "to_repr",
+              "sig": "fn to_repr(Self) -> @debug.Repr",
+              "kind": "method",
+              "doc": "From `Debug`: the representation behind `inspect`.",
+              "derived": true
+            }
+          ],
+          "impls": [],
+          "variants": [
+            "Standard",
+            "LeftmostFirst",
+            "LeftmostLongest"
           ],
           "doc": ""
         },
@@ -9295,6 +10242,27 @@
               "derived": false
             },
             {
+              "name": "byte_length",
+              "sig": "fn byte_length(Self) -> Int32",
+              "kind": "method",
+              "doc": "Total UTF-8 byte length of the document, in O(1).",
+              "derived": false
+            },
+            {
+              "name": "byte_to_char",
+              "sig": "fn byte_to_char(Self, Int32) -> Int32",
+              "kind": "method",
+              "doc": "Converts a UTF-8 byte offset to a Unicode scalar char index in O(log N).",
+              "derived": false
+            },
+            {
+              "name": "byte_to_utf16",
+              "sig": "fn byte_to_utf16(Self, Int32) -> Int32",
+              "kind": "method",
+              "doc": "Converts a UTF-8 byte offset to a UTF-16 code-unit offset in O(log N).",
+              "derived": false
+            },
+            {
               "name": "char_at",
               "sig": "fn char_at(Self, Int32) -> Char?",
               "kind": "method",
@@ -9305,7 +10273,28 @@
               "name": "char_length",
               "sig": "fn char_length(Self) -> Int32",
               "kind": "method",
-              "doc": "The number of characters rather than code units, which differs when the text\n carries surrogate pairs.",
+              "doc": "The number of characters rather than code units, which differs when the text\n carries surrogate pairs. Answered in O(1) from subtree summaries.",
+              "derived": false
+            },
+            {
+              "name": "char_to_byte",
+              "sig": "fn char_to_byte(Self, Int32) -> Int32",
+              "kind": "method",
+              "doc": "Converts a Unicode scalar char index to a UTF-8 byte offset in O(log N).",
+              "derived": false
+            },
+            {
+              "name": "char_to_line",
+              "sig": "fn char_to_line(Self, Int32) -> Int32",
+              "kind": "method",
+              "doc": "Converts a Unicode scalar char index to a 0-based line index in O(log N).",
+              "derived": false
+            },
+            {
+              "name": "char_to_utf16",
+              "sig": "fn char_to_utf16(Self, Int32) -> Int32",
+              "kind": "method",
+              "doc": "Converts a Unicode scalar char index to a UTF-16 code-unit offset in O(log N).",
               "derived": false
             },
             {
@@ -9330,10 +10319,17 @@
               "derived": false
             },
             {
+              "name": "concat",
+              "sig": "fn concat(Self, Self) -> Self",
+              "kind": "method",
+              "doc": "Returns a new rope formed by concatenating `self` and `other` in O(log N)\n with structural sharing.",
+              "derived": false
+            },
+            {
               "name": "copy",
               "sig": "fn copy(Self) -> Self",
               "kind": "method",
-              "doc": "A copy that owns its chunks: an edit to either rope leaves the other alone.",
+              "doc": "A copy that shares immutable B-tree nodes in O(1): an edit to either rope\n leaves the other alone.",
               "derived": false
             },
             {
@@ -9347,14 +10343,14 @@
               "name": "from_string",
               "sig": "fn from_string(StringView) -> Self",
               "kind": "method",
-              "doc": "A rope holding `text` as one chunk.",
+              "doc": "A rope holding `text` as a weight-balanced B-tree of bounded leaves.",
               "derived": false
             },
             {
               "name": "insert",
               "sig": "fn insert(Self, Int32, StringView) -> Unit",
               "kind": "method",
-              "doc": "Inserts text at `offset`, appending to the chunk that ends there so that\n typing at the same place does not shatter the document into one chunk per\n keystroke.",
+              "doc": "Inserts text at `offset` in O(log N) via balanced B-tree split and concat.",
               "derived": false
             },
             {
@@ -9368,28 +10364,35 @@
               "name": "length",
               "sig": "fn length(Self) -> Int32",
               "kind": "method",
-              "doc": "The total length in code units.",
+              "doc": "The total length in UTF-16 code units, in O(1).",
               "derived": false
             },
             {
               "name": "line_at",
               "sig": "fn line_at(Self, Int32) -> Int32",
               "kind": "method",
-              "doc": "The line a code unit belongs to.",
+              "doc": "The line a code unit belongs to, in O(log N).",
+              "derived": false
+            },
+            {
+              "name": "line_col_of",
+              "sig": "fn line_col_of(Self, Int32) -> (Int32, Int32)",
+              "kind": "method",
+              "doc": "Returns `(line, char_column)` for UTF-16 `offset` in O(log N).",
               "derived": false
             },
             {
               "name": "line_count",
               "sig": "fn line_count(Self) -> Int32",
               "kind": "method",
-              "doc": "The number of lines, which is one more than the number of line breaks.",
+              "doc": "The number of lines, which is one more than the number of line breaks, in O(1).",
               "derived": false
             },
             {
               "name": "line_start",
               "sig": "fn line_start(Self, Int32) -> Int32",
               "kind": "method",
-              "doc": "The offset a line starts at.",
+              "doc": "The UTF-16 offset a line starts at, in O(log N).",
               "derived": false
             },
             {
@@ -9397,6 +10400,13 @@
               "sig": "fn line_starts(Self) -> Array[Int32]",
               "kind": "method",
               "doc": "The offsets at which each line starts, plus one past the end.",
+              "derived": false
+            },
+            {
+              "name": "line_to_char",
+              "sig": "fn line_to_char(Self, Int32) -> Int32",
+              "kind": "method",
+              "doc": "Converts a 0-based line index to its starting Unicode char index in O(log N).",
               "derived": false
             },
             {
@@ -9417,7 +10427,7 @@
               "name": "remove",
               "sig": "fn remove(Self, start~ : Int32, end~ : Int32) -> Unit",
               "kind": "method",
-              "doc": "Removes `[start, end)`.",
+              "doc": "Removes `[start, end)` in O(log N).",
               "derived": false
             },
             {
@@ -9431,7 +10441,7 @@
               "name": "split_off",
               "sig": "fn split_off(Self, Int32) -> Self",
               "kind": "method",
-              "doc": "Cuts the rope at `offset` and returns the tail.",
+              "doc": "Cuts the rope at `offset` in O(log N) and returns the tail.",
               "derived": false
             },
             {
@@ -9439,6 +10449,34 @@
               "sig": "fn to_string(Self) -> String",
               "kind": "method",
               "doc": "The whole text, flattened into one string.",
+              "derived": false
+            },
+            {
+              "name": "tree_height",
+              "sig": "fn tree_height(Self) -> Int32",
+              "kind": "method",
+              "doc": "Current B-tree height (`0` for a single leaf).",
+              "derived": false
+            },
+            {
+              "name": "utf16_length",
+              "sig": "fn utf16_length(Self) -> Int32",
+              "kind": "method",
+              "doc": "Alias for `length()`: total UTF-16 code units in O(1).",
+              "derived": false
+            },
+            {
+              "name": "utf16_to_byte",
+              "sig": "fn utf16_to_byte(Self, Int32) -> Int32",
+              "kind": "method",
+              "doc": "Converts a UTF-16 code-unit offset to a UTF-8 byte offset in O(log N).",
+              "derived": false
+            },
+            {
+              "name": "utf16_to_char",
+              "sig": "fn utf16_to_char(Self, Int32) -> Int32",
+              "kind": "method",
+              "doc": "Converts a UTF-16 code-unit offset to a Unicode scalar char index in O(log N).",
               "derived": false
             },
             {
@@ -9622,8 +10660,18 @@
           "name": "SequenceMatcherOptions",
           "kind": "struct",
           "params": "T",
-          "members": [],
-          "impls": [],
+          "members": [
+            {
+              "name": "resolve",
+              "sig": "fn<T> resolve(config? : Self[T], autojunk? : Bool, junk? : (T) -> Bool, wins? : @moonknob.Wins) -> Self[T]",
+              "kind": "method",
+              "doc": "Resolves `SequenceMatcherOptions` through `@moonknob.Merge` across\n `Preset < Config < Flat`.",
+              "derived": false
+            }
+          ],
+          "impls": [
+            "@moonknob.Mergeable"
+          ],
           "fields": [
             "autojunk : Bool",
             "junk : (T) -> Bool"
@@ -9640,6 +10688,13 @@
               "sig": "fn lcp_array(Self) -> Array[Int32]",
               "kind": "method",
               "doc": "The Kasai LCP array: `lcp[i]` is how many units suffix `order[i]` shares with\n suffix `order[i - 1]`. It costs one pass because a suffix and its neighbour\n never lose more than one unit of common prefix as the start moves forward.",
+              "derived": false
+            },
+            {
+              "name": "lcp_query",
+              "sig": "fn lcp_query(Self, Int32, Int32) -> Int32",
+              "kind": "method",
+              "doc": "Longest common prefix length of the suffixes starting at text offsets `i`\n and `j`, answered in O(1) via sparse-table RMQ over the Kasai LCP array.",
               "derived": false
             },
             {
@@ -9684,7 +10739,7 @@
             "order : Array[Int32]",
             "ranks : Array[Int32]"
           ],
-          "doc": "The suffixes of a text in sorted order, built by doubling: after round `k`\n every suffix is ranked by its first `2^k` units, and a round ranks the pairs\n of ranks it already has. Two rounds of comparison sort per doubling give\n O(n log^2 n), which is what a text of any ordinary size needs.\n\n ```mbt check\n test {\n   let array : @text.SuffixArray = @text.SuffixArray::new(\"banana\")\n   @test.assert_eq(array.search(\"ana\"), [1, 3])\n   @test.assert_eq(array.length(), 6)\n }\n ```"
+          "doc": "The suffixes of a text in sorted order, built in linear O(n) time via SA-IS\n (induced sorting) with Kasai O(n) LCP and O(1) sparse-table RMQ queries.\n\n ```mbt check\n test {\n   let array : @text.SuffixArray = @text.SuffixArray::new(\"banana\")\n   @test.assert_eq(array.search(\"ana\"), [1, 3])\n   @test.assert_eq(array.length(), 6)\n }\n ```"
         },
         {
           "name": "SuffixAutomaton",
@@ -9748,6 +10803,11 @@
       ],
       "free_fns": [
         {
+          "name": "bwt",
+          "sig": "fn bwt(StringView) -> (String, Int32)",
+          "doc": "Computes the reversible Burrows-Wheeler Transform of `text`, returning\n `(bwt_text, primary_index)` where `ibwt(bwt_text, primary_index) == text`."
+        },
+        {
           "name": "context_diff",
           "sig": "fn context_diff(StringView, StringView, fromfile? : StringView, tofile? : StringView, n? : Int32) -> String",
           "doc": "A context diff: the same idea as the unified one, with the older `***` and\n `---` hunk headers and the `!` marker for a replaced line."
@@ -9756,6 +10816,11 @@
           "name": "get_close_matches",
           "sig": "fn get_close_matches(StringView, ArrayView[StringView], n? : Int32, cutoff? : Double) -> Array[StringView]",
           "doc": "The `n` strings of `possibilities` closest to `word`, each scoring at least\n `cutoff` with the two runs read as character sequences."
+        },
+        {
+          "name": "ibwt",
+          "sig": "fn ibwt(StringView, Int32) -> String",
+          "doc": "Inverts a Burrows-Wheeler Transform `(transformed, primary_index)` back to\n the original text in O(n log n) via stable LF-mapping."
         },
         {
           "name": "is_character_junk",
@@ -9776,6 +10841,21 @@
           "name": "longest_palindrome",
           "sig": "fn longest_palindrome(StringView) -> (Int32, Int32)",
           "doc": "The longest palindromic substring, as a half-open range. Manacher's scan\n keeps the palindrome around each centre, so the whole text costs one pass.\n\n ```mbt check\n test {\n   @test.assert_eq(@text.longest_palindrome(\"forgeeksskeegfor\"), (3, 13))\n   @test.assert_eq(@text.longest_palindrome(\"abc\"), (0, 1))\n }\n ```"
+        },
+        {
+          "name": "myers_diff",
+          "sig": "fn myers_diff(StringView, StringView) -> Array[EditOp]",
+          "doc": "Computes a shortest edit script transforming `a` into `b` in O(N + M) space\n via Myers' linear-space divide-and-conquer algorithm (Hirschberg refinement)."
+        },
+        {
+          "name": "myers_distance",
+          "sig": "fn myers_distance(StringView, StringView) -> Int32",
+          "doc": "Computes the exact Levenshtein edit distance between `a` and `b` using\n Myers' 64-bit bit-parallel algorithm (multi-word block carry for `|a| > 64`)."
+        },
+        {
+          "name": "myers_search",
+          "sig": "fn myers_search(StringView, StringView, max_dist? : Int32) -> Array[(Int32, Int32)]",
+          "doc": "Finds every ending position `(end_exclusive, distance)` in `text` where some\n substring ending at `end_exclusive` has Levenshtein distance `<= max_dist`\n from `pattern`, using Myers' bit-parallel semi-global recurrence."
         },
         {
           "name": "ndiff",
@@ -9807,7 +10887,7 @@
     },
     {
       "package": "phf",
-      "blurb": "Perfect hash maps",
+      "blurb": "Perfect hash maps & CHD minimal hashing",
       "types": [
         {
           "name": "PhfBuild",
@@ -9998,6 +11078,13 @@
           "params": "K, V",
           "members": [
             {
+              "name": "at",
+              "sig": "fn<K : PhfKey + Eq, V> at(Self[K, V], K, loc~ : SourceLoc) -> V",
+              "kind": "method",
+              "doc": "The value stored under `key`; aborts with callsite location when absent.",
+              "derived": false
+            },
+            {
               "name": "contains",
               "sig": "fn<K : PhfKey + Eq, V> contains(Self[K, V], K) -> Bool",
               "kind": "method",
@@ -10009,6 +11096,13 @@
               "sig": "fn<K, V> copy(Self[K, V]) -> Self[K, V]",
               "kind": "method",
               "doc": "A copy that owns its entries: a change to either table is invisible to the other. The layout is shared, and it never changes.",
+              "derived": false
+            },
+            {
+              "name": "fetch",
+              "sig": "fn<K : PhfKey + Eq, V> fetch(Self[K, V], K) -> V",
+              "kind": "method",
+              "doc": "Indexing operator alias for `PhfMap::at`.",
               "derived": false
             },
             {
@@ -10118,6 +11212,13 @@
               "derived": true
             },
             {
+              "name": "resolve",
+              "sig": "fn resolve(config? : Self, build? : PhfBuild, seed? : Int32, wins? : @moonknob.Wins) -> Self",
+              "kind": "method",
+              "doc": "Resolves `PhfOptions` via `@moonknob.Merge` across `Preset < Config < Flat`.",
+              "derived": false
+            },
+            {
               "name": "to_repr",
               "sig": "fn to_repr(Self) -> @debug.Repr",
               "kind": "method",
@@ -10125,7 +11226,9 @@
               "derived": true
             }
           ],
-          "impls": [],
+          "impls": [
+            "@moonknob.Mergeable"
+          ],
           "fields": [
             "build : PhfBuild",
             "seed : Int32"
@@ -10138,10 +11241,24 @@
           "params": "K, V",
           "members": [
             {
+              "name": "at",
+              "sig": "fn<K : PhfKey + Eq, V> at(Self[K, V], K, loc~ : SourceLoc) -> V",
+              "kind": "method",
+              "doc": "The value stored under `key`; aborts with callsite location when absent.",
+              "derived": false
+            },
+            {
               "name": "contains",
               "sig": "fn<K : PhfKey + Eq, V> contains(Self[K, V], K) -> Bool",
               "kind": "method",
               "doc": "Whether `key` is one of the table's keys.",
+              "derived": false
+            },
+            {
+              "name": "fetch",
+              "sig": "fn<K : PhfKey + Eq, V> fetch(Self[K, V], K) -> V",
+              "kind": "method",
+              "doc": "Indexing operator alias for `PhfOrderedMap::at`.",
               "derived": false
             },
             {
@@ -10482,6 +11599,16 @@
           "name": "huffman_codes",
           "sig": "fn huffman_codes(ArrayView[Double]) -> Array[String]",
           "doc": "Builds optimal prefix-free Huffman binary codes for `weights`."
+        },
+        {
+          "name": "in_place_merge",
+          "sig": "fn<T : Compare> in_place_merge(Array[T], mid~ : Int32) -> Unit",
+          "doc": "Allocation-free stable merge of two adjacent sorted runs `a[0:mid]` and\n `a[mid:len]` in place using rotation-based divide and conquer (`O(n log n)`\n time, `O(1)` auxiliary heap allocation)."
+        },
+        {
+          "name": "in_place_merge_by",
+          "sig": "fn<T> in_place_merge_by(Array[T], mid~ : Int32, cmp~ : (T, T) -> Int32) -> Unit",
+          "doc": "Allocation-free stable merge of two adjacent runs sorted under `cmp`."
         },
         {
           "name": "insort_left_in_place",
@@ -11243,6 +12370,11 @@
           "doc": "Zero-array-allocation overlapping 3-tuples: `(x0, x1, x2), (x1, x2, x3), ...`."
         },
         {
+          "name": "tuple_windows_4",
+          "sig": "fn<T> tuple_windows_4(Iter[T]) -> Iter[(T, T, T, T)]",
+          "doc": "Yields overlapping 4-element tuples `(a, b, c, d)` lazily from `it`.\n Sequences with fewer than 4 elements yield nothing."
+        },
+        {
           "name": "unfold",
           "sig": "fn<S, T> unfold(S, (S) -> (T, S)?) -> Iter[T]",
           "doc": "Stateful generator from an initial seed: `step(state)` returns\n `Some((value, next_state))` or `None` to terminate."
@@ -11401,6 +12533,11 @@
           "doc": "Ergonomic alias for `@spec.Transducer::dropping`."
         },
         {
+          "name": "enumerating",
+          "sig": "fn<T> enumerating(start? : Int32) -> @spec.Transducer[T, (Int32, T)]",
+          "doc": "Ergonomic alias for `@spec.Transducer::enumerating`."
+        },
+        {
           "name": "filter_map",
           "sig": "fn<A, B> filter_map((A) -> B?) -> @spec.Transducer[A, B]",
           "doc": "Ergonomic alias for `@spec.Transducer::filter_map`."
@@ -11431,6 +12568,11 @@
           "doc": "Identity function returning its argument unchanged."
         },
         {
+          "name": "interposing",
+          "sig": "fn<T> interposing(T) -> @spec.Transducer[T, T]",
+          "doc": "Ergonomic alias for `@spec.Transducer::interposing`."
+        },
+        {
           "name": "mapping",
           "sig": "fn<A, B> mapping((A) -> B) -> @spec.Transducer[A, B]",
           "doc": "Ergonomic alias for `@spec.Transducer::mapping`."
@@ -11459,6 +12601,11 @@
           "name": "partial2",
           "sig": "fn<A, B, C, D> partial2((A, B, C) -> D, A, B) -> (C) -> D",
           "doc": "Fixes the first two arguments of a ternary function."
+        },
+        {
+          "name": "partitioning",
+          "sig": "fn<T> partitioning(Int32, include_partial? : Bool) -> @spec.Transducer[T, Array[T]]",
+          "doc": "Ergonomic alias for `@spec.Transducer::partitioning`."
         },
         {
           "name": "pipe2",
@@ -11509,6 +12656,11 @@
           "name": "uncurry",
           "sig": "fn<A, B, C> uncurry((A) -> (B) -> C) -> (A, B) -> C",
           "doc": "Uncurries `(A) -> (B) -> C` into `(A, B) -> C`."
+        },
+        {
+          "name": "windowing",
+          "sig": "fn<T> windowing(Int32) -> @spec.Transducer[T, Array[T]]",
+          "doc": "Ergonomic alias for `@spec.Transducer::windowing`."
         }
       ],
       "lets": []
