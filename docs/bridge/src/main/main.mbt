@@ -112,7 +112,7 @@ fn jstrs(a : Array[String]) -> @cjson.Json {
 ///|
 fn indexmap(input : String) -> String raise {
   let m : @map.IndexMap[Int32, Int32] = @map.IndexMap::new()
-  for e in set_ints(@json.loads(input, @json.strict)) {
+  for e in set_ints(@json.loads(input, flavor=@json.strict)) {
     let _ = m.set(e, e * 2)
   }
   let ks : Array[Int32] = m.keys().to_array()
@@ -124,7 +124,7 @@ fn indexmap(input : String) -> String raise {
 
 ///|
 fn trie(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let t : @map.Trie[Int32] = @map.Trie::new()
   for w in set_strs(j, key="words") {
     let _ = t.insert(w, 1)
@@ -151,7 +151,7 @@ fn expr_cost(op : String, children : ArrayView[Int64]) -> Int64 {
 
 ///|
 fn egraph(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let vals = set_ints(j)
   let sym = if vals.length() > 0 { vals[0].to_string() } else { "x" }
   let eg : @egraph.EGraph[String] = @egraph.EGraph::new()
@@ -194,7 +194,7 @@ fn egraph(input : String) -> String raise {
 
 ///|
 fn heap(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let vals = set_ints(j)
   let h : @heap.DaryHeap[Int32] = @heap.DaryHeap::default()
   for v in vals {
@@ -218,7 +218,7 @@ fn heap(input : String) -> String raise {
 ///|
 fn radix(input : String) -> String raise {
   let h : @heap.RadixHeap[Int32] = @heap.RadixHeap::new()
-  for v in set_ints(@json.loads(input, @json.strict)) {
+  for v in set_ints(@json.loads(input, flavor=@json.strict)) {
     let _ = h.push(v.to_uint64(), v)
   }
   let pops : Array[Int32] = []
@@ -237,7 +237,7 @@ fn radix(input : String) -> String raise {
 
 ///|
 fn segment(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let vals = set_ints(j)
   let st : @tree.SegmentTree[Int32] = @tree.SegmentTree::from_array(
     vals[:],
@@ -257,7 +257,7 @@ fn segment(input : String) -> String raise {
 
 ///|
 fn fenwick(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let vals = set_ints(j)
   let f : @tree.Fenwick[Int32] = @tree.Fenwick::from_array(vals[:])
   let prefix : Array[Int32] = []
@@ -273,7 +273,7 @@ fn fenwick(input : String) -> String raise {
 
 ///|
 fn interval(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let pairs = set_ints(j)
   let t : @tree.IntervalTree[Int32, Int32] = @tree.IntervalTree::new()
   let mut count = 0
@@ -307,7 +307,7 @@ fn interval(input : String) -> String raise {
 
 ///|
 fn disjoint(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let n = get_int(j, "n")
   let d : @tree.DisjointSet = @tree.DisjointSet::new()
   for _ in 0..<n {
@@ -332,7 +332,7 @@ fn disjoint(input : String) -> String raise {
 
 ///|
 fn bloom(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let cap = get_int(j, "cap")
   let b : @sketch.BloomFilter[Int32] = @sketch.BloomFilter::new(
     expected_items=cap,
@@ -350,7 +350,7 @@ fn bloom(input : String) -> String raise {
 
 ///|
 fn countmin(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let s : @sketch.CountMinSketch[Int32] = @sketch.CountMinSketch::new(
     epsilon=0.01,
     hash_seed=0,
@@ -366,7 +366,7 @@ fn countmin(input : String) -> String raise {
 
 ///|
 fn cuckoo(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let cap = get_int(j, "cap")
   let c : @sketch.CuckooFilter[Int32] = @sketch.CuckooFilter::new(
     expected_items=cap,
@@ -386,7 +386,7 @@ fn cuckoo(input : String) -> String raise {
 
 ///|
 fn theta(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let set = set_ints(j)
   let nominal = get_int(j, "nominal")
   let t : @sketch.ThetaSketch[Int32] = @sketch.ThetaSketch::new(
@@ -423,7 +423,7 @@ fn distinct_count(a : Array[Int32]) -> Int32 {
 
 ///|
 fn kmp(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let k : @text.Kmp = @text.Kmp::new(get_str(j, "pattern"))
   let out : Map[String, @cjson.Json] = Map([])
   out["text"] = @cjson.Json::string(get_str(j, "text"))
@@ -434,7 +434,7 @@ fn kmp(input : String) -> String raise {
 
 ///|
 fn diff(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let m : @text.SequenceMatcher[Char] = @text.SequenceMatcher::new(
     get_str(j, "a").iter().to_array(),
     get_str(j, "b").iter().to_array(),
@@ -460,7 +460,7 @@ fn diff(input : String) -> String raise {
 
 ///|
 fn aho(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let patterns = set_strs(j, key="patterns")
   let text = get_str(j, "text")
   let views : Array[StringView] = patterns.map(s => s.to_string_view())
@@ -484,7 +484,7 @@ fn aho(input : String) -> String raise {
 
 ///|
 fn suffix(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let text = get_str(j, "text")
   let sa : @text.SuffixArray = @text.SuffixArray::new(text)
   let out : Map[String, @cjson.Json] = Map([])
@@ -498,7 +498,7 @@ fn suffix(input : String) -> String raise {
 
 ///|
 fn phf(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let builder : @phf.PhfBuilder[String, Int32] = @phf.PhfBuilder::new()
   for e in set_strs(j) {
     let _ = builder.entry(e, e.length())
@@ -512,7 +512,7 @@ fn phf(input : String) -> String raise {
 
 ///|
 fn phf_ordered(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let words = set_strs(j)
   let builder : @phf.PhfBuilder[String, Int32] = @phf.PhfBuilder::new()
   for e in words {
@@ -531,7 +531,7 @@ fn phf_ordered(input : String) -> String raise {
 
 ///|
 fn ring(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let cap = get_int(j, "cap")
   let r : @seq.RingBuffer[Int32] = @seq.RingBuffer::new(
     capacity=cap,
@@ -548,7 +548,7 @@ fn ring(input : String) -> String raise {
 
 ///|
 fn bitset(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let b : @seq.BitSet = @seq.BitSet::new()
   for v in set_ints(j) {
     let _ = b.insert(v)
@@ -567,7 +567,7 @@ fn bitset(input : String) -> String raise {
 
 ///|
 fn gap(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let base = set_ints(j)
   let g : @seq.GapBuffer[Int32] = @seq.GapBuffer::new()
   for v in base {
@@ -590,7 +590,7 @@ fn gap(input : String) -> String raise {
 
 ///|
 fn sparsetable(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let vals = set_ints(j)
   let qs = get_int(j, "qstart")
   let qe = get_int(j, "qend")
@@ -610,7 +610,7 @@ fn sparsetable(input : String) -> String raise {
 
 ///|
 fn lichao(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let xs = set_ints(j)
   let q = get_int(j, "q")
   let lc = @tree.LiChaoTree::new(-100, 100, maximize=false)
@@ -630,7 +630,7 @@ fn lichao(input : String) -> String raise {
 
 ///|
 fn greedy_demo(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let xs = set_ints(j)
   let ivs : Array[(Int32, Int32)] = []
   let mut i = 0
@@ -646,7 +646,7 @@ fn greedy_demo(input : String) -> String raise {
 
 ///|
 fn dp_demo(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let vals = set_ints(j)
   let lis_idx = @algo.lis(vals)
   let dvals = vals.map(x => x.to_double())
@@ -664,7 +664,7 @@ fn dp_demo(input : String) -> String raise {
 
 ///|
 fn perms(input : String) -> String raise {
-  let j = @json.loads(input, @json.strict)
+  let j = @json.loads(input, flavor=@json.strict)
   let pool = set_ints(j)
   let r = get_int(j, "r")
   let out : Map[String, @cjson.Json] = Map([])

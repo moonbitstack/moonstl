@@ -42,7 +42,7 @@ def main():
             'source = "src"\n'
             'import {\n'
             '  "moonbitstack/moonstl@0.4.0",\n'
-            '  "moonbitstack/moonjson@0.5.2",\n'
+            '  "moonbitstack/moonjson@0.8.0",\n'
             '}\n',
             encoding="utf-8",
         )
