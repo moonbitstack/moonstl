@@ -1,6 +1,6 @@
 name = "moonbitstack/moonstl"
 
-version = "0.8.0"
+version = "0.8.1"
 
 readme = "README.md"
 
@@ -100,8 +100,8 @@ description = "Data structures and algorithms the MoonBit core library leaves ou
 source = "src"
 
 import {
-  "moonbitstack/moonknob@0.5.0",
-  "moonbitstack/moonast@0.6.0",
+  "moonbitstack/moonknob@0.5.1",
+  "moonbitstack/moonast@0.6.1",
   "moonbitlang/parser@0.4.9",
   "moonbitlang/async@0.22.11",
 }
